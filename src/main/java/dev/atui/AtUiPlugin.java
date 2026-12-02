@@ -1,0 +1,303 @@
+package dev.atui;
+
+import dev.atui.action.ActionExecutor;
+import dev.atui.api.UiActionHandler;
+import dev.atui.api.UiPlaceholderProvider;
+import dev.atui.api.AtUiApi;
+import dev.atui.command.AtUiCommand;
+import dev.atui.config.AtUiConfig;
+import dev.atui.model.PageLoader;
+import dev.atui.model.PageRegistry;
+import dev.atui.model.UiPage;
+import dev.atui.pack.BuiltPack;
+import dev.atui.pack.PackDistributor;
+import dev.atui.pack.PackHttpServer;
+import dev.atui.pack.ResourcePackBuilder;
+import dev.atui.render.BossBarCanvasRenderer;
+import dev.atui.session.SessionManager;
+import dev.atui.session.UiInteractionListener;
+import dev.atui.text.PlaceholderEngine;
+import org.bukkit.Bukkit;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.ServicePriority;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+
+/**
+ * Main entrypoint for atUI (UI & Canvas Manager) targeting Paper 26.1–26.3 on Java 25.
+ */
+public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
+
+    private static final List<String> BUNDLED_PAGES = List.of(
+            "pages/hud/scoreboard.yml",
+            "pages/hud/status_bar.yml",
+            "pages/screens/main_menu.yml"
+    );
+
+    private final PageRegistry pageRegistry = new PageRegistry();
+    private final AtomicReference<AtUiConfig> configRef = new AtomicReference<>();
+    private final AtomicReference<BuiltPack> packRef = new AtomicReference<>();
+
+    private PlaceholderEngine placeholders;
+    private ActionExecutor actionExecutor;
+    private BossBarCanvasRenderer canvasRenderer;
+    private ResourcePackBuilder packBuilder;
+    private PackHttpServer packHttpServer;
+    private PackDistributor packDistributor;
+    private SessionManager sessionManager;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        ensureDefaultDirectoriesAndPages();
+
+        AtUiConfig initialConfig = AtUiConfig.from(getConfig());
+        configRef.set(initialConfig);
+
+        this.placeholders = new PlaceholderEngine();
+        this.actionExecutor = new ActionExecutor(this, placeholders);
+        this.canvasRenderer = new BossBarCanvasRenderer(placeholders);
+        this.packBuilder = new ResourcePackBuilder(getLogger(), getDataFolder().toPath());
+        this.packHttpServer = new PackHttpServer(getLogger());
+        this.packDistributor = new PackDistributor(getLogger(), packHttpServer);
+        this.sessionManager = new SessionManager(
+                this,
+                pageRegistry,
+                placeholders,
+                canvasRenderer,
+                actionExecutor,
+                configRef::get,
+                packRef::get
+        );
+        this.actionExecutor.attachSessionManager(sessionManager);
+
+        loadPagesSync();
+        if (initialConfig.pack().autoBuild()) {
+            buildPackSync(initialConfig);
+        }
+
+        getServer().getPluginManager().registerEvents(
+                new UiInteractionListener(this, sessionManager, packDistributor, configRef::get, packRef::get),
+                this
+        );
+
+        PluginCommand cmd = getCommand("atui");
+        if (cmd != null) {
+            AtUiCommand handler = new AtUiCommand(this);
+            cmd.setExecutor(handler);
+            cmd.setTabCompleter(handler);
+        }
+
+        getServer().getServicesManager().register(AtUiApi.class, this, this, ServicePriority.Normal);
+
+        // Attach HUDs to any players already online (e.g. plugin manager reload)
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            player.getScheduler().run(this, task -> sessionManager.onPlayerJoin(player), null);
+        }
+
+        getLogger().info("atUI v" + getPluginMeta().getVersion() + " enabled ("
+                + pageRegistry.size() + " pages, PlaceholderAPI=" + placeholders.hasPlaceholderApi() + ").");
+    }
+
+    @Override
+    public void onDisable() {
+        getServer().getServicesManager().unregister(AtUiApi.class, this);
+        if (sessionManager != null) {
+            sessionManager.shutdownAll();
+        }
+        if (packHttpServer != null) {
+            packHttpServer.stop();
+        }
+    }
+
+    private void ensureDefaultDirectoriesAndPages() {
+        Path root = getDataFolder().toPath();
+        try {
+            Files.createDirectories(root.resolve("pages"));
+            Files.createDirectories(root.resolve("images"));
+            Files.createDirectories(root.resolve("fonts"));
+            Files.createDirectories(root.resolve("pack"));
+        } catch (IOException ex) {
+            getLogger().warning("Could not create plugin folders: " + ex.getMessage());
+        }
+
+        // Only extract bundled sample pages if pages/ directory is currently empty
+        try (var stream = Files.walk(root.resolve("pages"))) {
+            boolean hasAnyPage = stream.anyMatch(p -> Files.isRegularFile(p)
+                    && (p.toString().endsWith(".yml") || p.toString().endsWith(".yaml")));
+            if (!hasAnyPage) {
+                for (String resource : BUNDLED_PAGES) {
+                    if (!Files.exists(root.resolve(resource))) {
+                        saveResource(resource, false);
+                    }
+                }
+            }
+        } catch (IOException ex) {
+            getLogger().warning("Failed to seed default pages: " + ex.getMessage());
+        }
+    }
+
+    private void loadPagesSync() {
+        PageLoader loader = new PageLoader(getLogger(), configRef.get());
+        List<UiPage> pages = loader.loadAll(getDataFolder().toPath().resolve("pages"));
+        pageRegistry.replaceAll(pages);
+    }
+
+    private BuiltPack buildPackSync(AtUiConfig cfg) {
+        try {
+            BuiltPack built = packBuilder.build(cfg, pageRegistry.all());
+            packRef.set(built);
+            packHttpServer.startOrRebind(cfg.pack().selfHost(), built);
+            return built;
+        } catch (IOException ex) {
+            getLogger().severe("Failed to build atUI resource pack: " + ex.getMessage());
+            return null;
+        }
+    }
+
+    public void reloadAllAsync(Runnable onComplete) {
+        reloadConfig();
+        AtUiConfig refreshed = AtUiConfig.from(getConfig());
+        configRef.set(refreshed);
+        loadPagesSync();
+
+        Bukkit.getAsyncScheduler().runNow(this, task -> {
+            BuiltPack built = refreshed.pack().autoBuild() ? buildPackSync(refreshed) : packRef.get();
+            Bukkit.getGlobalRegionScheduler().run(this, mainTask -> {
+                sessionManager.refreshAllOnlineAfterReload();
+                if (built != null) {
+                    for (Player player : Bukkit.getOnlinePlayers()) {
+                        sendPack(player);
+                    }
+                }
+                if (onComplete != null) {
+                    onComplete.run();
+                }
+            });
+        });
+    }
+
+    public void rebuildPackAsync(boolean resendToOnlinePlayers, Consumer<BuiltPack> onSuccess) {
+        AtUiConfig cfg = configRef.get();
+        Bukkit.getAsyncScheduler().runNow(this, task -> {
+            BuiltPack built = buildPackSync(cfg);
+            if (built == null) {
+                return;
+            }
+            Bukkit.getGlobalRegionScheduler().run(this, mainTask -> {
+                if (resendToOnlinePlayers) {
+                    for (Player player : Bukkit.getOnlinePlayers()) {
+                        sendPack(player);
+                    }
+                }
+                sessionManager.refreshAllOnlineAfterReload();
+                if (onSuccess != null) {
+                    onSuccess.accept(built);
+                }
+            });
+        });
+    }
+
+    public AtUiConfig atUiConfig() {
+        return configRef.get();
+    }
+
+    public BuiltPack currentPack() {
+        return packRef.get();
+    }
+
+    public PageRegistry pageRegistry() {
+        return pageRegistry;
+    }
+
+    public SessionManager sessions() {
+        return sessionManager;
+    }
+
+    public PackHttpServer packHttpServer() {
+        return packHttpServer;
+    }
+
+    // -------------------------------------------------------------------------
+    // AtUiApi Implementation
+    // -------------------------------------------------------------------------
+
+    @Override
+    public boolean openPage(Player player, String pageId) {
+        return sessionManager.openPage(player, pageId);
+    }
+
+    @Override
+    public boolean closeScreen(Player player) {
+        return sessionManager.closeScreen(player);
+    }
+
+    @Override
+    public boolean closeHud(Player player, String pageId) {
+        return sessionManager.closeHud(player, pageId);
+    }
+
+    @Override
+    public boolean toggleHud(Player player, String pageId) {
+        return sessionManager.toggleHud(player, pageId);
+    }
+
+    @Override
+    public void setVariable(Player player, String key, String value) {
+        sessionManager.setVariable(player, key, value);
+    }
+
+    @Override
+    public Optional<UiPage> getPage(String pageId) {
+        return pageRegistry.get(pageId);
+    }
+
+    @Override
+    public Collection<UiPage> getPages() {
+        return pageRegistry.all();
+    }
+
+    @Override
+    public void registerPage(UiPage page) {
+        pageRegistry.register(page);
+    }
+
+    @Override
+    public void registerActionHandler(String tag, UiActionHandler handler) {
+        actionExecutor.registerHandler(tag, handler);
+    }
+
+    @Override
+    public void unregisterActionHandler(String tag) {
+        actionExecutor.unregisterHandler(tag);
+    }
+
+    @Override
+    public void registerPlaceholderProvider(String prefix, UiPlaceholderProvider provider) {
+        placeholders.registerProvider(prefix, provider);
+    }
+
+    @Override
+    public void unregisterPlaceholderProvider(String prefix) {
+        placeholders.unregisterProvider(prefix);
+    }
+
+    @Override
+    public void rebuildPackAsync(boolean resendToOnlinePlayers) {
+        rebuildPackAsync(resendToOnlinePlayers, null);
+    }
+
+    @Override
+    public boolean sendPack(Player player) {
+        return packDistributor.sendTo(player, configRef.get(), packRef.get());
+    }
+}

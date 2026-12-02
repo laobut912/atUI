@@ -1,0 +1,167 @@
+# ==============================================================================
+#  atUI Sample HUD: Scoreboard bên phải màn hình
+#  Canvas chuẩn 480x270 (tỷ lệ 16:9). Tự động mở khi người chơi vào server.
+# ==============================================================================
+id: scoreboard
+title: "Bảng thông tin máy chủ"
+mode: HUD
+auto-open: true
+refresh-ticks: 10
+canvas:
+  width: 480
+  height: 270
+
+elements:
+  # Khung nền chính
+  - id: bg_card
+    type: panel
+    x: 364
+    y: 66
+    width: 110
+    height: 128
+    z: 1
+    color: "#DC0B1220"
+    gradient-end: "#E8111B2E"
+    border-color: "#FF1E293B"
+    border-width: 1
+    radius: 6
+    shadow: true
+
+  # Dải nhấn phía trên thẻ
+  - id: accent_bar
+    type: panel
+    x: 372
+    y: 72
+    width: 94
+    height: 2
+    z: 2
+    color: "#FF38BDF8"
+    gradient-end: "#FF818CF8"
+    radius: 1
+
+  # Tiêu đề server
+  - id: server_title
+    type: text
+    x: 364
+    y: 78
+    width: 110
+    z: 3
+    text: "✦ atUI SURVIVAL ✦"
+    size: 9
+    align: CENTER
+    color: "#7DD3FC"
+    bold: true
+
+  # Thông tin người chơi
+  - id: lbl_player
+    type: text
+    x: 372
+    y: 96
+    z: 3
+    text: "Người chơi"
+    size: 7
+    color: "#94A3B8"
+  - id: val_player
+    type: text
+    x: 466
+    y: 96
+    z: 3
+    text: "%player_name%"
+    size: 7
+    align: RIGHT
+    color: "#F8FAFC"
+
+  - id: lbl_online
+    type: text
+    x: 372
+    y: 110
+    z: 3
+    text: "Trực tuyến"
+    size: 7
+    color: "#94A3B8"
+  - id: val_online
+    type: text
+    x: 466
+    y: 110
+    z: 3
+    text: "%server_online%/%server_max%"
+    size: 7
+    align: RIGHT
+    color: "#4ADE80"
+
+  - id: lbl_tps
+    type: text
+    x: 372
+    y: 124
+    z: 3
+    text: "Hiệu năng"
+    size: 7
+    color: "#94A3B8"
+  - id: val_tps
+    type: text
+    x: 466
+    y: 124
+    z: 3
+    text: "%server_tps% TPS"
+    size: 7
+    align: RIGHT
+    color: "#38BDF8"
+
+  - id: lbl_ping
+    type: text
+    x: 372
+    y: 138
+    z: 3
+    text: "Độ trễ"
+    size: 7
+    color: "#94A3B8"
+  - id: val_ping
+    type: text
+    x: 466
+    y: 138
+    z: 3
+    text: "%player_ping% ms"
+    size: 7
+    align: RIGHT
+    color: "#FBBF24"
+
+  - id: lbl_coords
+    type: text
+    x: 372
+    y: 152
+    z: 3
+    text: "Tọa độ"
+    size: 7
+    color: "#94A3B8"
+  - id: val_coords
+    type: text
+    x: 466
+    y: 152
+    z: 3
+    text: "%player_x%, %player_y%, %player_z%"
+    size: 7
+    align: RIGHT
+    color: "#E2E8F0"
+
+  # Đường kẻ phân cách
+  - id: divider
+    type: panel
+    x: 372
+    y: 168
+    width: 94
+    height: 1
+    z: 2
+    color: "#66334155"
+    radius: 0
+
+  # Footer địa chỉ server
+  - id: footer
+    type: text
+    x: 364
+    y: 176
+    width: 110
+    z: 3
+    text: "play.example.vn"
+    size: 7
+    align: CENTER
+    color: "#64748B"

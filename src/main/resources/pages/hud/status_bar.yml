@@ -1,0 +1,97 @@
+# ==============================================================================
+#  atUI Sample HUD: Thẻ trạng thái người chơi ở góc trên bên trái
+# ==============================================================================
+id: status_bar
+title: "Trạng thái nhân vật"
+mode: HUD
+auto-open: true
+refresh-ticks: 5
+canvas:
+  width: 480
+  height: 270
+
+elements:
+  - id: card
+    type: panel
+    x: 8
+    y: 8
+    width: 126
+    height: 46
+    z: 1
+    color: "#DC0F172A"
+    gradient-end: "#E61E293B"
+    border-color: "#FF334155"
+    border-width: 1
+    radius: 6
+    shadow: true
+
+  - id: player_name
+    type: text
+    x: 16
+    y: 14
+    z: 3
+    text: "%player_name%"
+    size: 8
+    color: "#F8FAFC"
+    bold: true
+
+  - id: level_badge
+    type: text
+    x: 126
+    y: 14
+    z: 3
+    text: "Lv.%player_level%"
+    size: 7
+    align: RIGHT
+    color: "#A78BFA"
+    bold: true
+
+  - id: hp_label
+    type: text
+    x: 16
+    y: 26
+    z: 3
+    text: "♥"
+    size: 7
+    color: "#FB7185"
+
+  - id: hp_bar
+    type: progress_bar
+    x: 26
+    y: 26
+    width: 100
+    height: 7
+    z: 2
+    value: "%player_health%"
+    max: "%player_max_health%"
+    background-color: "#CC1E293B"
+    fill-color: "#FFEF4444"
+    fill-end-color: "#FFF43F5E"
+    border-color: "#FF475569"
+    radius: 3
+    steps: 20
+
+  - id: xp_label
+    type: text
+    x: 16
+    y: 38
+    z: 3
+    text: "★"
+    size: 7
+    color: "#34D399"
+
+  - id: xp_bar
+    type: progress_bar
+    x: 26
+    y: 38
+    width: 100
+    height: 6
+    z: 2
+    value: "%player_exp_pct%"
+    max: "100"
+    background-color: "#CC1E293B"
+    fill-color: "#FF10B981"
+    fill-end-color: "#FF34D399"
+    border-color: "#FF475569"
+    radius: 3
+    steps: 20

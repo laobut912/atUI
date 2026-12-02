@@ -1,0 +1,47 @@
+package dev.atui.api;
+
+import dev.atui.model.UiPage;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+
+import java.util.Collection;
+import java.util.Optional;
+
+/**
+ * Public Developer API for third-party plugins integrating with atUI.
+ * Obtain an instance via {@link #get()} or Bukkit's {@link org.bukkit.plugin.ServicesManager}.
+ */
+public interface AtUiApi {
+
+    static Optional<AtUiApi> get() {
+        return Optional.ofNullable(Bukkit.getServicesManager().load(AtUiApi.class));
+    }
+
+    boolean openPage(Player player, String pageId);
+
+    boolean closeScreen(Player player);
+
+    boolean closeHud(Player player, String pageId);
+
+    boolean toggleHud(Player player, String pageId);
+
+    void setVariable(Player player, String key, String value);
+
+    Optional<UiPage> getPage(String pageId);
+
+    Collection<UiPage> getPages();
+
+    void registerPage(UiPage page);
+
+    void registerActionHandler(String tag, UiActionHandler handler);
+
+    void unregisterActionHandler(String tag);
+
+    void registerPlaceholderProvider(String prefix, UiPlaceholderProvider provider);
+
+    void unregisterPlaceholderProvider(String prefix);
+
+    void rebuildPackAsync(boolean resendToOnlinePlayers);
+
+    boolean sendPack(Player player);
+}

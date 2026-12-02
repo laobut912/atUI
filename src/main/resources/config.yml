@@ -1,0 +1,62 @@
+# ==============================================================================
+#  atUI — UI & Canvas Manager (Paper 26.1 - 26.3 | Java 25)
+#  Pixel-accurate HUDs & clickable Screen UIs via BossBar + Generated Pack
+# ==============================================================================
+
+resource-pack:
+  # Tự động đóng gói lại resource pack khi khởi động hoặc /atui reload
+  auto-build: true
+  # Tự động gửi pack cho người chơi khi vào server
+  send-on-join: true
+  # Nếu true, người chơi từ chối pack sẽ bị kick (khuyến nghị false khi test)
+  required: false
+  # Thông báo hiện khi hỏi người chơi tải resource pack (hỗ trợ MiniMessage)
+  prompt: "<aqua><bold>atUI</bold></aqua> <gray>— Tải gói tài nguyên để hiển thị HUD & Menu tương tác.</gray>"
+  # Tự mở HTTP server nhúng để phát file resource pack trực tiếp từ plugin
+  self-host:
+    enabled: true
+    # Địa chỉ lắng nghe (0.0.0.0 để mở cho mọi interface)
+    bind-address: "0.0.0.0"
+    port: 8192
+    # IP hoặc tên miền công khai người chơi dùng để tải pack.
+    # Ví dụ: "play.example.com" hoặc "127.0.0.1" khi chạy local.
+    public-host: "127.0.0.1"
+    # Nếu đặt phía sau reverse proxy HTTPS, điền URL đầy đủ (để trống để tự ghép http://public-host:port)
+    public-url-override: ""
+  # Nếu tắt self-host và tự upload pack lên CDN/web host ngoài, điền URL tải trực tiếp vào đây
+  external-url: ""
+
+rendering:
+  # Màu BossBar dành riêng cho atUI (sprite thanh màu này sẽ được ẩn trong resource pack).
+  # Các plugin khác dùng RED, BLUE, GREEN, YELLOW, PURPLE sẽ không bị ảnh hưởng.
+  # Giá trị hợp lệ: WHITE, PINK, BLUE, RED, GREEN, YELLOW, PURPLE
+  bossbar-color: "WHITE"
+  # Kích thước canvas logic chuẩn (tỷ lệ 16:9, khớp tốt nhất với GUI Scale 2-4)
+  canvas-width: 480
+  canvas-height: 270
+  # Độ lệch dọc gốc (pixel) để căn tọa độ y=0 trùng mép trên màn hình
+  anchor-y-offset: 12
+  # Font mặc định khi bake bitmap glyph (tên font hệ thống hoặc file .ttf trong plugins/atUI/fonts/)
+  default-font: "SansSerif"
+  # Bước nhảy tọa độ Y (px) cho con trỏ chuột trên màn hình SCREEN (nhỏ hơn = mượt hơn, mặc định 2px)
+  cursor-y-step: 2
+
+cursor:
+  # Độ nhạy chuột mặc định khi mở màn hình SCREEN (người chơi có thể chỉnh bằng /atui sensitivity)
+  default-sensitivity: 1.0
+  # Góc xoay ngang (độ) ứng với toàn bộ chiều rộng màn hình
+  yaw-span-degrees: 56.0
+  # Góc ngẩng/cúi dọc (độ) ứng với toàn bộ chiều cao màn hình
+  pitch-span-degrees: 34.0
+  # Phát âm thanh khi hover nút mới
+  hover-sound: "minecraft:ui.button.click"
+  hover-sound-pitch: 1.8
+  # Phát âm thanh khi bấm nút
+  click-sound: "minecraft:ui.button.click"
+  click-sound-pitch: 1.15
+  # Chu kỳ cập nhật frame khi mở SCREEN (tick, 1 tick = 50ms = 20 FPS)
+  screen-refresh-ticks: 1
+
+debug:
+  log-pack-stats: true
+  log-interactions: false

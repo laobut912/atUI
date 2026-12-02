@@ -1,0 +1,99 @@
+# atUI — UI & Canvas Manager (Paper 26.1 – 26.3 | Java 25)
+
+Plugin Minecraft mã nguồn mở, nhẹ và không phụ thuộc NMS, cho phép tạo **HUD tùy chỉnh** và **Menu màn hình tương tác bằng con trỏ chuột** thông qua **BossBar + Resource Pack tự sinh**.
+
+## Điểm nổi bật
+- **Hỗ trợ trọn dải Paper `26.1`, `26.1.1`, `26.1.2`, `26.2`, `26.3` & Folia** trên **Java 25** (100% Paper/Adventure API, không cần NMS/reflection nên không vỡ khi nâng cấp bản nhỏ).
+- **Không cần Core Shader dễ xung đột:** Định vị pixel chính xác bằng font `space` nhị phân + multi-ascent bitmap atlas và `ShadowColor.none()`, tương thích cả khi người chơi bật shaderpacks (Iris / Sodium / OptiFine).
+- **Hỗ trợ đầy đủ Tiếng Việt UTF-8:** Tự bake bitmap atlas ASCII + toàn bộ dấu tiếng Việt + biểu tượng UI từ font hệ thống hoặc file `.ttf`/`.otf` đặt trong `plugins/atUI/fonts/`.
+- **Resource Pack tự động & đa phiên bản:** Tự sinh `pack.mcmeta` (`min_format: 84`, `max_format: 120`), ẩn duy nhất kênh BossBar được cấu hình (`WHITE` mặc định), kèm **HTTP server nhúng (JDK 25 Virtual Threads)** để tự phát pack cho người chơi.
+- **Menu tương tác con trỏ mượt (SCREEN mode):** Khóa di chuyển bằng `ArmorStand` ẩn chỉ hiển thị riêng cho người chơi, xoay chuột để di chuyển con trỏ mượt không giật, hỗ trợ hover state, tooltip, âm thanh và click actions.
+- **Tích hợp sẵn Placeholder + PlaceholderAPI:** Hỗ trợ sẵn `%player_*%`, `%server_*%`, `%var_*%`, điều kiện `visible-if`, và tự móc nối với `PlaceholderAPI` nếu server có cài.
+
+---
+
+## Yêu cầu build & chạy
+- **Server:** Paper / Folia `26.1` – `26.3`
+- **Runtime & Build JDK:** **Java 25** (khuyến nghị Eclipse Temurin JDK 25)
+- **Build tool:** **Gradle 9.1+** (khuyến nghị Gradle `9.2.1`)
+
+### Cách build file `.jar`
+Dự án đã kèm sẵn **Gradle Wrapper (`9.9.3`)**, bạn chỉ cần có **JDK 25**:
+```powershell
+cd d:\__WS_atUI__\atUI
+.\gradlew.bat clean build
+```
+File plugin hoàn chỉnh sẽ nằm tại `build/libs/atUI-1.0.0.jar`.
+
+*(Hoặc đẩy thư mục `atui/` lên GitHub — workflow `.github/workflows/build.yml` sẽ tự động build trên JDK 25 + Gradle 9 và xuất artifact `atUI-Plugin-JAR`.)*
+
+---
+
+## Cài đặt nhanh lên Server
+1. Chép `atUI-1.0.0.jar` vào thư mục `plugins/` của server Paper `26.1–26.3`.
+2. Khởi động server để plugin tự tạo `plugins/atUI/config.yml` và 3 trang mẫu:
+   - `plugins/atUI/pages/hud/scoreboard.yml`
+   - `plugins/atUI/pages/hud/status_bar.yml`
+   - `plugins/atUI/pages/screens/main_menu.yml`
+3. Mở `plugins/atUI/config.yml`, đặt `resource-pack.self-host.public-host` thành IP/domain công khai của server (và mở port `8192` TCP, hoặc điền `external-url` nếu tự host ngoài).
+4. Vào game và thử:
+   - `/atui open main_menu` — mở menu tương tác chuột.
+   - `/atui hud list` — xem/bật/tắt các HUD.
+   - `/atui reload` — nạp lại cấu hình, trang YAML và đóng gói lại resource pack ngay khi đang chạy.
+
+---
+
+## Lệnh & Quyền
+
+| Lệnh | Mô tả | Quyền |
+|---|---|---|
+| `/atui open <page> [player]` | Mở HUD hoặc Screen UI | `atui.command.open` / `atui.command.open.others` |
+| `/atui close [page] [player]` | Đóng Screen hoặc HUD | `atui.command.close` / `atui.command.close.others` |
+| `/atui hud <on\|off\|toggle\|list> [id]` | Quản lý HUD cá nhân | `atui.command.hud` |
+| `/atui sensitivity <0.2-3.0>` | Chỉnh độ nhạy con trỏ UI | `atui.command.sensitivity` |
+| `/atui list` | Liệt kê các trang đã tải | `atui.command.list` |
+| `/atui pack <info\|rebuild\|send>` | Xem/đóng gói lại/gửi resource pack | `atui.command.pack` |
+| `/atui reload` | Reload config, pages & rebuild pack | `atui.command.reload` |
+
+---
+
+## Cú pháp định nghĩa trang YAML (`plugins/atUI/pages/*.yml`)
+
+Mỗi trang dùng hệ tọa độ canvas chuẩn `480×270` (`x=0, y=0` ở góc trên bên trái):
+- **Loại phần tử (`type`):**
+  - `panel`: `x, y, width, height, color, gradient-end, border-color, border-width, radius, shadow`
+  - `image`: `x, y, width, height, source` (file PNG trong `plugins/atUI/images/`), `radius`
+  - `text`: `x, y, width, text, font, size, align (LEFT|CENTER|RIGHT), color, bold, shadow`
+  - `progress_bar`: `x, y, width, height, value, max, background-color, fill-color, fill-end-color, border-color, radius, steps`
+  - `button`: `x, y, width, height, label, size, color, hover-color, border-color, hover-border-color, radius, tooltip, sound, on-click`
+- **Điều kiện hiển thị (`visible-if`):** Hỗ trợ `==`, `!=`, `>=`, `<=`, `>`, `<` (ví dụ: `"%var_tab% == shop"` hoặc `"%player_level% >= 10"`).
+- **Hành động `on-click`:**
+  - `[player] <command>` — chạy lệnh dưới quyền người chơi
+  - `[console] <command>` — chạy lệnh dưới quyền console
+  - `[open] <page_id>` — mở trang khác
+  - `[close]` — đóng màn hình hiện tại
+  - `[toggle_hud] <hud_id>` — bật/tắt HUD
+  - `[set_var] <key> <value>` — đặt biến phiên (`%var_<key>%`)
+  - `[message] <minimessage>` — gửi tin nhắn định dạng MiniMessage
+  - `[sound] <sound_key> [volume] [pitch]` — phát âm thanh
+
+---
+
+## Developer API (`dev.atui.api.AtUiApi`)
+
+```java
+AtUiApi.get().ifPresent(api -> {
+    // Đăng ký action tùy chỉnh [reward]
+    api.registerActionHandler("reward", (player, page, arg) -> {
+        player.giveExp(50);
+    });
+
+    // Đăng ký placeholder %rpg_mana%
+    api.registerPlaceholderProvider("rpg", (player, key) -> {
+        return key.equals("mana") ? "120" : null;
+    });
+
+    // Mở giao diện cho người chơi
+    api.openPage(player, "main_menu");
+});
+```

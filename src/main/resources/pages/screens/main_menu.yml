@@ -1,0 +1,177 @@
+# ==============================================================================
+#  atUI Sample SCREEN: Menu tương tác bằng con trỏ chuột (/atui open main_menu)
+#  - Xoay chuột để di chuyển con trỏ
+#  - Click trái/phải để bấm nút
+#  - Nhấn Shift (ngồi) hoặc F (đổi tay) để đóng menu
+# ==============================================================================
+id: main_menu
+title: "Menu chính"
+mode: SCREEN
+auto-open: false
+refresh-ticks: 1
+close-on-sneak: true
+dim-background: true
+canvas:
+  width: 480
+  height: 270
+
+elements:
+  # Khung cửa sổ chính giữa màn hình
+  - id: window
+    type: panel
+    x: 110
+    y: 38
+    width: 260
+    height: 192
+    z: 1
+    color: "#F00B1220"
+    gradient-end: "#F4131D33"
+    border-color: "#FF334155"
+    border-width: 1
+    radius: 8
+    shadow: true
+
+  # Thanh tiêu đề
+  - id: header
+    type: panel
+    x: 110
+    y: 38
+    width: 260
+    height: 28
+    z: 2
+    color: "#FF162238"
+    gradient-end: "#FF1E293B"
+    border-color: "#FF334155"
+    border-width: 1
+    radius: 8
+
+  - id: header_title
+    type: text
+    x: 124
+    y: 47
+    z: 3
+    text: "✦ TRUNG TÂM ĐIỀU KHIỂN atUI"
+    size: 9
+    color: "#7DD3FC"
+    bold: true
+
+  - id: btn_close
+    type: button
+    x: 344
+    y: 44
+    width: 18
+    height: 16
+    z: 4
+    label: "✕"
+    size: 8
+    color: "#CC7F1D1D"
+    hover-color: "#FFDC2626"
+    border-color: "#FF991B1B"
+    hover-border-color: "#FFFCA5A5"
+    radius: 4
+    tooltip: "Đóng menu (Shift / F)"
+    on-click:
+      - "[close]"
+
+  # Lời chào người chơi
+  - id: welcome_text
+    type: text
+    x: 124
+    y: 74
+    z: 3
+    text: "Xin chào %player_name% • Thế giới: %player_world% (%player_biome%)"
+    size: 7
+    color: "#CBD5E1"
+
+  # Nút 1: Về Spawn
+  - id: btn_spawn
+    type: button
+    x: 124
+    y: 94
+    width: 112
+    height: 28
+    z: 4
+    label: "➜ Về Spawn"
+    size: 8
+    color: "#E61E293B"
+    hover-color: "#F20284C7"
+    border-color: "#FF334155"
+    hover-border-color: "#FF7DD3FC"
+    radius: 5
+    tooltip: "Dịch chuyển về khu vực trung tâm"
+    on-click:
+      - "[close]"
+      - "[player] spawn"
+      - "[message] <aqua>Đang dịch chuyển về Spawn...</aqua>"
+
+  # Nút 2: Mở trang cấu hình HUD
+  - id: btn_toggle_scoreboard
+    type: button
+    x: 244
+    y: 94
+    width: 112
+    height: 28
+    z: 4
+    label: "★ Bật/Tắt Scoreboard"
+    size: 8
+    color: "#E61E293B"
+    hover-color: "#F24F46E5"
+    border-color: "#FF334155"
+    hover-border-color: "#FFA5B4FC"
+    radius: 5
+    tooltip: "Ẩn hoặc hiện bảng thông tin bên phải"
+    on-click:
+      - "[toggle_hud] scoreboard"
+      - "[message] <green>Đã chuyển đổi trạng thái HUD Scoreboard.</green>"
+
+  # Nút 3: Bật/tắt Status Bar
+  - id: btn_toggle_status
+    type: button
+    x: 124
+    y: 130
+    width: 112
+    height: 28
+    z: 4
+    label: "♥ Bật/Tắt Status HUD"
+    size: 8
+    color: "#E61E293B"
+    hover-color: "#F2059669"
+    border-color: "#FF334155"
+    hover-border-color: "#FF6EE7B7"
+    radius: 5
+    tooltip: "Ẩn hoặc hiện thanh máu/XP góc trái"
+    on-click:
+      - "[toggle_hud] status_bar"
+      - "[message] <green>Đã chuyển đổi trạng thái Status Bar.</green>"
+
+  # Nút 4: Gửi lại Resource Pack
+  - id: btn_resend_pack
+    type: button
+    x: 244
+    y: 130
+    width: 112
+    height: 28
+    z: 4
+    label: "⚡ Tải lại Resource Pack"
+    size: 8
+    color: "#E61E293B"
+    hover-color: "#F2D97706"
+    border-color: "#FF334155"
+    hover-border-color: "#FFFCD34D"
+    radius: 5
+    tooltip: "Gửi lại gói tài nguyên atUI mới nhất"
+    on-click:
+      - "[close]"
+      - "[player] atui pack send %player_name%"
+
+  # Thẻ gợi ý điều khiển ở cuối cửa sổ
+  - id: footer_hint
+    type: text
+    x: 110
+    y: 210
+    width: 260
+    z: 3
+    text: "Di chuyển chuột để trỏ • Click để chọn • Shift hoặc F để thoát"
+    size: 7
+    align: CENTER
+    color: "#64748B"

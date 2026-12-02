@@ -1,0 +1,58 @@
+package dev.atui.pack;
+
+import dev.atui.config.AtUiConfig;
+import net.kyori.adventure.resource.ResourcePackInfo;
+import net.kyori.adventure.resource.ResourcePackRequest;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.bukkit.entity.Player;
+
+import java.net.URI;
+import java.util.logging.Logger;
+
+/**
+ * Distributes the generated atUI resource pack to players using Paper's Adventure ResourcePack API.
+ */
+public final class PackDistributor {
+
+    private static final MiniMessage MINI = MiniMessage.miniMessage();
+
+    private final Logger logger;
+    private final PackHttpServer httpServer;
+
+    public PackDistributor(Logger logger, PackHttpServer httpServer) {
+        this.logger = logger;
+        this.httpServer = httpServer;
+    }
+
+    public boolean sendTo(Player player, AtUiConfig config, BuiltPack pack) {
+        if (pack == null) {
+            return false;
+        }
+        String url = httpServer.buildDownloadUrl(config.pack(), pack);
+        if (url == null || url.isBlank()) {
+            return false;
+        }
+        try {
+            ResourcePackInfo info = ResourcePackInfo.resourcePackInfo()
+                    .id(pack.packUuid())
+                    .uri(URI.create(url))
+                    .hash(pack.sha1Hex())
+                    .build();
+
+            Component prompt = MINI.deserialize(config.pack().prompt());
+            ResourcePackRequest request = ResourcePackRequest.resourcePackRequest()
+                    .packs(info)
+                    .required(config.pack().required())
+                    .replace(false)
+                    .prompt(prompt)
+                    .build();
+
+            player.sendResourcePacks(request);
+            return true;
+        } catch (IllegalArgumentException ex) {
+            logger.warning("Invalid resource pack URL '" + url + "': " + ex.getMessage());
+            return false;
+        }
+    }
+}

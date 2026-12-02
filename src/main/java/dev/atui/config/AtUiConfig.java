@@ -1,0 +1,133 @@
+package dev.atui.config;
+
+import net.kyori.adventure.bossbar.BossBar;
+import org.bukkit.configuration.file.FileConfiguration;
+
+import java.util.Locale;
+
+/**
+ * Typed runtime configuration loaded from {@code config.yml}.
+ */
+public record AtUiConfig(
+        PackConfig pack,
+        RenderingConfig rendering,
+        CursorConfig cursor,
+        DebugConfig debug
+) {
+
+    public record PackConfig(
+            boolean autoBuild,
+            boolean sendOnJoin,
+            boolean required,
+            String prompt,
+            SelfHostConfig selfHost,
+            String externalUrl
+    ) {}
+
+    public record SelfHostConfig(
+            boolean enabled,
+            String bindAddress,
+            int port,
+            String publicHost,
+            String publicUrlOverride
+    ) {
+        public String resolveBaseUrl() {
+            if (publicUrlOverride != null && !publicUrlOverride.isBlank()) {
+                return publicUrlOverride.endsWith("/")
+                        ? publicUrlOverride.substring(0, publicUrlOverride.length() - 1)
+                        : publicUrlOverride;
+            }
+            return "http://" + publicHost + ":" + port;
+        }
+    }
+
+    public record RenderingConfig(
+            BossBar.Color bossBarColor,
+            int canvasWidth,
+            int canvasHeight,
+            int anchorYOffset,
+            String defaultFont,
+            int cursorYStep
+    ) {}
+
+    public record CursorConfig(
+            double defaultSensitivity,
+            double yawSpanDegrees,
+            double pitchSpanDegrees,
+            String hoverSound,
+            float hoverSoundPitch,
+            String clickSound,
+            float clickSoundPitch,
+            int screenRefreshTicks
+    ) {}
+
+    public record DebugConfig(
+            boolean logPackStats,
+            boolean logInteractions
+    ) {}
+
+    public static AtUiConfig from(FileConfiguration cfg) {
+        SelfHostConfig selfHost = new SelfHostConfig(
+                cfg.getBoolean("resource-pack.self-host.enabled", true),
+                cfg.getString("resource-pack.self-host.bind-address", "0.0.0.0"),
+                clamp(cfg.getInt("resource-pack.self-host.port", 8192), 1024, 65535),
+                cfg.getString("resource-pack.self-host.public-host", "127.0.0.1"),
+                cfg.getString("resource-pack.self-host.public-url-override", "")
+        );
+
+        PackConfig pack = new PackConfig(
+                cfg.getBoolean("resource-pack.auto-build", true),
+                cfg.getBoolean("resource-pack.send-on-join", true),
+                cfg.getBoolean("resource-pack.required", false),
+                cfg.getString("resource-pack.prompt", "<aqua><bold>atUI</bold></aqua> <gray>Resource Pack</gray>"),
+                selfHost,
+                cfg.getString("resource-pack.external-url", "")
+        );
+
+        RenderingConfig rendering = new RenderingConfig(
+                parseBossBarColor(cfg.getString("rendering.bossbar-color", "WHITE")),
+                clamp(cfg.getInt("rendering.canvas-width", 480), 160, 1920),
+                clamp(cfg.getInt("rendering.canvas-height", 270), 90, 1080),
+                cfg.getInt("rendering.anchor-y-offset", 12),
+                cfg.getString("rendering.default-font", "SansSerif"),
+                clamp(cfg.getInt("rendering.cursor-y-step", 2), 1, 8)
+        );
+
+        CursorConfig cursor = new CursorConfig(
+                clampDouble(cfg.getDouble("cursor.default-sensitivity", 1.0), 0.2, 3.0),
+                clampDouble(cfg.getDouble("cursor.yaw-span-degrees", 56.0), 15.0, 140.0),
+                clampDouble(cfg.getDouble("cursor.pitch-span-degrees", 34.0), 10.0, 90.0),
+                cfg.getString("cursor.hover-sound", "minecraft:ui.button.click"),
+                (float) clampDouble(cfg.getDouble("cursor.hover-sound-pitch", 1.8), 0.5, 2.0),
+                cfg.getString("cursor.click-sound", "minecraft:ui.button.click"),
+                (float) clampDouble(cfg.getDouble("cursor.click-sound-pitch", 1.15), 0.5, 2.0),
+                clamp(cfg.getInt("cursor.screen-refresh-ticks", 1), 1, 20)
+        );
+
+        DebugConfig debug = new DebugConfig(
+                cfg.getBoolean("debug.log-pack-stats", true),
+                cfg.getBoolean("debug.log-interactions", false)
+        );
+
+        return new AtUiConfig(pack, rendering, cursor, debug);
+    }
+
+    private static BossBar.Color parseBossBarColor(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return BossBar.Color.WHITE;
+        }
+        try {
+            return BossBar.Color.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ignored) {
+            return BossBar.Color.WHITE;
+        }
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static double clampDouble(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
+    }
+}

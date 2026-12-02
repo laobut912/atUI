@@ -1,0 +1,57 @@
+name: atUI
+version: '${version}'
+main: dev.atui.AtUiPlugin
+api-version: '26.1'
+folia-supported: true
+authors: [ atUI ]
+description: Lightweight BossBar HUD & clickable Screen UI engine with built-in Resource Pack baker for Paper 26.1-26.3 (Java 25).
+softdepend:
+  - PlaceholderAPI
+
+commands:
+  atui:
+    description: Manage atUI HUDs, interactive screens, and resource pack
+    usage: /atui help
+    aliases: [ ui ]
+
+permissions:
+  atui.admin:
+    description: Full administrative access to atUI commands
+    default: op
+    children:
+      atui.command.open: true
+      atui.command.open.others: true
+      atui.command.close: true
+      atui.command.close.others: true
+      atui.command.list: true
+      atui.command.pack: true
+      atui.command.reload: true
+      atui.command.hud: true
+      atui.command.sensitivity: true
+  atui.command.open:
+    description: Open UI pages for yourself
+    default: true
+  atui.command.open.others:
+    description: Open UI pages for other players
+    default: op
+  atui.command.close:
+    description: Close your own active screen UI
+    default: true
+  atui.command.close.others:
+    description: Close active screen UIs for other players
+    default: op
+  atui.command.hud:
+    description: Toggle your own HUDs on or off
+    default: true
+  atui.command.sensitivity:
+    description: Change your personal UI cursor sensitivity
+    default: true
+  atui.command.list:
+    description: List all loaded atUI pages
+    default: op
+  atui.command.pack:
+    description: Rebuild, inspect, or resend the atUI resource pack
+    default: op
+  atui.command.reload:
+    description: Reload atUI configuration, pages, and resource pack
+    default: op
