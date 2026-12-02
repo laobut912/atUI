@@ -36,6 +36,8 @@ public final class PageJsonCodec {
         obj.addProperty("closeOnSneak", page.closeOnSneak());
         obj.addProperty("dimBackground", page.dimBackground());
         obj.addProperty("maxScroll", page.maxScroll());
+        obj.addProperty("shared", page.shared());
+        obj.addProperty("maxPlayers", page.maxPlayers());
 
         JsonArray elems = new JsonArray();
         for (UiElement elem : page.elements()) {
@@ -154,6 +156,8 @@ public final class PageJsonCodec {
         boolean closeOnSneak = bool(obj, "closeOnSneak", true);
         boolean dimBackground = bool(obj, "dimBackground", mode == PageMode.SCREEN);
         int maxScroll = clamp(num(obj, "maxScroll", 0), 0, 100);
+        boolean shared = bool(obj, "shared", false);
+        int maxPlayers = clamp(num(obj, "maxPlayers", 2), 1, 16);
 
         List<UiElement> elements = new ArrayList<>();
         if (obj.has("elements") && obj.get("elements").isJsonArray()) {
@@ -181,7 +185,9 @@ public final class PageJsonCodec {
                 mode == PageMode.HUD,
                 java.util.Map.of(),
                 java.util.Map.of(),
-                maxScroll
+                maxScroll,
+                shared,
+                maxPlayers
         );
     }
 

@@ -5,6 +5,7 @@ import dev.atui.action.DialogInputService;
 import dev.atui.api.UiActionHandler;
 import dev.atui.api.UiPlaceholderProvider;
 import dev.atui.api.AtUiApi;
+import dev.atui.bedrock.BedrockBridge;
 import dev.atui.command.AtUiCommand;
 import dev.atui.config.AtUiConfig;
 import dev.atui.editor.EditorTokenManager;
@@ -17,6 +18,7 @@ import dev.atui.model.PageRegistry;
 import dev.atui.model.UiPage;
 import dev.atui.pack.BuiltPack;
 import dev.atui.pack.ExternalPackDetector;
+import dev.atui.pack.FontDownloader;
 import dev.atui.pack.PackDistributor;
 import dev.atui.pack.PackHttpServer;
 import dev.atui.pack.ResourcePackBuilder;
@@ -24,6 +26,8 @@ import dev.atui.pack.VelocityPackPusher;
 import dev.atui.render.BossBarCanvasRenderer;
 import dev.atui.render.PlayerSkinCache;
 import dev.atui.session.SessionManager;
+import dev.atui.session.SharedSession;
+import dev.atui.session.SharedSessionManager;
 import dev.atui.session.UiInteractionListener;
 import dev.atui.text.PlaceholderEngine;
 import dev.atui.user.PlayerPrefsStore;
@@ -59,7 +63,8 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
             "pages/hud/scoreboard.yml",
             "pages/hud/status_bar.yml",
             "pages/hud/minimap.yml",
-            "pages/screens/main_menu.yml"
+            "pages/screens/main_menu.yml",
+            "pages/screens/tictactoe.yml"
     );
 
     private final PageRegistry pageRegistry = new PageRegistry();
@@ -68,6 +73,9 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
     private final AtomicReference<BuiltPack> packRef = new AtomicReference<>();
 
     private PlaceholderEngine placeholders;
+    private BedrockBridge bedrockBridge;
+    private SharedSessionManager sharedSessionManager;
+    private FontDownloader fontDownloader;
     private DialogInputService dialogInputService;
     private ActionExecutor actionExecutor;
     private PlayerSkinCache playerSkinCache;
@@ -92,7 +100,11 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
         configRef.set(initialConfig);
 
         this.placeholders = new PlaceholderEngine();
+        this.bedrockBridge = new BedrockBridge(this, getLogger(), placeholders, configRef::get);
+        this.sharedSessionManager = new SharedSessionManager();
+        this.fontDownloader = new FontDownloader(getLogger(), getDataFolder().toPath().resolve("fonts"));
         this.dialogInputService = new DialogInputService(this);
+        this.dialogInputService.attachBedrockBridge(bedrockBridge);
         this.actionExecutor = new ActionExecutor(this, placeholders, dialogInputService);
         this.playerSkinCache = new PlayerSkinCache();
         this.waypointStore = new WaypointStore(getLogger(), getDataFolder().toPath().resolve("waypoints"));
@@ -112,6 +124,7 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
         );
         this.packHttpServer.attachEditorHandler(webEditorHandler);
         this.packDistributor = new PackDistributor(getLogger(), packHttpServer);
+        this.packDistributor.attachBedrockBridge(bedrockBridge);
         this.playerPrefsStore = new PlayerPrefsStore(getLogger(), getDataFolder().toPath().resolve("userdata"));
         this.sessionManager = new SessionManager(
                 this,
@@ -120,6 +133,8 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
                 canvasRenderer,
                 actionExecutor,
                 playerPrefsStore,
+                bedrockBridge,
+                sharedSessionManager,
                 configRef::get,
                 packRef::get
         );
@@ -165,7 +180,8 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
         }
 
         getLogger().info("atUI v" + getPluginMeta().getVersion() + " enabled ("
-                + pageRegistry.size() + " pages, PlaceholderAPI=" + placeholders.hasPlaceholderApi() + ").");
+                + pageRegistry.size() + " pages, PlaceholderAPI=" + placeholders.hasPlaceholderApi()
+                + ", Bedrock(Floodgate)=" + bedrockBridge.isFloodgateHooked() + ").");
     }
 
     @Override
@@ -358,6 +374,18 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
         return minimapSampler;
     }
 
+    public BedrockBridge bedrockBridge() {
+        return bedrockBridge;
+    }
+
+    public SharedSessionManager sharedSessions() {
+        return sharedSessionManager;
+    }
+
+    public FontDownloader fontDownloader() {
+        return fontDownloader;
+    }
+
     public void syncToVelocityAsync(Consumer<Boolean> callback) {
         AtUiConfig cfg = configRef.get();
         BuiltPack pack = packRef.get();
@@ -501,5 +529,15 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
     @Override
     public List<Waypoint> getWaypoints(Player player) {
         return waypointStore.listAllForPlayer(player.getUniqueId());
+    }
+
+    @Override
+    public Optional<SharedSession> getSharedSession(Player player) {
+        return sharedSessionManager.getForPlayer(player.getUniqueId());
+    }
+
+    @Override
+    public boolean isBedrockPlayer(Player player) {
+        return bedrockBridge != null && bedrockBridge.isBedrockPlayer(player.getUniqueId());
     }
 }

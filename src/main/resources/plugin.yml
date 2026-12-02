@@ -7,6 +7,8 @@ authors: [ atUI ]
 description: Lightweight BossBar HUD & clickable Screen UI engine with built-in Resource Pack baker for Paper 26.1-26.3 (Java 25).
 softdepend:
   - PlaceholderAPI
+  - floodgate
+  - Geyser-Spigot
   - Nexo
   - ItemsAdder
   - Oraxen
@@ -34,6 +36,8 @@ permissions:
       atui.command.screen: true
       atui.command.waypoint: true
       atui.command.waypoint.server: true
+      atui.command.invite: true
+      atui.command.font: true
       atui.command.hud: true
       atui.command.sensitivity: true
   atui.command.open:
@@ -74,4 +78,10 @@ permissions:
     default: true
   atui.command.waypoint.server:
     description: Manage server-wide minimap waypoints visible to all players
+    default: op
+  atui.command.invite:
+    description: Invite players to join a shared interactive UI screen (/atui invite)
+    default: true
+  atui.command.font:
+    description: Download open-source Vietnamese-ready fonts into plugins/atUI/fonts (/atui font)
     default: op

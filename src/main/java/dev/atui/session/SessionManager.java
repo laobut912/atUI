@@ -3,6 +3,7 @@ package dev.atui.session;
 import dev.atui.action.ActionExecutor;
 import dev.atui.api.UiPageCloseEvent;
 import dev.atui.api.UiPageOpenEvent;
+import dev.atui.bedrock.BedrockBridge;
 import dev.atui.config.AtUiConfig;
 import dev.atui.model.PageMode;
 import dev.atui.model.PageRegistry;
@@ -45,6 +46,8 @@ public final class SessionManager {
     private final BossBarCanvasRenderer renderer;
     private final ActionExecutor actions;
     private final PlayerPrefsStore prefsStore;
+    private final BedrockBridge bedrockBridge;
+    private final SharedSessionManager sharedSessions;
     private final Supplier<AtUiConfig> configSupplier;
     private final Supplier<BuiltPack> packSupplier;
 
@@ -57,6 +60,8 @@ public final class SessionManager {
             BossBarCanvasRenderer renderer,
             ActionExecutor actions,
             PlayerPrefsStore prefsStore,
+            BedrockBridge bedrockBridge,
+            SharedSessionManager sharedSessions,
             Supplier<AtUiConfig> configSupplier,
             Supplier<BuiltPack> packSupplier
     ) {
@@ -66,6 +71,8 @@ public final class SessionManager {
         this.renderer = renderer;
         this.actions = actions;
         this.prefsStore = prefsStore;
+        this.bedrockBridge = bedrockBridge;
+        this.sharedSessions = sharedSessions;
         this.configSupplier = configSupplier;
         this.packSupplier = packSupplier;
     }
@@ -93,6 +100,7 @@ public final class SessionManager {
     }
 
     public void onPlayerQuit(Player player) {
+        sharedSessions.leave(player.getUniqueId()).ifPresent(this::renderSharedSession);
         PlayerUiSession session = sessions.remove(player.getUniqueId());
         if (session != null) {
             teardownSession(player, session);
@@ -101,12 +109,16 @@ public final class SessionManager {
     }
 
     public boolean openPage(Player player, String pageId) {
+        return openPage(player, pageId, false);
+    }
+
+    public boolean openPage(Player player, String pageId, boolean bypassPermission) {
         Optional<UiPage> opt = registry.get(pageId);
         if (opt.isEmpty()) {
             return false;
         }
         UiPage page = opt.get();
-        if (!hasPermission(player, page)) {
+        if (!bypassPermission && !hasPermission(player, page)) {
             return false;
         }
 
@@ -126,6 +138,17 @@ public final class SessionManager {
         } else {
             if (session.isEditingHud()) {
                 closeHudEditor(player, true);
+            }
+            if (page.shared()) {
+                sharedSessions.getOrCreateForHost(player.getUniqueId(), player.getName(), page);
+            }
+            if (bedrockBridge != null && bedrockBridge.isBedrockPlayer(player.getUniqueId())) {
+                Map<String, String> effVars = effectiveVars(player, session);
+                if (bedrockBridge.openScreenAsForm(player, page, effVars, (p, btn) -> {
+                    actions.executeAll(p, page, btn.onClick(), effectiveVars(p, getOrCreate(p)));
+                })) {
+                    return true;
+                }
             }
             openScreen(player, session, page);
         }
@@ -160,6 +183,9 @@ public final class SessionManager {
         session.setLastHoveredButtonId(null);
         if (!session.isEditingHud()) {
             releaseSeat(session);
+        }
+        if (closed.shared()) {
+            sharedSessions.leave(player.getUniqueId()).ifPresent(this::renderSharedSession);
         }
 
         Bukkit.getPluginManager().callEvent(new UiPageCloseEvent(player, closed));
@@ -437,6 +463,84 @@ public final class SessionManager {
         renderNow(player, session);
     }
 
+    public void setSharedVariable(Player player, String key, String value) {
+        Optional<SharedSession> shared = sharedSessions.getForPlayer(player.getUniqueId());
+        if (shared.isPresent()) {
+            shared.get().setVar(key, value);
+            renderSharedSession(shared.get());
+        } else {
+            setVariable(player, key, value);
+        }
+    }
+
+    public void incrementVariable(Player player, String key, int delta) {
+        Optional<SharedSession> shared = sharedSessions.getForPlayer(player.getUniqueId());
+        if (shared.isPresent()) {
+            shared.get().incrementVar(key, delta);
+            renderSharedSession(shared.get());
+        } else {
+            PlayerUiSession session = getOrCreate(player);
+            int cur = 0;
+            try {
+                cur = Integer.parseInt(session.variables().getOrDefault(key, "0").trim());
+            } catch (NumberFormatException ignored) {
+                cur = 0;
+            }
+            session.variables().put(key, String.valueOf(cur + delta));
+            renderNow(player, session);
+        }
+    }
+
+    public void advanceSharedTurn(Player player) {
+        sharedSessions.getForPlayer(player.getUniqueId()).ifPresent(s -> {
+            s.advanceTurn();
+            renderSharedSession(s);
+        });
+    }
+
+    public void resetSharedSession(Player player) {
+        sharedSessions.getForPlayer(player.getUniqueId()).ifPresent(s -> {
+            s.resetState();
+            renderSharedSession(s);
+        });
+    }
+
+    public void broadcastSharedMessage(Player sender, Component message) {
+        Optional<SharedSession> shared = sharedSessions.getForPlayer(sender.getUniqueId());
+        if (shared.isEmpty()) {
+            sender.sendMessage(message);
+            return;
+        }
+        for (UUID memberId : shared.get().participantIds()) {
+            Player member = Bukkit.getPlayer(memberId);
+            if (member != null && member.isOnline()) {
+                member.sendMessage(message);
+            }
+        }
+    }
+
+    public void renderSharedSession(SharedSession shared) {
+        for (UUID memberId : shared.participantIds()) {
+            Player member = Bukkit.getPlayer(memberId);
+            if (member != null && member.isOnline()) {
+                member.getScheduler().run(plugin, task -> {
+                    PlayerUiSession s = sessions.get(memberId);
+                    if (s != null) {
+                        renderNow(member, s);
+                    }
+                }, null);
+            }
+        }
+    }
+
+    public Map<String, String> effectiveVars(Player player, PlayerUiSession session) {
+        Optional<SharedSession> shared = sharedSessions.getForPlayer(player.getUniqueId());
+        if (shared.isPresent()) {
+            return shared.get().buildEffectiveVars(player.getUniqueId(), session.variables());
+        }
+        return session.variables();
+    }
+
     public void scrollScreen(Player player, int delta) {
         PlayerUiSession session = sessions.get(player.getUniqueId());
         if (session == null || session.activeScreen() == null) {
@@ -496,8 +600,9 @@ public final class SessionManager {
         session.setCursorX(cx);
         session.setCursorY(cy);
 
+        Map<String, String> vars = effectiveVars(player, session);
         UiElement.ButtonElement hovered = session.findHoveredButton(el ->
-                placeholders.evaluateCondition(el.visibleIf(), player, session.variables())
+                placeholders.evaluateCondition(el.visibleIf(), player, vars)
         );
         String newHoverId = hovered != null ? hovered.id() : null;
         if (newHoverId != null && !newHoverId.equals(session.lastHoveredButtonId())) {
@@ -513,8 +618,9 @@ public final class SessionManager {
             return;
         }
         UiPage screen = session.activeScreen();
+        Map<String, String> vars = effectiveVars(player, session);
         UiElement.ButtonElement hovered = session.findHoveredButton(el ->
-                placeholders.evaluateCondition(el.visibleIf(), player, session.variables())
+                placeholders.evaluateCondition(el.visibleIf(), player, vars)
         );
         if (hovered == null) {
             return;
@@ -529,7 +635,7 @@ public final class SessionManager {
                     + " clicked '" + hovered.id() + "' on '" + screen.id() + "'");
         }
 
-        actions.executeAll(player, screen, hovered.onClick(), session.variables());
+        actions.executeAll(player, screen, hovered.onClick(), vars);
         renderNow(player, session);
     }
 
@@ -566,6 +672,9 @@ public final class SessionManager {
             teardownSession(player, entry.getValue());
         }
         sessions.clear();
+        if (sharedSessions != null) {
+            sharedSessions.clearAll();
+        }
         prefsStore.saveAllSync();
     }
 
@@ -595,9 +704,22 @@ public final class SessionManager {
             }
         }
 
+        Map<String, String> vars = effectiveVars(player, session);
+
+        // Bedrock HUD fallback: send crisp text summary to ActionBar instead of Java PUA BossBar glyphs
+        if (bedrockBridge != null && bedrockBridge.isBedrockPlayer(player.getUniqueId())) {
+            if (configSupplier.get().bedrock().hudActionbarFallback() && !activeHuds.isEmpty()) {
+                String summary = bedrockBridge.buildHudFallbackSummary(player, activeHuds, vars);
+                if (!summary.isEmpty()) {
+                    player.sendActionBar(Component.text(summary));
+                }
+            }
+            return;
+        }
+
         UiElement.ButtonElement hovered = session.activeScreen() != null
                 ? session.findHoveredButton(el ->
-                        placeholders.evaluateCondition(el.visibleIf(), player, session.variables()))
+                        placeholders.evaluateCondition(el.visibleIf(), player, vars))
                 : null;
 
         Component frame = renderer.renderComposite(
@@ -610,7 +732,7 @@ public final class SessionManager {
                 session.cursorX(),
                 session.cursorY(),
                 hovered,
-                session.variables()
+                vars
         );
 
         session.bossBar().name(frame);

@@ -95,3 +95,11 @@ velocity:
   secret: "change-me-atui-secret"
   # Tên định danh của server backend này trên mạng Velocity
   server-name: "survival"
+
+bedrock:
+  # Tự phát hiện người chơi Bedrock qua Floodgate và dịch SCREEN/input sang Cumulus Form gốc
+  enabled: true
+  # Không gửi Java resource pack cho người chơi Bedrock
+  skip-java-pack: true
+  # Gửi tóm tắt văn bản gọn lên ActionBar cho HUD trên Bedrock thay vì BossBar glyph Java
+  hud-actionbar-fallback: true

@@ -35,6 +35,10 @@ public final class PageSerializer {
         if (page.maxScroll() > 0) {
             yaml.set("max-scroll", page.maxScroll());
         }
+        if (page.shared()) {
+            yaml.set("shared", true);
+            yaml.set("max-players", page.maxPlayers());
+        }
         yaml.set("canvas.width", page.canvasWidth());
         yaml.set("canvas.height", page.canvasHeight());
 

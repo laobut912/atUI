@@ -1,0 +1,275 @@
+# ==============================================================================
+#  atUI Sample Shared SCREEN: Cờ Ca-rô 3x3 chơi 2 người chung 1 màn hình!
+#  Cách chơi: /atui invite tictactoe <tên_bạn>
+# ==============================================================================
+id: tictactoe
+title: "Cờ Ca-rô 3x3 (2 người)"
+mode: SCREEN
+auto-open: false
+shared: true
+max-players: 2
+refresh-ticks: 2
+close-on-sneak: true
+dim-background: true
+canvas:
+  width: 480
+  height: 270
+
+elements:
+  - id: board_bg
+    type: panel
+    x: 150
+    y: 26
+    width: 180
+    height: 218
+    z: 1
+    color: "#F20B1220"
+    gradient-end: "#F6141F35"
+    border-color: "#FF38BDF8"
+    border-width: 1
+    radius: 8
+    shadow: true
+
+  - id: title_lbl
+    type: text
+    x: 150
+    y: 34
+    width: 180
+    z: 3
+    text: "✦ CỜ CA-RÔ 3×3 (SHARED) ✦"
+    size: 8
+    align: CENTER
+    color: "#7DD3FC"
+    bold: true
+
+  - id: players_lbl
+    type: text
+    x: 150
+    y: 47
+    width: 180
+    z: 3
+    text: "Người chơi (%shared_count%/2): %shared_players%"
+    size: 6
+    align: CENTER
+    color: "#94A3B8"
+
+  - id: turn_lbl
+    type: text
+    x: 150
+    y: 57
+    width: 180
+    z: 3
+    text: "Lượt: %shared_turn% • Ký hiệu của bạn: %shared_symbol%"
+    size: 7
+    align: CENTER
+    color: "#FDE68A"
+
+  # ─── Hàng 1 (c0, c1, c2) ────────────────────────────────────────────────
+  - id: cell_0
+    type: button
+    x: 174
+    y: 72
+    width: 40
+    height: 40
+    z: 4
+    label: "%shared_var_c0%"
+    size: 14
+    color: "#E61E293B"
+    hover-color: "#F20284C7"
+    border-color: "#FF334155"
+    hover-border-color: "#FF7DD3FC"
+    radius: 5
+    on-click:
+      - "[shared_var] c0 %shared_symbol%"
+      - "[next_turn]"
+      - "[broadcast] <aqua>%player_name%</aqua> <gray>đánh</gray> <yellow>%shared_symbol%</yellow> <gray>vào ô (1,1)</gray>"
+
+  - id: cell_1
+    type: button
+    x: 220
+    y: 72
+    width: 40
+    height: 40
+    z: 4
+    label: "%shared_var_c1%"
+    size: 14
+    color: "#E61E293B"
+    hover-color: "#F20284C7"
+    border-color: "#FF334155"
+    hover-border-color: "#FF7DD3FC"
+    radius: 5
+    on-click:
+      - "[shared_var] c1 %shared_symbol%"
+      - "[next_turn]"
+      - "[broadcast] <aqua>%player_name%</aqua> <gray>đánh</gray> <yellow>%shared_symbol%</yellow> <gray>vào ô (1,2)</gray>"
+
+  - id: cell_2
+    type: button
+    x: 266
+    y: 72
+    width: 40
+    height: 40
+    z: 4
+    label: "%shared_var_c2%"
+    size: 14
+    color: "#E61E293B"
+    hover-color: "#F20284C7"
+    border-color: "#FF334155"
+    hover-border-color: "#FF7DD3FC"
+    radius: 5
+    on-click:
+      - "[shared_var] c2 %shared_symbol%"
+      - "[next_turn]"
+      - "[broadcast] <aqua>%player_name%</aqua> <gray>đánh</gray> <yellow>%shared_symbol%</yellow> <gray>vào ô (1,3)</gray>"
+
+  # ─── Hàng 2 (c3, c4, c5) ────────────────────────────────────────────────
+  - id: cell_3
+    type: button
+    x: 174
+    y: 118
+    width: 40
+    height: 40
+    z: 4
+    label: "%shared_var_c3%"
+    size: 14
+    color: "#E61E293B"
+    hover-color: "#F20284C7"
+    border-color: "#FF334155"
+    hover-border-color: "#FF7DD3FC"
+    radius: 5
+    on-click:
+      - "[shared_var] c3 %shared_symbol%"
+      - "[next_turn]"
+      - "[broadcast] <aqua>%player_name%</aqua> <gray>đánh</gray> <yellow>%shared_symbol%</yellow> <gray>vào ô (2,1)</gray>"
+
+  - id: cell_4
+    type: button
+    x: 220
+    y: 118
+    width: 40
+    height: 40
+    z: 4
+    label: "%shared_var_c4%"
+    size: 14
+    color: "#E61E293B"
+    hover-color: "#F20284C7"
+    border-color: "#FF334155"
+    hover-border-color: "#FF7DD3FC"
+    radius: 5
+    on-click:
+      - "[shared_var] c4 %shared_symbol%"
+      - "[next_turn]"
+      - "[broadcast] <aqua>%player_name%</aqua> <gray>đánh</gray> <yellow>%shared_symbol%</yellow> <gray>vào ô (2,2)</gray>"
+
+  - id: cell_5
+    type: button
+    x: 266
+    y: 118
+    width: 40
+    height: 40
+    z: 4
+    label: "%shared_var_c5%"
+    size: 14
+    color: "#E61E293B"
+    hover-color: "#F20284C7"
+    border-color: "#FF334155"
+    hover-border-color: "#FF7DD3FC"
+    radius: 5
+    on-click:
+      - "[shared_var] c5 %shared_symbol%"
+      - "[next_turn]"
+      - "[broadcast] <aqua>%player_name%</aqua> <gray>đánh</gray> <yellow>%shared_symbol%</yellow> <gray>vào ô (2,3)</gray>"
+
+  # ─── Hàng 3 (c6, c7, c8) ────────────────────────────────────────────────
+  - id: cell_6
+    type: button
+    x: 174
+    y: 164
+    width: 40
+    height: 40
+    z: 4
+    label: "%shared_var_c6%"
+    size: 14
+    color: "#E61E293B"
+    hover-color: "#F20284C7"
+    border-color: "#FF334155"
+    hover-border-color: "#FF7DD3FC"
+    radius: 5
+    on-click:
+      - "[shared_var] c6 %shared_symbol%"
+      - "[next_turn]"
+      - "[broadcast] <aqua>%player_name%</aqua> <gray>đánh</gray> <yellow>%shared_symbol%</yellow> <gray>vào ô (3,1)</gray>"
+
+  - id: cell_7
+    type: button
+    x: 220
+    y: 164
+    width: 40
+    height: 40
+    z: 4
+    label: "%shared_var_c7%"
+    size: 14
+    color: "#E61E293B"
+    hover-color: "#F20284C7"
+    border-color: "#FF334155"
+    hover-border-color: "#FF7DD3FC"
+    radius: 5
+    on-click:
+      - "[shared_var] c7 %shared_symbol%"
+      - "[next_turn]"
+      - "[broadcast] <aqua>%player_name%</aqua> <gray>đánh</gray> <yellow>%shared_symbol%</yellow> <gray>vào ô (3,2)</gray>"
+
+  - id: cell_8
+    type: button
+    x: 266
+    y: 164
+    width: 40
+    height: 40
+    z: 4
+    label: "%shared_var_c8%"
+    size: 14
+    color: "#E61E293B"
+    hover-color: "#F20284C7"
+    border-color: "#FF334155"
+    hover-border-color: "#FF7DD3FC"
+    radius: 5
+    on-click:
+      - "[shared_var] c8 %shared_symbol%"
+      - "[next_turn]"
+      - "[broadcast] <aqua>%player_name%</aqua> <gray>đánh</gray> <yellow>%shared_symbol%</yellow> <gray>vào ô (3,3)</gray>"
+
+  # ─── Nút điều khiển ván mới & thoát ────────────────────────────────────
+  - id: btn_reset
+    type: button
+    x: 174
+    y: 212
+    width: 62
+    height: 22
+    z: 4
+    label: "↻ Ván mới"
+    size: 7
+    color: "#E6059669"
+    hover-color: "#FF10B981"
+    border-color: "#FF34D399"
+    hover-border-color: "#FFA7F3D0"
+    radius: 4
+    on-click:
+      - "[reset_shared]"
+      - "[broadcast] <green>Bàn cờ đã được làm mới!</green>"
+
+  - id: btn_exit
+    type: button
+    x: 244
+    y: 212
+    width: 62
+    height: 22
+    z: 4
+    label: "✕ Thoát"
+    size: 7
+    color: "#CC7F1D1D"
+    hover-color: "#FFDC2626"
+    border-color: "#FF991B1B"
+    hover-border-color: "#FFFCA5A5"
+    radius: 4
+    on-click:
+      - "[close]"

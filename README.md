@@ -14,6 +14,9 @@ Plugin Minecraft mã nguồn mở, nhẹ và không phụ thuộc NMS, cho phép
 - **Màn hình 3D tương tác trên tường (`/atui screen`):** Đặt bảng UI tương tác trực tiếp trong thế giới 3D bằng `TextDisplay` + `Interaction` entity (hỗ trợ 4 hướng tường, chỉnh tỷ lệ, click trực tiếp từng nút & tự lưu vào `screens.yml`).
 - **Live Minimap & Waypoints (`type: minimap`, `/atui waypoint`):** Lấy mẫu địa hình trực tiếp bằng `BlockData#getMapColor()` (chỉ đọc chunk đã nạp, có tạo bóng độ cao, xoay theo hướng nhìn, hiển thị người chơi gần & waypoint ghim viền).
 - **Velocity Proxy Pack Sync (chung 1 file JAR):** Thả đúng file `atUI.jar` lên Velocity `4.x` (`velocity-plugin.json`) để tự nhận, gộp pack từ nhiều server backend bằng `PackMerger` và phát 1 pack mạng duy nhất (`/atuiv info|merge|send`).
+- **Hỗ trợ Bedrock Edition (Floodgate + Cumulus Forms):** Tự phát hiện người chơi Bedrock (Geyser/Floodgate) không cần hard-dependency, bỏ qua gửi Java resource pack lỗi font, tự chuyển màn hình `SCREEN` & `[input]` sang Cumulus `SimpleForm` / `CustomForm` bản địa và hiển thị tóm tắt HUD gọn qua ActionBar.
+- **Phiên màn hình nhiều người chơi (`SharedSession`):** Hỗ trợ cờ `shared: true`, `max-players`, lệnh `/atui invite <page> <player>` (chơi chung thời gian thực, xoay lượt `[next_turn]`, biến chung `[shared_var]`, `[inc_var]`, `[broadcast]`, `[reset_shared]`) kèm trò chơi mẫu **Cờ Ca-rô 3×3 (`tictactoe.yml`)**.
+- **Trình tải Font Tiếng Việt theo nhu cầu (`/atui font`):** Giữ file `atUI.jar` siêu nhẹ (~320 KB) nhưng cho phép tải ngay các bộ font Tiếng Việt mã nguồn mở (SIL OFL: Be Vietnam Pro, Chakra Petch, Barlow, Kanit, IBM Plex Mono, VT323, Paytone One) trực tiếp vào `plugins/atUI/fonts/`.
 - **Menu tương tác con trỏ mượt (SCREEN mode):** Khóa di chuyển bằng `ArmorStand` ẩn chỉ hiển thị riêng cho người chơi, xoay chuột để di chuyển con trỏ mượt không giật, hỗ trợ hover state, tooltip, âm thanh và click actions.
 - **Tích hợp sẵn Placeholder + PlaceholderAPI:** Hỗ trợ sẵn `%player_*%`, `%server_*%`, `%var_*%`, điều kiện `visible-if`, và tự móc nối với `PlaceholderAPI` nếu server có cài.
 
@@ -30,22 +33,24 @@ Dự án đã kèm sẵn **Gradle Wrapper (`9.9.3`)**, bạn chỉ cần có **J
 cd d:\__WS_atUI__\atUI
 .\gradlew.bat clean build
 ```
-File plugin hoàn chỉnh sẽ nằm tại `build/libs/atUI-1.0.0.jar`.
-
-*(Hoặc đẩy thư mục `atui/` lên GitHub — workflow `.github/workflows/build.yml` sẽ tự động build trên JDK 25 + Gradle 9 và xuất artifact `atUI-Plugin-JAR`.)*
+File plugin hoàn chỉnh sẽ nằm tại `build/libs/atUI-1.6.0.jar`.
 
 ---
 
 ## Cài đặt nhanh lên Server
-1. Chép `atUI-1.0.0.jar` vào thư mục `plugins/` của server Paper `26.1–26.3`.
-2. Khởi động server để plugin tự tạo `plugins/atUI/config.yml` và 3 trang mẫu:
+1. Chép `atUI-1.6.0.jar` vào thư mục `plugins/` của server Paper `26.1–26.3` (hoặc Velocity `4.x` cho chế độ mạng proxy).
+2. Khởi động server để plugin tự tạo `plugins/atUI/config.yml` và các trang mẫu:
    - `plugins/atUI/pages/hud/scoreboard.yml`
    - `plugins/atUI/pages/hud/status_bar.yml`
+   - `plugins/atUI/pages/hud/minimap.yml`
    - `plugins/atUI/pages/screens/main_menu.yml`
+   - `plugins/atUI/pages/screens/tictactoe.yml`
 3. Mở `plugins/atUI/config.yml`, đặt `resource-pack.self-host.public-host` thành IP/domain công khai của server (và mở port `8192` TCP, hoặc điền `external-url` nếu tự host ngoài).
 4. Vào game và thử:
    - `/atui open main_menu` — mở menu tương tác chuột.
-   - `/atui hud list` — xem/bật/tắt các HUD.
+   - `/atui invite tictactoe <player>` — mời người chơi khác đấu Cờ Ca-rô 3×3 trực tiếp trên màn hình.
+   - `/atui font download bevietnam` — tải font Tiếng Việt Be Vietnam Pro (OFL) theo nhu cầu.
+   - `/atui hud editor` — kéo thả vị trí và đổi theme HUD trực tiếp trong game.
    - `/atui reload` — nạp lại cấu hình, trang YAML và đóng gói lại resource pack ngay khi đang chạy.
 
 ---
@@ -62,6 +67,8 @@ File plugin hoàn chỉnh sẽ nằm tại `build/libs/atUI-1.0.0.jar`.
 | `/atui pack <info\|rebuild\|send\|check\|plugins\|sync>` | Quản lý, kiểm tra, gộp & đồng bộ pack lên Velocity | `atui.command.pack` |
 | `/atui screen <place\|remove\|list\|reload>` | Đặt và quản lý màn hình 3D trên tường | `atui.command.screen` |
 | `/atui waypoint <add\|remove\|list>` | Đánh dấu vị trí cá nhân & server trên Minimap | `atui.command.waypoint` |
+| `/atui invite <page> <player> \| accept \| decline` | Mời người chơi tham gia màn hình nhiều người (`shared: true`) | `atui.command.invite` |
+| `/atui font <list\|download> [preset]` | Xem & tải font Tiếng Việt OFL vào `plugins/atUI/fonts/` | `atui.command.font` |
 | `/atui editor [open\|status\|revoke]` | Mở Web Visual Editor tự host | `atui.command.editor` |
 | `/atui reload` | Reload config, pages & rebuild pack | `atui.command.reload` |
 
@@ -86,6 +93,11 @@ Mỗi trang dùng hệ tọa độ canvas chuẩn `480×270` (`x=0, y=0` ở gó
   - `[close]` — đóng màn hình hiện tại
   - `[toggle_hud] <hud_id>` — bật/tắt HUD
   - `[set_var] <key> <value>` — đặt biến phiên (`%var_<key>%`)
+  - `[shared_var] <key> <value>` — đặt biến dùng chung của phiên nhiều người (`%shared_var_<key>%`)
+  - `[inc_var] <key> [delta]` — tăng/giảm biến số (cá nhân hoặc phiên chung)
+  - `[next_turn]` — chuyển lượt sang người chơi kế tiếp trong phiên chung (`%shared_turn%`, `%shared_is_turn%`, `%shared_symbol%`)
+  - `[reset_shared]` — xóa sạch trạng thái ván chơi chung & đặt lại lượt về chủ phòng
+  - `[broadcast] <minimessage>` — gửi thông báo MiniMessage tới mọi người trong phiên chung
   - `[scroll] <+1|-1|index>` — cuộn trang màn hình (`%scroll%`, `%scroll_page%`)
   - `[input] <var> | <title> | <label> | [initial] | [nextAction]` — mở hộp thoại nhập chữ gốc (Paper 26.1+ Dialogs API)
   - `[message] <minimessage>` — gửi tin nhắn định dạng MiniMessage

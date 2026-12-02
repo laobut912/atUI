@@ -186,7 +186,7 @@ public final class WebEditorHandler {
                         decoded.permission(), decoded.refreshTicks(), decoded.canvasWidth(),
                         decoded.canvasHeight(), decoded.closeOnSneak(), decoded.dimBackground(),
                         decoded.elements(), prev.movable(), prev.themes(), prev.colorBindings(),
-                        decoded.maxScroll()
+                        decoded.maxScroll(), decoded.shared(), decoded.maxPlayers()
                 ))
                 .orElse(decoded);
 

@@ -124,6 +124,37 @@ public final class ActionExecutor {
                     sessionManager.setVariable(player, key, val);
                 }
             }
+            case "shared_var" -> {
+                int sp = resolved.indexOf(' ');
+                if (sp > 0 && sessionManager != null) {
+                    String key = resolved.substring(0, sp).trim();
+                    String val = resolved.substring(sp + 1).trim();
+                    sessionManager.setSharedVariable(player, key, val);
+                }
+            }
+            case "inc_var" -> {
+                if (sessionManager != null && !resolved.isBlank()) {
+                    String[] parts = resolved.split("\\s+");
+                    String key = parts[0];
+                    int delta = parts.length >= 2 ? parseInt(parts[1], 1) : 1;
+                    sessionManager.incrementVariable(player, key, delta);
+                }
+            }
+            case "next_turn" -> {
+                if (sessionManager != null) {
+                    sessionManager.advanceSharedTurn(player);
+                }
+            }
+            case "reset_shared" -> {
+                if (sessionManager != null) {
+                    sessionManager.resetSharedSession(player);
+                }
+            }
+            case "broadcast" -> {
+                if (sessionManager != null && !resolved.isEmpty()) {
+                    sessionManager.broadcastSharedMessage(player, MINI.deserialize(resolved));
+                }
+            }
             case "scroll" -> handleScrollAction(player, resolved);
             case "input" -> handleInputAction(player, page, resolved, vars);
             case "message", "msg" -> {
@@ -209,6 +240,14 @@ public final class ActionExecutor {
     private static float parseFloat(String s, float def) {
         try {
             return Float.parseFloat(s);
+        } catch (NumberFormatException ignored) {
+            return def;
+        }
+    }
+
+    private static int parseInt(String s, int def) {
+        try {
+            return Integer.parseInt(s.trim());
         } catch (NumberFormatException ignored) {
             return def;
         }

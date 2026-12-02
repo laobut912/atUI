@@ -7,8 +7,11 @@ import dev.atui.model.UiColor;
 import dev.atui.model.UiPage;
 import dev.atui.pack.BuiltPack;
 import dev.atui.pack.ExternalPackDetector;
+import dev.atui.pack.FontDownloader;
 import dev.atui.pack.PackMerger;
 import dev.atui.session.PlayerUiSession;
+import dev.atui.session.SharedSession;
+import dev.atui.session.SharedSessionManager;
 import dev.atui.world.WallFacing;
 import dev.atui.world.WorldScreen;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -55,6 +58,8 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
             case "pack" -> handlePack(sender, args);
             case "screen" -> handleScreen(sender, args);
             case "waypoint", "wp" -> handleWaypoint(sender, args);
+            case "invite" -> handleInvite(sender, args);
+            case "font" -> handleFont(sender, args);
             case "reload" -> handleReload(sender);
             case "editor" -> handleEditor(sender, args);
             case "sensitivity", "sens" -> handleSensitivity(sender, args);
@@ -529,6 +534,137 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private void handleInvite(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            msg(sender, "<red>Lệnh mời phiên chung chỉ dành cho người chơi trong game.</red>");
+            return;
+        }
+        if (!player.hasPermission("atui.command.invite")) {
+            msg(player, "<red>Bạn không có quyền sử dụng lệnh mời.</red>");
+            return;
+        }
+        if (args.length < 2) {
+            msg(player, "<yellow>Cách dùng:</yellow> <white>/atui invite <page> <player></white> <gray>hoặc</gray> <white>/atui invite <accept|decline></white>");
+            return;
+        }
+        String sub = args[1].toLowerCase(Locale.ROOT);
+        if (sub.equals("accept")) {
+            Optional<SharedSession> joinedOpt = plugin.sharedSessions().acceptInvite(player.getUniqueId(), player.getName());
+            if (joinedOpt.isEmpty()) {
+                msg(player, "<red>Không có lời mời nào đang chờ (hoặc đã hết hạn / đủ người chơi).</red>");
+                return;
+            }
+            SharedSession shared = joinedOpt.get();
+            boolean opened = plugin.sessions().openPage(player, shared.pageId(), true);
+            if (!opened) {
+                plugin.sharedSessions().leave(player.getUniqueId());
+                msg(player, "<red>Không thể mở trang phiên chung:</red> <white>" + shared.pageId() + "</white>");
+                return;
+            }
+            plugin.sessions().renderSharedSession(shared);
+            plugin.sessions().broadcastSharedMessage(player,
+                    MINI.deserialize(PREFIX + "<green>" + player.getName() + "</green> <gray>đã tham gia phiên</gray> <aqua>"
+                            + shared.pageId() + "</aqua> <gray>(" + shared.size() + "/" + shared.maxPlayers() + ").</gray>"));
+            return;
+        }
+        if (sub.equals("decline")) {
+            Optional<SharedSessionManager.PendingInvite> declined = plugin.sharedSessions().declineInvite(player.getUniqueId());
+            if (declined.isEmpty()) {
+                msg(player, "<gray>Bạn không có lời mời nào đang chờ.</gray>");
+                return;
+            }
+            msg(player, "<yellow>Đã từ chối lời mời từ</yellow> <white>" + declined.get().hostName() + "</white>.");
+            Player host = Bukkit.getPlayer(declined.get().hostId());
+            if (host != null && host.isOnline()) {
+                msg(host, "<yellow>" + player.getName() + "</yellow> <gray>đã từ chối lời mời tham gia</gray> <aqua>"
+                        + declined.get().pageId() + "</aqua>.");
+            }
+            return;
+        }
+
+        if (args.length < 3) {
+            msg(player, "<yellow>Cách dùng:</yellow> <white>/atui invite <page> <player></white>");
+            return;
+        }
+        Optional<UiPage> pageOpt = plugin.pageRegistry().get(args[1]);
+        if (pageOpt.isEmpty()) {
+            msg(player, "<red>Không tìm thấy trang UI:</red> <white>" + args[1] + "</white>");
+            return;
+        }
+        UiPage page = pageOpt.get();
+        if (page.mode() != PageMode.SCREEN || !page.shared()) {
+            msg(player, "<red>Trang</red> <white>" + page.id() + "</white> <red>không hỗ trợ phiên nhiều người (cần mode: SCREEN và shared: true).</red>");
+            return;
+        }
+        if (page.permission() != null && !page.permission().isBlank() && !player.hasPermission(page.permission())) {
+            msg(player, "<red>Bạn không có quyền mở trang</red> <white>" + page.id() + "</white>.");
+            return;
+        }
+        Player target = Bukkit.getPlayerExact(args[2]);
+        if (target == null || !target.isOnline()) {
+            msg(player, "<red>Không tìm thấy người chơi:</red> <white>" + args[2] + "</white>");
+            return;
+        }
+        if (target.getUniqueId().equals(player.getUniqueId())) {
+            msg(player, "<red>Bạn không thể tự mời chính mình.</red>");
+            return;
+        }
+
+        plugin.sharedSessions().createInvite(player.getUniqueId(), player.getName(), target.getUniqueId(), page);
+        plugin.sessions().openPage(player, page.id(), true);
+        msg(player, "<green>Đã gửi lời mời</green> <aqua>" + page.id() + "</aqua> <gray>đến</gray> <white>" + target.getName() + "</white> <gray>(hiệu lực 60 giây).</gray>");
+
+        target.sendMessage(MINI.deserialize(PREFIX + "<white>" + player.getName()
+                + "</white> <gray>mời bạn tham gia</gray> <aqua>" + page.title() + "</aqua> <gray>(" + page.id() + ")</gray> "
+                + "<click:run_command:'/atui invite accept'><hover:show_text:'<green>Bấm để tham gia ngay</green>'><green><bold>[Chấp nhận]</bold></green></hover></click> "
+                + "<click:run_command:'/atui invite decline'><hover:show_text:'<red>Bấm để từ chối</red>'><red>[Từ chối]</red></hover></click>"));
+    }
+
+    private void handleFont(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("atui.command.font")) {
+            msg(sender, "<red>Bạn không có quyền tải/quản lý font.</red>");
+            return;
+        }
+        String action = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "list";
+        if (action.equals("download") || action.equals("install")) {
+            if (args.length < 3) {
+                msg(sender, "<yellow>Cách dùng:</yellow> <white>/atui font download <preset></white> <gray>(xem danh sách bằng /atui font list)</gray>");
+                return;
+            }
+            Optional<FontDownloader.FontPreset> presetOpt = FontDownloader.findPreset(args[2]);
+            if (presetOpt.isEmpty()) {
+                msg(sender, "<red>Không tìm thấy preset font:</red> <white>" + args[2] + "</white><gray>. Dùng /atui font list.</gray>");
+                return;
+            }
+            FontDownloader.FontPreset preset = presetOpt.get();
+            msg(sender, "<gray>Đang tải font</gray> <aqua>" + preset.displayName() + "</aqua> <gray>(" + preset.license() + ")...</gray>");
+            Bukkit.getAsyncScheduler().runNow(plugin, task -> {
+                FontDownloader.DownloadResult res = plugin.fontDownloader().downloadPreset(preset);
+                Bukkit.getGlobalRegionScheduler().run(plugin, main -> {
+                    if (res.ok()) {
+                        msg(sender, "<green>" + res.message() + "</green> <gray>→ lưu tại</gray> <white>plugins/atUI/fonts/"
+                                + preset.fileName() + "</white>");
+                        msg(sender, "<gray>Đặt</gray> <white>font: " + preset.id() + "</white> <gray>trong trang YAML hoặc config.yml rồi chạy</gray> <aqua>/atui reload</aqua>.");
+                    } else {
+                        msg(sender, "<red>Tải font thất bại:</red> <white>" + res.message() + "</white>");
+                    }
+                });
+            });
+            return;
+        }
+
+        List<FontDownloader.FontPreset> presets = FontDownloader.presets();
+        msg(sender, "<aqua>Kho Font Tiếng Việt mã nguồn mở (SIL OFL — tải theo nhu cầu):</aqua>");
+        for (FontDownloader.FontPreset p : presets) {
+            boolean installed = plugin.fontDownloader().isInstalled(p);
+            String badge = installed ? "<green>[ĐÃ CÀI]</green>" : "<yellow>[CHƯA TẢI]</yellow>";
+            sender.sendMessage(MINI.deserialize("  " + badge + " <white>" + p.id() + "</white> <gray>- "
+                    + p.displayName() + ": " + p.description() + "</gray> "
+                    + (installed ? "" : "<click:run_command:'/atui font download " + p.id()
+                    + "'><hover:show_text:'<aqua>Bấm để tải font này</aqua>'><aqua>[Tải ngay]</aqua></hover></click>")));
+        }
+    }
+
     private void handleReload(CommandSender sender) {
         if (!sender.hasPermission("atui.command.reload")) {
             msg(sender, "<red>Bạn không có quyền reload plugin.</red>");
@@ -619,6 +755,8 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(MINI.deserialize("  <white>/atui pack <info|rebuild|send|check|plugins|sync></white> <gray>- Quản lý & gộp resource pack</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui screen <place|remove|list|reload></white> <gray>- Đặt màn hình 3D trên tường</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui waypoint <add|remove|list></white> <gray>- Đánh dấu điểm trên Live Minimap</gray>"));
+        sender.sendMessage(MINI.deserialize("  <white>/atui invite <page> <player> | accept | decline</white> <gray>- Mời chơi UI nhiều người (Tic-Tac-Toe...)</gray>"));
+        sender.sendMessage(MINI.deserialize("  <white>/atui font <list|download> [preset]</white> <gray>- Tải font Tiếng Việt OFL theo nhu cầu</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui editor [open|status|revoke]</white> <gray>- Mở Web Visual Editor tự host</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui reload</white> <gray>- Tải lại config, pages và pack</gray>"));
     }
@@ -630,13 +768,22 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return filter(List.of("open", "close", "hud", "waypoint", "screen", "editor", "list", "pack", "reload", "sensitivity", "help"), args[0]);
+            return filter(List.of("open", "close", "hud", "invite", "font", "waypoint", "screen", "editor", "list", "pack", "reload", "sensitivity", "help"), args[0]);
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (args.length == 2) {
             return switch (sub) {
                 case "open", "close" -> filter(plugin.pageRegistry().all().stream().map(UiPage::id).toList(), args[1]);
                 case "hud" -> filter(List.of("editor", "on", "off", "toggle", "theme", "move", "reset", "list"), args[1]);
+                case "invite" -> {
+                    List<String> opts = new ArrayList<>(List.of("accept", "decline"));
+                    plugin.pageRegistry().all().stream()
+                            .filter(p -> p.mode() == PageMode.SCREEN && p.shared())
+                            .map(UiPage::id)
+                            .forEach(opts::add);
+                    yield filter(opts, args[1]);
+                }
+                case "font" -> filter(List.of("list", "download"), args[1]);
                 case "waypoint", "wp" -> filter(List.of("add", "remove", "list"), args[1]);
                 case "screen" -> filter(List.of("place", "remove", "list", "reload"), args[1]);
                 case "editor" -> filter(List.of("open", "status", "revoke"), args[1]);
@@ -648,6 +795,12 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
         if (args.length == 3) {
             return switch (sub) {
                 case "open", "close" -> filter(onlineNames(), args[2]);
+                case "invite" -> (!args[1].equalsIgnoreCase("accept") && !args[1].equalsIgnoreCase("decline"))
+                        ? filter(onlineNames(), args[2])
+                        : List.of();
+                case "font" -> args[1].equalsIgnoreCase("download")
+                        ? filter(FontDownloader.presets().stream().map(FontDownloader.FontPreset::id).toList(), args[2])
+                        : List.of();
                 case "hud" -> filter(plugin.pageRegistry().byMode(PageMode.HUD).stream().map(UiPage::id).toList(), args[2]);
                 case "screen" -> switch (args[1].toLowerCase(Locale.ROOT)) {
                     case "place" -> filter(plugin.pageRegistry().all().stream().map(UiPage::id).toList(), args[2]);

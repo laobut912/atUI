@@ -1,5 +1,6 @@
 package dev.atui.action;
 
+import dev.atui.bedrock.BedrockBridge;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.DialogBase;
@@ -26,9 +27,14 @@ public final class DialogInputService {
     private static final String INPUT_KEY = "value";
 
     private final Plugin plugin;
+    private BedrockBridge bedrockBridge;
 
     public DialogInputService(Plugin plugin) {
         this.plugin = plugin;
+    }
+
+    public void attachBedrockBridge(BedrockBridge bedrockBridge) {
+        this.bedrockBridge = bedrockBridge;
     }
 
     public void promptTextInput(
@@ -38,6 +44,10 @@ public final class DialogInputService {
             String initialValue,
             Consumer<String> onSubmit
     ) {
+        if (bedrockBridge != null && bedrockBridge.isBedrockPlayer(player.getUniqueId())
+                && bedrockBridge.openTextInputForm(player, title, label, initialValue, onSubmit)) {
+            return;
+        }
         Component titleComp = MINI.deserialize(title == null || title.isBlank() ? "<aqua>Nhập văn bản</aqua>" : title);
         Component labelComp = MINI.deserialize(label == null || label.isBlank() ? "<gray>Nội dung:</gray>" : label);
         String initial = initialValue == null ? "" : initialValue;

@@ -1,5 +1,6 @@
 package dev.atui.pack;
 
+import dev.atui.bedrock.BedrockBridge;
 import dev.atui.config.AtUiConfig;
 import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;
@@ -11,7 +12,8 @@ import java.net.URI;
 import java.util.logging.Logger;
 
 /**
- * Distributes the generated atUI resource pack to players using Paper's Adventure ResourcePack API.
+ * Distributes the generated atUI resource pack to Java Edition players using Paper's
+ * Adventure ResourcePack API while automatically skipping Bedrock players when configured.
  */
 public final class PackDistributor {
 
@@ -19,14 +21,23 @@ public final class PackDistributor {
 
     private final Logger logger;
     private final PackHttpServer httpServer;
+    private BedrockBridge bedrockBridge;
 
     public PackDistributor(Logger logger, PackHttpServer httpServer) {
         this.logger = logger;
         this.httpServer = httpServer;
     }
 
+    public void attachBedrockBridge(BedrockBridge bedrockBridge) {
+        this.bedrockBridge = bedrockBridge;
+    }
+
     public boolean sendTo(Player player, AtUiConfig config, BuiltPack pack) {
         if (pack == null) {
+            return false;
+        }
+        if (bedrockBridge != null && config.bedrock().skipJavaPack()
+                && bedrockBridge.isBedrockPlayer(player.getUniqueId())) {
             return false;
         }
         String url = httpServer.buildDownloadUrl(config.pack(), pack);

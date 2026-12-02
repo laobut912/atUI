@@ -17,7 +17,8 @@ public record AtUiConfig(
         EditorConfig editor,
         PackMergeConfig packMerge,
         WorldScreenConfig worldScreens,
-        VelocityConfig velocity
+        VelocityConfig velocity,
+        BedrockConfig bedrock
 ) {
 
     public AtUiConfig(
@@ -28,7 +29,7 @@ public record AtUiConfig(
             EditorConfig editor
     ) {
         this(pack, rendering, cursor, debug, editor,
-                PackMergeConfig.DEFAULT, WorldScreenConfig.DEFAULT, VelocityConfig.DEFAULT);
+                PackMergeConfig.DEFAULT, WorldScreenConfig.DEFAULT, VelocityConfig.DEFAULT, BedrockConfig.DEFAULT);
     }
 
     public AtUiConfig(
@@ -40,7 +41,7 @@ public record AtUiConfig(
             PackMergeConfig packMerge,
             WorldScreenConfig worldScreens
     ) {
-        this(pack, rendering, cursor, debug, editor, packMerge, worldScreens, VelocityConfig.DEFAULT);
+        this(pack, rendering, cursor, debug, editor, packMerge, worldScreens, VelocityConfig.DEFAULT, BedrockConfig.DEFAULT);
     }
 
     public record PackConfig(
@@ -132,6 +133,14 @@ public record AtUiConfig(
         }
     }
 
+    public record BedrockConfig(
+            boolean enabled,
+            boolean skipJavaPack,
+            boolean hudActionbarFallback
+    ) {
+        public static final BedrockConfig DEFAULT = new BedrockConfig(true, true, true);
+    }
+
     public static AtUiConfig from(FileConfiguration cfg) {
         SelfHostConfig selfHost = new SelfHostConfig(
                 cfg.getBoolean("resource-pack.self-host.enabled", true),
@@ -201,7 +210,13 @@ public record AtUiConfig(
                 cfg.getString("velocity.server-name", "survival")
         );
 
-        return new AtUiConfig(pack, rendering, cursor, debug, editor, packMerge, worldScreens, velocity);
+        BedrockConfig bedrock = new BedrockConfig(
+                cfg.getBoolean("bedrock.enabled", true),
+                cfg.getBoolean("bedrock.skip-java-pack", true),
+                cfg.getBoolean("bedrock.hud-actionbar-fallback", true)
+        );
+
+        return new AtUiConfig(pack, rendering, cursor, debug, editor, packMerge, worldScreens, velocity, bedrock);
     }
 
     private static BossBar.Color parseBossBarColor(String raw) {

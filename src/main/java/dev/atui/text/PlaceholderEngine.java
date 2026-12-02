@@ -133,6 +133,14 @@ public final class PlaceholderEngine {
             String varName = key.substring(4);
             return vars != null ? vars.getOrDefault(varName, "") : "";
         }
+        if (lower.startsWith("shared_")) {
+            String sub = lower.substring(7);
+            if (sub.startsWith("var_")) {
+                String varName = key.substring(11);
+                return vars != null ? vars.getOrDefault(varName, "") : "";
+            }
+            return vars != null ? vars.getOrDefault("_shared_" + sub, "") : "";
+        }
 
         // Custom API provider lookup: %<prefix>_<subkey>%
         int sep = lower.indexOf('_');

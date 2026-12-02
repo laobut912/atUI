@@ -87,6 +87,8 @@ public final class PageLoader {
         boolean dimBackground = yaml.getBoolean("dim-background", mode == PageMode.SCREEN);
         boolean movable = yaml.getBoolean("movable", mode == PageMode.HUD);
         int maxScroll = Math.max(0, yaml.getInt("max-scroll", 0));
+        boolean shared = yaml.getBoolean("shared", false);
+        int maxPlayers = clamp(yaml.getInt("max-players", 4), 2, 16);
 
         Map<String, Map<String, UiColor>> themes = parseThemes(yaml);
         Map<String, UiColor> defaultPalette = themes.getOrDefault("default", Map.of());
@@ -118,7 +120,9 @@ public final class PageLoader {
                 movable,
                 themes,
                 colorBindings,
-                maxScroll
+                maxScroll,
+                shared,
+                maxPlayers
         );
     }
 

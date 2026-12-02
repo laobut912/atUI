@@ -2,6 +2,7 @@ package dev.atui.api;
 
 import dev.atui.map.Waypoint;
 import dev.atui.model.UiPage;
+import dev.atui.session.SharedSession;
 import dev.atui.world.WallFacing;
 import dev.atui.world.WorldScreen;
 import org.bukkit.Bukkit;
@@ -72,4 +73,8 @@ public interface AtUiApi {
     void addServerWaypoint(Waypoint waypoint);
 
     List<Waypoint> getWaypoints(Player player);
+
+    Optional<SharedSession> getSharedSession(Player player);
+
+    boolean isBedrockPlayer(Player player);
 }
