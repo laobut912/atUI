@@ -7,6 +7,7 @@ Plugin Minecraft mã nguồn mở, nhẹ và không phụ thuộc NMS, cho phép
 - **Không cần Core Shader dễ xung đột:** Định vị pixel chính xác bằng font `space` nhị phân + multi-ascent bitmap atlas và `ShadowColor.none()`, tương thích cả khi người chơi bật shaderpacks (Iris / Sodium / OptiFine).
 - **Hỗ trợ đầy đủ Tiếng Việt UTF-8:** Tự bake bitmap atlas ASCII + toàn bộ dấu tiếng Việt + biểu tượng UI từ font hệ thống hoặc file `.ttf`/`.otf` đặt trong `plugins/atUI/fonts/`.
 - **Resource Pack tự động & đa phiên bản:** Tự sinh `pack.mcmeta` (`min_format: 84`, `max_format: 120`), ẩn duy nhất kênh BossBar được cấu hình (`WHITE` mặc định), kèm **HTTP server nhúng (JDK 25 Virtual Threads)** để tự phát pack cho người chơi.
+- **Web Visual Editor tự host (`/atui editor`):** Trình thiết kế giao diện kéo-thả trực tiếp trên trình duyệt (chạy ngay trên HTTP server nhúng của plugin, không phụ thuộc dịch vụ ngoài), hỗ trợ resize 8 góc, snap lưới, Undo/Redo, xem trước Hover/Tooltip/Placeholder, upload PNG và bấm **Save & Publish Live**.
 - **Menu tương tác con trỏ mượt (SCREEN mode):** Khóa di chuyển bằng `ArmorStand` ẩn chỉ hiển thị riêng cho người chơi, xoay chuột để di chuyển con trỏ mượt không giật, hỗ trợ hover state, tooltip, âm thanh và click actions.
 - **Tích hợp sẵn Placeholder + PlaceholderAPI:** Hỗ trợ sẵn `%player_*%`, `%server_*%`, `%var_*%`, điều kiện `visible-if`, và tự móc nối với `PlaceholderAPI` nếu server có cài.
 
@@ -53,6 +54,7 @@ File plugin hoàn chỉnh sẽ nằm tại `build/libs/atUI-1.0.0.jar`.
 | `/atui sensitivity <0.2-3.0>` | Chỉnh độ nhạy con trỏ UI | `atui.command.sensitivity` |
 | `/atui list` | Liệt kê các trang đã tải | `atui.command.list` |
 | `/atui pack <info\|rebuild\|send>` | Xem/đóng gói lại/gửi resource pack | `atui.command.pack` |
+| `/atui editor [open\|status\|revoke]` | Mở Web Visual Editor tự host | `atui.command.editor` |
 | `/atui reload` | Reload config, pages & rebuild pack | `atui.command.reload` |
 
 ---

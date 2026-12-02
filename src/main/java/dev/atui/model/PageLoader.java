@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -28,10 +29,14 @@ public final class PageLoader {
     }
 
     public List<UiPage> loadAll(Path pagesDir) {
+        return new ArrayList<>(loadAllWithPaths(pagesDir).values());
+    }
+
+    public Map<Path, UiPage> loadAllWithPaths(Path pagesDir) {
         if (!Files.exists(pagesDir)) {
-            return List.of();
+            return Map.of();
         }
-        List<UiPage> pages = new ArrayList<>();
+        Map<Path, UiPage> pages = new LinkedHashMap<>();
         try (Stream<Path> stream = Files.walk(pagesDir)) {
             List<Path> files = stream
                     .filter(Files::isRegularFile)
@@ -46,7 +51,7 @@ public final class PageLoader {
                 try {
                     UiPage page = loadPage(pagesDir, file);
                     if (page != null) {
-                        pages.add(page);
+                        pages.put(file, page);
                     }
                 } catch (Exception ex) {
                     logger.warning("Failed to load UI page " + pagesDir.relativize(file) + ": " + ex.getMessage());
@@ -58,7 +63,7 @@ public final class PageLoader {
         return pages;
     }
 
-    private UiPage loadPage(Path root, Path file) {
+    public UiPage loadPage(Path root, Path file) {
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file.toFile());
         String defaultId = deriveId(root, file);
         String id = yaml.getString("id", defaultId).trim().toLowerCase(Locale.ROOT);

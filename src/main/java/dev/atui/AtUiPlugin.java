@@ -6,6 +6,8 @@ import dev.atui.api.UiPlaceholderProvider;
 import dev.atui.api.AtUiApi;
 import dev.atui.command.AtUiCommand;
 import dev.atui.config.AtUiConfig;
+import dev.atui.editor.EditorTokenManager;
+import dev.atui.editor.WebEditorHandler;
 import dev.atui.model.PageLoader;
 import dev.atui.model.PageRegistry;
 import dev.atui.model.UiPage;
@@ -26,9 +28,11 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -44,6 +48,7 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
     );
 
     private final PageRegistry pageRegistry = new PageRegistry();
+    private final EditorTokenManager editorTokens = new EditorTokenManager();
     private final AtomicReference<AtUiConfig> configRef = new AtomicReference<>();
     private final AtomicReference<BuiltPack> packRef = new AtomicReference<>();
 
@@ -54,6 +59,7 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
     private PackHttpServer packHttpServer;
     private PackDistributor packDistributor;
     private SessionManager sessionManager;
+    private WebEditorHandler webEditorHandler;
 
     @Override
     public void onEnable() {
@@ -68,6 +74,16 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
         this.canvasRenderer = new BossBarCanvasRenderer(placeholders);
         this.packBuilder = new ResourcePackBuilder(getLogger(), getDataFolder().toPath());
         this.packHttpServer = new PackHttpServer(getLogger());
+        this.webEditorHandler = new WebEditorHandler(
+                getLogger(),
+                getDataFolder().toPath(),
+                getPluginMeta().getVersion(),
+                pageRegistry,
+                editorTokens,
+                configRef::get,
+                this::publishFromEditorAsync
+        );
+        this.packHttpServer.attachEditorHandler(webEditorHandler);
         this.packDistributor = new PackDistributor(getLogger(), packHttpServer);
         this.sessionManager = new SessionManager(
                 this,
@@ -83,6 +99,8 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
         loadPagesSync();
         if (initialConfig.pack().autoBuild()) {
             buildPackSync(initialConfig);
+        } else if (initialConfig.pack().selfHost().enabled()) {
+            packHttpServer.startOrRebind(initialConfig.pack().selfHost(), null);
         }
 
         getServer().getPluginManager().registerEvents(
@@ -148,8 +166,49 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
 
     private void loadPagesSync() {
         PageLoader loader = new PageLoader(getLogger(), configRef.get());
-        List<UiPage> pages = loader.loadAll(getDataFolder().toPath().resolve("pages"));
-        pageRegistry.replaceAll(pages);
+        pageRegistry.replaceAllWithPaths(loader.loadAllWithPaths(getDataFolder().toPath().resolve("pages")));
+    }
+
+    public CompletableFuture<WebEditorHandler.PublishResult> publishFromEditorAsync() {
+        CompletableFuture<WebEditorHandler.PublishResult> future = new CompletableFuture<>();
+        AtUiConfig cfg = configRef.get();
+        Bukkit.getAsyncScheduler().runNow(this, task -> {
+            BuiltPack built = buildPackSync(cfg);
+            if (built == null) {
+                future.complete(new WebEditorHandler.PublishResult(false, "Resource pack build failed", pageRegistry.size(), 0, ""));
+                return;
+            }
+            Bukkit.getGlobalRegionScheduler().run(this, mainTask -> {
+                sessionManager.refreshAllOnlineAfterReload();
+                for (Player player : Bukkit.getOnlinePlayers()) {
+                    sendPack(player);
+                }
+                future.complete(new WebEditorHandler.PublishResult(
+                        true,
+                        "Published successfully",
+                        pageRegistry.size(),
+                        built.zipBytes().length / 1024,
+                        built.sha1Hex()
+                ));
+            });
+        });
+        return future;
+    }
+
+    public String issueEditorUrl(String actorName) {
+        AtUiConfig cfg = configRef.get();
+        if (!cfg.editor().enabled() || !packHttpServer.isRunning()) {
+            return null;
+        }
+        EditorTokenManager.EditorSession session = editorTokens.issueToken(
+                actorName,
+                Duration.ofMinutes(cfg.editor().tokenTtlMinutes())
+        );
+        return packHttpServer.buildEditorUrl(cfg.pack(), session.token());
+    }
+
+    public EditorTokenManager editorTokens() {
+        return editorTokens;
     }
 
     private BuiltPack buildPackSync(AtUiConfig cfg) {

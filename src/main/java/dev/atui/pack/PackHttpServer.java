@@ -3,6 +3,7 @@ package dev.atui.pack;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import dev.atui.config.AtUiConfig;
+import dev.atui.editor.WebEditorHandler;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -13,17 +14,22 @@ import java.util.logging.Logger;
 
 /**
  * Lightweight embedded HTTP server built on JDK 25's {@link HttpServer} to self-host
- * the generated atUI resource pack without external dependencies.
+ * both the generated atUI resource pack and the self-hosted Web Visual Editor.
  */
 public final class PackHttpServer {
 
     private final Logger logger;
     private final AtomicReference<BuiltPack> activePack = new AtomicReference<>();
+    private final AtomicReference<WebEditorHandler> editorHandler = new AtomicReference<>();
     private HttpServer server;
     private AtUiConfig.SelfHostConfig boundConfig;
 
     public PackHttpServer(Logger logger) {
         this.logger = logger;
+    }
+
+    public void attachEditorHandler(WebEditorHandler handler) {
+        editorHandler.set(handler);
     }
 
     public synchronized void startOrRebind(AtUiConfig.SelfHostConfig cfg, BuiltPack pack) {
@@ -42,6 +48,8 @@ public final class PackHttpServer {
         try {
             HttpServer http = HttpServer.create(new InetSocketAddress(cfg.bindAddress(), cfg.port()), 32);
             http.createContext("/pack/", this::handlePackRequest);
+            http.createContext("/editor", this::dispatchEditorHtml);
+            http.createContext("/api/editor", this::dispatchEditorApi);
             http.createContext("/health", exchange -> {
                 byte[] ok = "OK".getBytes();
                 exchange.sendResponseHeaders(200, ok.length);
@@ -53,9 +61,9 @@ public final class PackHttpServer {
             http.start();
             this.server = http;
             this.boundConfig = cfg;
-            logger.info("atUI Resource Pack HTTP server listening on " + cfg.bindAddress() + ":" + cfg.port());
+            logger.info("atUI HTTP server listening on " + cfg.bindAddress() + ":" + http.getAddress().getPort());
         } catch (IOException ex) {
-            logger.severe("Failed to bind atUI Pack HTTP server on port " + cfg.port() + ": " + ex.getMessage());
+            logger.severe("Failed to bind atUI HTTP server on port " + cfg.port() + ": " + ex.getMessage());
         }
     }
 
@@ -71,6 +79,10 @@ public final class PackHttpServer {
         }
     }
 
+    public synchronized int getBoundPort() {
+        return server != null ? server.getAddress().getPort() : -1;
+    }
+
     public String buildDownloadUrl(AtUiConfig.PackConfig packConfig, BuiltPack pack) {
         if (packConfig.externalUrl() != null && !packConfig.externalUrl().isBlank()) {
             return packConfig.externalUrl().trim();
@@ -81,8 +93,35 @@ public final class PackHttpServer {
         return null;
     }
 
+    public String buildEditorUrl(AtUiConfig.PackConfig packConfig, String token) {
+        if (!packConfig.selfHost().enabled() || server == null) {
+            return null;
+        }
+        return packConfig.selfHost().resolveBaseUrl() + "/editor?token=" + token;
+    }
+
     public boolean isRunning() {
         return server != null;
+    }
+
+    private void dispatchEditorHtml(HttpExchange exchange) throws IOException {
+        WebEditorHandler handler = editorHandler.get();
+        if (handler == null) {
+            exchange.sendResponseHeaders(503, -1);
+            exchange.close();
+            return;
+        }
+        handler.handleEditorHtml(exchange);
+    }
+
+    private void dispatchEditorApi(HttpExchange exchange) throws IOException {
+        WebEditorHandler handler = editorHandler.get();
+        if (handler == null) {
+            exchange.sendResponseHeaders(503, -1);
+            exchange.close();
+            return;
+        }
+        handler.handleApi(exchange);
     }
 
     private void handlePackRequest(HttpExchange exchange) throws IOException {

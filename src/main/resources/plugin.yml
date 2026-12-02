@@ -26,6 +26,7 @@ permissions:
       atui.command.list: true
       atui.command.pack: true
       atui.command.reload: true
+      atui.command.editor: true
       atui.command.hud: true
       atui.command.sensitivity: true
   atui.command.open:
@@ -54,4 +55,7 @@ permissions:
     default: op
   atui.command.reload:
     description: Reload atUI configuration, pages, and resource pack
+    default: op
+  atui.command.editor:
+    description: Open the self-hosted atUI Web Visual Editor (/atui editor)
     default: op

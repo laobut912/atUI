@@ -12,7 +12,8 @@ public record AtUiConfig(
         PackConfig pack,
         RenderingConfig rendering,
         CursorConfig cursor,
-        DebugConfig debug
+        DebugConfig debug,
+        EditorConfig editor
 ) {
 
     public record PackConfig(
@@ -66,6 +67,12 @@ public record AtUiConfig(
             boolean logInteractions
     ) {}
 
+    public record EditorConfig(
+            boolean enabled,
+            int tokenTtlMinutes,
+            boolean allowImageUpload
+    ) {}
+
     public static AtUiConfig from(FileConfiguration cfg) {
         SelfHostConfig selfHost = new SelfHostConfig(
                 cfg.getBoolean("resource-pack.self-host.enabled", true),
@@ -109,7 +116,13 @@ public record AtUiConfig(
                 cfg.getBoolean("debug.log-interactions", false)
         );
 
-        return new AtUiConfig(pack, rendering, cursor, debug);
+        EditorConfig editor = new EditorConfig(
+                cfg.getBoolean("web-editor.enabled", true),
+                clamp(cfg.getInt("web-editor.token-ttl-minutes", 30), 1, 1440),
+                cfg.getBoolean("web-editor.allow-image-upload", true)
+        );
+
+        return new AtUiConfig(pack, rendering, cursor, debug, editor);
     }
 
     private static BossBar.Color parseBossBarColor(String raw) {

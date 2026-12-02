@@ -47,6 +47,7 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
             case "list" -> handleList(sender);
             case "pack" -> handlePack(sender, args);
             case "reload" -> handleReload(sender);
+            case "editor" -> handleEditor(sender, args);
             case "sensitivity", "sens" -> handleSensitivity(sender, args);
             default -> sendHelp(sender);
         }
@@ -278,6 +279,50 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
                 "<green>Reload hoàn tất!</green> <gray>Đã nạp " + plugin.pageRegistry().size() + " trang UI.</gray>"));
     }
 
+    private void handleEditor(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("atui.command.editor")) {
+            msg(sender, "<red>Bạn không có quyền mở Web Visual Editor.</red>");
+            return;
+        }
+        String action = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "open";
+        switch (action) {
+            case "revoke" -> {
+                int revoked = plugin.editorTokens().revokeAll();
+                msg(sender, "<yellow>Đã thu hồi " + revoked + " phiên Web Editor đang hoạt động.</yellow>");
+            }
+            case "status" -> {
+                boolean enabled = plugin.atUiConfig().editor().enabled();
+                boolean httpRunning = plugin.packHttpServer().isRunning();
+                int active = plugin.editorTokens().activeCount();
+                msg(sender, "<aqua>Trạng thái Web Editor:</aqua> "
+                        + (enabled && httpRunning ? "<green>Sẵn sàng</green>" : "<red>Đang tắt</red>")
+                        + " <gray>(phiên hoạt động: " + active + ", TTL: "
+                        + plugin.atUiConfig().editor().tokenTtlMinutes() + " phút)</gray>");
+            }
+            default -> {
+                if (!plugin.atUiConfig().editor().enabled()) {
+                    msg(sender, "<red>Web Editor đang bị tắt trong config.yml (web-editor.enabled: false).</red>");
+                    return;
+                }
+                if (!plugin.packHttpServer().isRunning()) {
+                    msg(sender, "<red>HTTP self-host chưa chạy (bật resource-pack.self-host.enabled trong config.yml).</red>");
+                    return;
+                }
+                String url = plugin.issueEditorUrl(sender.getName());
+                if (url == null) {
+                    msg(sender, "<red>Không thể tạo đường dẫn Web Editor.</red>");
+                    return;
+                }
+                int ttl = plugin.atUiConfig().editor().tokenTtlMinutes();
+                msg(sender, "<green>Mở atUI Studio Web Editor</green> <gray>(hiệu lực " + ttl + " phút):</gray>");
+                sender.sendMessage(MINI.deserialize(
+                        "  <click:open_url:'" + url + "'><hover:show_text:'<aqua>Bấm để mở atUI Studio trên trình duyệt</aqua>'><aqua><underlined>"
+                                + url + "</underlined></aqua></hover></click>"
+                ));
+            }
+        }
+    }
+
     private void handleSensitivity(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
             msg(sender, "<red>Lệnh này chỉ dành cho người chơi.</red>");
@@ -312,6 +357,7 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(MINI.deserialize("  <white>/atui sensitivity <0.2-3.0></white> <gray>- Chỉnh độ nhạy con trỏ chuột</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui list</white> <gray>- Xem danh sách trang đã nạp</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui pack <info|rebuild|send></white> <gray>- Quản lý resource pack</gray>"));
+        sender.sendMessage(MINI.deserialize("  <white>/atui editor [open|status|revoke]</white> <gray>- Mở Web Visual Editor tự host</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui reload</white> <gray>- Tải lại config, pages và pack</gray>"));
     }
 
@@ -322,13 +368,14 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return filter(List.of("open", "close", "hud", "list", "pack", "reload", "sensitivity", "help"), args[0]);
+            return filter(List.of("open", "close", "hud", "editor", "list", "pack", "reload", "sensitivity", "help"), args[0]);
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (args.length == 2) {
             return switch (sub) {
                 case "open", "close" -> filter(plugin.pageRegistry().all().stream().map(UiPage::id).toList(), args[1]);
                 case "hud" -> filter(List.of("on", "off", "toggle", "list"), args[1]);
+                case "editor" -> filter(List.of("open", "status", "revoke"), args[1]);
                 case "pack" -> filter(List.of("info", "rebuild", "send"), args[1]);
                 case "sensitivity", "sens" -> filter(List.of("0.5", "1.0", "1.5", "2.0"), args[1]);
                 default -> List.of();

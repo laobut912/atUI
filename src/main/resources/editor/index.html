@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>atUI Studio — Web Visual Editor</title>
+<style>
+  :root {
+    --bg-0: #070b14;
+    --bg-1: #0f172a;
+    --bg-2: #162033;
+    --bg-3: #1e293b;
+    --border: #263449;
+    --border-hi: #3b82f6;
+    --text: #f1f5f9;
+    --text-dim: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --green: #22c55e;
+    --red: #ef4444;
+    --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg-0); color: var(--text); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 13px; user-select: none; }
+  button, input, select, textarea { font-family: inherit; font-size: 12px; color: var(--text); }
+
+  /* Layout */
+  .app { display: grid; grid-template-rows: 48px 1fr 28px; height: 100vh; }
+  .topbar { display: flex; align-items: center; gap: 8px; padding: 0 12px; background: var(--bg-1); border-bottom: 1px solid var(--border); }
+  .brand { font-weight: 800; font-size: 15px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; color: transparent; margin-right: 8px; letter-spacing: 0.4px; }
+  .badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--bg-3); color: var(--text-dim); border: 1px solid var(--border); }
+  .spacer { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-2); color: var(--text); cursor: pointer; transition: 0.12s; white-space: nowrap; }
+  .btn:hover { background: var(--bg-3); border-color: #475569; }
+  .btn.active { background: #1d4ed8; border-color: #60a5fa; color: #fff; }
+  .btn.primary { background: linear-gradient(135deg, #0284c7, #4f46e5); border-color: #60a5fa; font-weight: 600; }
+  .btn.primary:hover { filter: brightness(1.12); }
+  .btn.danger { background: #7f1d1d; border-color: #ef4444; }
+  .btn.danger:hover { background: #991b1b; }
+  .btn.sm { padding: 4px 8px; font-size: 11px; }
+  .sep { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
+
+  .workspace { display: grid; grid-template-columns: 248px 1fr 300px; min-height: 0; }
+
+  /* Left Sidebar */
+  .sidebar { background: var(--bg-1); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 11px; letter-spacing: 0.6px; text-transform: uppercase; color: var(--text-dim); }
+  .pages-list { max-height: 36%; overflow-y: auto; padding: 6px; border-bottom: 1px solid var(--border); }
+  .page-item { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; cursor: pointer; margin-bottom: 2px; border: 1px solid transparent; }
+  .page-item:hover { background: var(--bg-2); }
+  .page-item.selected { background: #172554; border-color: #3b82f6; }
+  .mode-pill { font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 4px; text-transform: uppercase; }
+  .mode-HUD { background: #064e3b; color: #6ee7b7; }
+  .mode-SCREEN { background: #3b0764; color: #d8b4fe; }
+  .dirty-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); margin-left: auto; }
+
+  .layers-list { flex: 1; overflow-y: auto; padding: 6px; }
+  .layer-item { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 5px; cursor: pointer; margin-bottom: 2px; border: 1px solid transparent; }
+  .layer-item:hover { background: var(--bg-2); }
+  .layer-item.selected { background: #1e3a5f; border-color: var(--accent); }
+  .layer-type { font-size: 10px; color: var(--accent); width: 22px; text-align: center; font-weight: 700; }
+  .layer-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .layer-z { font-size: 10px; color: var(--text-dim); }
+
+  /* Center Canvas */
+  .viewport { position: relative; background: radial-gradient(circle at center, #131c31 0%, #070b14 80%); overflow: auto; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .canvas-frame { position: relative; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(148, 163, 184, 0.25); background: linear-gradient(180deg, #1b3152 0%, #2b4e70 42%, #2b3f2f 43%, #1a2720 100%); overflow: hidden; transform-origin: center center; }
+  .canvas-grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px); }
+  .canvas-dim { position: absolute; inset: 0; background: rgba(5, 8, 16, 0.56); pointer-events: none; }
+  .el-node { position: absolute; cursor: move; }
+  .el-node.selected { outline: 1px solid #38bdf8; outline-offset: 0px; }
+  .handle { position: absolute; width: 7px; height: 7px; background: #fff; border: 1px solid #0284c7; border-radius: 1px; z-index: 9999; }
+  .handle[data-dir="nw"] { left: -4px; top: -4px; cursor: nwse-resize; }
+  .handle[data-dir="ne"] { right: -4px; top: -4px; cursor: nesw-resize; }
+  .handle[data-dir="sw"] { left: -4px; bottom: -4px; cursor: nesw-resize; }
+  .handle[data-dir="se"] { right: -4px; bottom: -4px; cursor: nwse-resize; }
+  .handle[data-dir="n"]  { left: calc(50% - 3.5px); top: -4px; cursor: ns-resize; }
+  .handle[data-dir="s"]  { left: calc(50% - 3.5px); bottom: -4px; cursor: ns-resize; }
+  .handle[data-dir="w"]  { left: -4px; top: calc(50% - 3.5px); cursor: ew-resize; }
+  .handle[data-dir="e"]  { right: -4px; top: calc(50% - 3.5px); cursor: ew-resize; }
+  .tooltip-preview { position: absolute; pointer-events: none; color: #fde68a; text-shadow: 0 1px 2px rgba(0,0,0,0.85); white-space: nowrap; z-index: 9998; }
+
+  /* Right Inspector */
+  .inspector { background: var(--bg-1); border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+  .tabs { display: flex; border-bottom: 1px solid var(--border); }
+  .tab { flex: 1; padding: 9px; text-align: center; cursor: pointer; font-weight: 600; font-size: 12px; color: var(--text-dim); border-bottom: 2px solid transparent; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(56,189,248,0.05); }
+  .inspector-body { flex: 1; overflow-y: auto; padding: 10px 12px; user-select: text; }
+  .field { margin-bottom: 9px; }
+  .field label { display: block; font-size: 11px; color: var(--text-dim); margin-bottom: 3px; }
+  .field input[type="text"], .field input[type="number"], .field select, .field textarea {
+    width: 100%; padding: 5px 7px; border-radius: 5px; border: 1px solid var(--border); background: var(--bg-0); color: var(--text); outline: none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+  .field textarea { min-height: 76px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .color-row { display: grid; grid-template-columns: 30px 1fr 56px; gap: 6px; align-items: center; }
+  .color-row input[type="color"] { width: 30px; height: 26px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg-0); padding: 1px; cursor: pointer; }
+  .check-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .section-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--accent); margin: 12px 0 6px; padding-top: 8px; border-top: 1px solid var(--border); font-weight: 700; }
+
+  /* Status bar */
+  .statusbar { display: flex; align-items: center; gap: 14px; padding: 0 12px; background: var(--bg-1); border-top: 1px solid var(--border); font-size: 11px; color: var(--text-dim); }
+  .statusbar select { background: var(--bg-2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 4px; font-size: 11px; }
+
+  /* Modal & Toast */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 10000; }
+  .modal-bg.open { display: flex; }
+  .modal { width: min(680px, 92vw); max-height: 85vh; background: var(--bg-1); border: 1px solid var(--border); border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border); font-weight: 700; }
+  .modal-body { padding: 12px 14px; overflow: auto; }
+  .modal pre { background: var(--bg-0); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; white-space: pre; overflow-x: auto; user-select: text; }
+  .toast { position: fixed; bottom: 38px; right: 16px; padding: 9px 14px; border-radius: 8px; background: var(--bg-2); border: 1px solid var(--accent); color: var(--text); box-shadow: 0 10px 28px rgba(0,0,0,0.5); z-index: 10001; opacity: 0; transform: translateY(8px); transition: 0.2s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.error { border-color: var(--red); background: #450a0a; }
+  .auth-wall { position: fixed; inset: 0; background: var(--bg-0); display: none; align-items: center; justify-content: center; z-index: 20000; }
+  .auth-wall.open { display: flex; }
+  .auth-card { width: 420px; padding: 24px; background: var(--bg-1); border: 1px solid var(--border); border-radius: 12px; text-align: center; }
+  .auth-card h2 { margin-bottom: 8px; color: var(--accent); }
+  .auth-card p { color: var(--text-dim); margin-bottom: 14px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <span class="brand">atUI Studio</span>
+    <span id="versionBadge" class="badge">v1.1.0</span>
+    <div class="sep"></div>
+    <button class="btn sm" onclick="addElement('panel')">+ Panel</button>
+    <button class="btn sm" onclick="addElement('text')">+ Text</button>
+    <button class="btn sm" onclick="addElement('button')">+ Button</button>
+    <button class="btn sm" onclick="addElement('progress_bar')">+ Bar</button>
+    <button class="btn sm" onclick="addElement('image')">+ Image</button>
+    <div class="sep"></div>
+    <button id="btnHoverPreview" class="btn sm" onclick="toggleHoverPreview()">Hover Preview</button>
+    <button id="btnMockPreview" class="btn sm active" onclick="toggleMockPreview()">Mock Data</button>
+    <button id="btnGrid" class="btn sm active" onclick="toggleGrid()">Grid</button>
+    <button id="btnUploadPng" class="btn sm" onclick="triggerUpload()">Upload PNG</button>
+    <input id="filePng" type="file" accept="image/png" style="display:none" onchange="handlePngSelected(event)" />
+    <div class="spacer"></div>
+    <button class="btn sm" onclick="openYamlModal()">YAML</button>
+    <button class="btn sm" onclick="saveCurrentPage(false)">Lưu nháp</button>
+    <button class="btn primary sm" onclick="saveAndPublish()">✦ Save &amp; Publish Live</button>
+  </div>
+
+  <div class="workspace">
+    <!-- Left Sidebar -->
+    <div class="sidebar">
+      <div class="panel-head">
+        <span>Trang UI</span>
+        <button class="btn sm" onclick="createNewPage()">+ Mới</button>
+      </div>
+      <div id="pagesList" class="pages-list"></div>
+
+      <div class="panel-head">
+        <span>Layers (z-index)</span>
+        <div style="display:flex;gap:4px">
+          <button class="btn sm" title="Đưa lên trên" onclick="shiftZ(1)">↑</button>
+          <button class="btn sm" title="Đưa xuống dưới" onclick="shiftZ(-1)">↓</button>
+          <button class="btn sm" title="Nhân bản (Ctrl+D)" onclick="duplicateSelected()">⧉</button>
+          <button class="btn sm danger" title="Xóa (Del)" onclick="deleteSelected()">✕</button>
+        </div>
+      </div>
+      <div id="layersList" class="layers-list"></div>
+    </div>
+
+    <!-- Center Viewport -->
+    <div id="viewport" class="viewport" onmousedown="if(event.target===this) selectElement(null)">
+      <div id="canvasFrame" class="canvas-frame"></div>
+    </div>
+
+    <!-- Right Inspector -->
+    <div class="inspector">
+      <div class="tabs">
+        <div id="tabElement" class="tab active" onclick="switchTab('element')">Phần tử</div>
+        <div id="tabPage" class="tab" onclick="switchTab('page')">Cài đặt trang</div>
+      </div>
+      <div id="inspectorBody" class="inspector-body"></div>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <span id="actorInfo">Chưa kết nối</span>
+    <span id="cursorCoord">Canvas: 480×270</span>
+    <div class="spacer"></div>
+    <label>Snap:
+      <select id="snapSelect" onchange="state.snap = Number(this.value)">
+        <option value="1">1px</option>
+        <option value="2" selected>2px</option>
+        <option value="4">4px</option>
+        <option value="8">8px</option>
+      </select>
+    </label>
+    <label>Zoom:
+      <select id="zoomSelect" onchange="state.zoom = Number(this.value); renderCanvas();">
+        <option value="1">100%</option>
+        <option value="1.5">150%</option>
+        <option value="2" selected>200%</option>
+        <option value="2.5">250%</option>
+      </select>
+    </label>
+  </div>
+</div>
+
+<!-- YAML Modal -->
+<div id="yamlModal" class="modal-bg" onclick="if(event.target===this) closeYamlModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <span>YAML Preview</span>
+      <div style="display:flex;gap:6px">
+        <button class="btn sm" onclick="copyYaml()">Copy</button>
+        <button class="btn sm" onclick="closeYamlModal()">Đóng</button>
+      </div>
+    </div>
+    <div class="modal-body"><pre id="yamlCode"></pre></div>
+  </div>
+</div>
+
+<!-- Auth Error Wall -->
+<div id="authWall" class="auth-wall">
+  <div class="auth-card">
+    <h2>Phiên Web Editor chưa hợp lệ</h2>
+    <p id="authErrorMsg">Hãy chạy lệnh <code>/atui editor</code> trong Minecraft server để lấy đường dẫn có mã token hợp lệ.</p>
+    <div class="field" style="text-align:left">
+      <label>Hoặc dán Token thủ công:</label>
+      <input id="manualTokenInput" type="text" placeholder="Dán token tại đây..." />
+    </div>
+    <button class="btn primary" style="width:100%;justify-content:center" onclick="applyManualToken()">Kết nối</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const MOCK_VARS = {
+  player_name: 'Steve', player_ping: '18', player_health: '16.5', player_max_health: '20.0',
+  player_food: '19', player_level: '34', player_exp_pct: '68', player_x: '124', player_y: '72',
+  player_z: '-310', player_world: 'world', player_biome: 'Cherry Grove', player_gamemode: 'SURVIVAL',
+  server_online: '42', server_max: '100', server_tps: '20.0', server_mspt: '9.4'
+};
+
+const state = {
+  token: new URLSearchParams(location.search).get('token') || '',
+  pages: [],
+  images: [],
+  fonts: ['SansSerif'],
+  defaultFont: 'SansSerif',
+  allowImageUpload: true,
+  selectedPageId: null,
+  selectedElementId: null,
+  dirtyPages: new Set(),
+  tab: 'element',
+  zoom: 2,
+  snap: 2,
+  showGrid: true,
+  hoverPreview: false,
+  mockPreview: true,
+  undoStack: [],
+  redoStack: []
+};
+
+function toast(msg, isError = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (isError ? ' error' : '');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+async function api(path, method = 'GET', body = null) {
+  const opts = { method, headers: { 'X-AtUi-Token': state.token } };
+  if (body !== null) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({ ok: false, error: 'HTTP ' + res.status }));
+  if (res.status === 401) {
+    showAuthWall(data.error || 'Token hết hạn hoặc không hợp lệ.');
+    throw new Error('Unauthorized');
+  }
+  if (!res.ok || data.ok === false) {
+    throw new Error(data.error || 'Request failed (' + res.status + ')');
+  }
+  return data;
+}
+
+function showAuthWall(msg) {
+  document.getElementById('authErrorMsg').textContent = msg;
+  document.getElementById('authWall').classList.add('open');
+}
+
+function applyManualToken() {
+  const t = document.getElementById('manualTokenInput').value.trim();
+  if (!t) return;
+  state.token = t;
+  history.replaceState(null, '', '/editor?token=' + encodeURIComponent(t));
+  document.getElementById('authWall').classList.remove('open');
+  bootstrap();
+}
+
+async function bootstrap() {
+  if (!state.token) {
+    showAuthWall('Thiếu token trên URL. Hãy chạy /atui editor trong game để lấy link.');
+    return;
+  }
+  try {
+    const data = await api('/api/editor/state');
+    state.pages = data.pages || [];
+    state.images = data.images || [];
+    state.fonts = data.fonts && data.fonts.length ? data.fonts : ['SansSerif'];
+    state.defaultFont = data.defaultFont || 'SansSerif';
+    state.allowImageUpload = !!data.allowImageUpload;
+    document.getElementById('versionBadge').textContent = 'v' + (data.pluginVersion || '1.1.0');
+    document.getElementById('actorInfo').textContent = 'Phiên: ' + (data.actor || 'Admin');
+    document.getElementById('btnUploadPng').style.display = state.allowImageUpload ? '' : 'none';
+    if (state.pages.length > 0) {
+      selectPage(state.pages[0].id);
+    } else {
+      renderAll();
+    }
+  } catch (e) {
+    if (e.message !== 'Unauthorized') toast(e.message, true);
+  }
+}
+
+function currentPage() {
+  return state.pages.find(p => p.id === state.selectedPageId) || null;
+}
+
+function currentElement() {
+  const p = currentPage();
+  if (!p || !state.selectedElementId) return null;
+  return p.elements.find(e => e.id === state.selectedElementId) || null;
+}
+
+function pushUndo() {
+  const p = currentPage();
+  if (!p) return;
+  state.undoStack.push(JSON.stringify(p));
+  if (state.undoStack.length > 50) state.undoStack.shift();
+  state.redoStack = [];
+  state.dirtyPages.add(p.id);
+}
+
+function undo() {
+  const p = currentPage();
+  if (!p || !state.undoStack.length) return;
+  state.redoStack.push(JSON.stringify(p));
+  const prev = JSON.parse(state.undoStack.pop());
+  const idx = state.pages.findIndex(x => x.id === p.id);
+  if (idx >= 0) state.pages[idx] = prev;
+  renderAll();
+}
+
+function redo() {
+  const p = currentPage();
+  if (!p || !state.redoStack.length) return;
+  state.undoStack.push(JSON.stringify(p));
+  const next = JSON.parse(state.redoStack.pop());
+  const idx = state.pages.findIndex(x => x.id === p.id);
+  if (idx >= 0) state.pages[idx] = next;
+  renderAll();
+}
+
+function selectPage(id) {
+  state.selectedPageId = id;
+  state.selectedElementId = null;
+  state.undoStack = [];
+  state.redoStack = [];
+  renderAll();
+}
+
+function selectElement(id) {
+  state.selectedElementId = id;
+  if (id) state.tab = 'element';
+  renderLayers();
+  renderCanvas();
+  renderInspector();
+}
+
+function switchTab(t) {
+  state.tab = t;
+  document.getElementById('tabElement').classList.toggle('active', t === 'element');
+  document.getElementById('tabPage').classList.toggle('active', t === 'page');
+  renderInspector();
+}
+
+function renderAll() {
+  renderPagesList();
+  renderLayers();
+  renderCanvas();
+  renderInspector();
+}
+
+function renderPagesList() {
+  const root = document.getElementById('pagesList');
+  root.innerHTML = '';
+  for (const p of state.pages) {
+    const div = document.createElement('div');
+    div.className = 'page-item' + (p.id === state.selectedPageId ? ' selected' : '');
+    div.onclick = () => selectPage(p.id);
+    div.innerHTML = `<span class="mode-pill mode-${p.mode}">${p.mode}</span><span>${esc(p.id)}</span>`
+      + (state.dirtyPages.has(p.id) ? '<span class="dirty-dot" title="Chưa lưu"></span>' : '');
+    root.appendChild(div);
+  }
+}
+
+function renderLayers() {
+  const root = document.getElementById('layersList');
+  root.innerHTML = '';
+  const p = currentPage();
+  if (!p) return;
+  const sorted = [...p.elements].sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
+  const icons = { panel: '■', text: 'T', button: '⬚', progress_bar: '▬', image: '▣' };
+  for (const el of sorted) {
+    const div = document.createElement('div');
+    div.className = 'layer-item' + (el.id === state.selectedElementId ? ' selected' : '');
+    div.onclick = () => selectElement(el.id);
+    div.innerHTML = `<span class="layer-type">${icons[el.type] || '?'}</span><span class="layer-name">${esc(el.id)}</span><span class="layer-z">z${el.zIndex || 0}</span>`;
+    root.appendChild(div);
+  }
+}
+
+function argbToCss(hex) {
+  if (!hex) return 'transparent';
+  let s = hex.trim().replace(/^#/, '');
+  if (s.length === 6) s = 'FF' + s;
+  if (s.length !== 8) return 'transparent';
+  const a = parseInt(s.slice(0, 2), 16) / 255;
+  const r = parseInt(s.slice(2, 4), 16);
+  const g = parseInt(s.slice(4, 6), 16);
+  const b = parseInt(s.slice(6, 8), 16);
+  return `rgba(${r},${g},${b},${a.toFixed(3)})`;
+}
+
+function resolvePreviewText(str) {
+  if (!str) return '';
+  if (!state.mockPreview) return str;
+  return str.replace(/%([a-zA-Z0-9_.-]+)%/g, (m, k) => MOCK_VARS[k.toLowerCase()] ?? m);
+}
+
+function renderCanvas() {
+  const frame = document.getElementById('canvasFrame');
+  const p = currentPage();
+  frame.innerHTML = '';
+  if (!p) return;
+
+  const z = state.zoom;
+  const w = p.canvasWidth || 480;
+  const h = p.canvasHeight || 270;
+  frame.style.width = (w * z) + 'px';
+  frame.style.height = (h * z) + 'px';
+  document.getElementById('cursorCoord').textContent = `Canvas: ${w}×${h} | Zoom ${Math.round(z * 100)}%`;
+
+  if (p.mode === 'SCREEN' && p.dimBackground) {
+    const dim = document.createElement('div');
+    dim.className = 'canvas-dim';
+    frame.appendChild(dim);
+  }
+  if (state.showGrid) {
+    const grid = document.createElement('div');
+    grid.className = 'canvas-grid';
+    const step = Math.max(8, state.snap * 4) * z;
+    grid.style.backgroundSize = `${step}px ${step}px`;
+    frame.appendChild(grid);
+  }
+
+  const ordered = [...p.elements].sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
+  for (const el of ordered) {
+    const node = buildCanvasElement(el, z);
+    frame.appendChild(node);
+  }
+}
+
+function buildCanvasElement(el, z) {
+  const div = document.createElement('div');
+  div.className = 'el-node' + (el.id === state.selectedElementId ? ' selected' : '');
+  const boxW = el.type === 'text' ? Math.max(el.width || 0, Math.max(24, (resolvePreviewText(el.text).length * (el.fontSize || 8) * 0.6))) : (el.width || 40);
+  const boxH = el.type === 'text' ? Math.max(el.fontSize || 8, 10) : (el.height || 20);
+
+  let leftPx = (el.x || 0) * z;
+  if (el.type === 'text' && (!el.width || el.width === 0)) {
+    if (el.align === 'RIGHT') leftPx = ((el.x || 0) - boxW) * z;
+    else if (el.align === 'CENTER') leftPx = ((el.x || 0) - boxW / 2) * z;
+  }
+
+  div.style.left = leftPx + 'px';
+  div.style.top = ((el.y || 0) * z) + 'px';
+  div.style.width = (boxW * z) + 'px';
+  div.style.height = (boxH * z) + 'px';
+  div.style.zIndex = String(10 + (el.zIndex || 0));
+
+  if (el.type === 'panel') {
+    const bg1 = argbToCss(el.fillColor);
+    const bg2 = el.gradientEndColor ? argbToCss(el.gradientEndColor) : bg1;
+    div.style.background = `linear-gradient(180deg, ${bg1}, ${bg2})`;
+    div.style.borderRadius = ((el.cornerRadius || 0) * z) + 'px';
+    if (el.borderColor && (el.borderWidth || 0) > 0) {
+      div.style.border = `${Math.max(1, el.borderWidth * z)}px solid ${argbToCss(el.borderColor)}`;
+    }
+    if (el.shadow) div.style.boxShadow = `${2 * z}px ${2 * z}px ${4 * z}px rgba(0,0,0,0.45)`;
+  } else if (el.type === 'button') {
+    const hov = state.hoverPreview;
+    const bg = argbToCss(hov ? el.hoverFillColor : el.fillColor);
+    const bd = argbToCss(hov ? el.hoverBorderColor : el.borderColor);
+    div.style.background = bg;
+    div.style.borderRadius = ((el.cornerRadius || 0) * z) + 'px';
+    if (bd && (el.borderWidth || 0) > 0) {
+      div.style.border = `${Math.max(1, el.borderWidth * z)}px solid ${bd}`;
+    }
+    div.style.display = 'flex';
+    div.style.alignItems = 'center';
+    div.style.justifyContent = 'center';
+    div.style.color = argbToCss(hov ? el.hoverLabelColor : el.labelColor);
+    div.style.fontSize = ((el.fontSize || 8) * z) + 'px';
+    div.style.fontWeight = hov ? '700' : '500';
+    div.style.textShadow = '0 1px 2px rgba(0,0,0,0.75)';
+    div.textContent = resolvePreviewText(el.label || '');
+
+    if (hov && el.tooltip) {
+      const tip = document.createElement('div');
+      tip.className = 'tooltip-preview';
+      tip.style.fontSize = (8 * z) + 'px';
+      tip.style.top = (-12 * z) + 'px';
+      tip.style.left = '50%';
+      tip.style.transform = 'translateX(-50%)';
+      tip.textContent = resolvePreviewText(el.tooltip);
+      div.appendChild(tip);
+    }
+  } else if (el.type === 'progress_bar') {
+    div.style.background = argbToCss(el.backgroundColor);
+    div.style.borderRadius = ((el.cornerRadius || 0) * z) + 'px';
+    div.style.overflow = 'hidden';
+    if (el.borderColor) div.style.border = `1px solid ${argbToCss(el.borderColor)}`;
+    const val = parseFloat(resolvePreviewText(el.valueExpr)) || 65;
+    const max = parseFloat(resolvePreviewText(el.maxExpr)) || 100;
+    const pct = Math.max(0, Math.min(100, (val / Math.max(0.001, max)) * 100));
+    const fill = document.createElement('div');
+    fill.style.height = '100%';
+    fill.style.width = pct + '%';
+    const c1 = argbToCss(el.fillColor);
+    const c2 = el.fillEndColor ? argbToCss(el.fillEndColor) : c1;
+    fill.style.background = `linear-gradient(90deg, ${c1}, ${c2})`;
+    div.appendChild(fill);
+  } else if (el.type === 'text') {
+    div.style.display = 'flex';
+    div.style.alignItems = 'center';
+    div.style.justifyContent = el.align === 'CENTER' ? 'center' : (el.align === 'RIGHT' ? 'flex-end' : 'flex-start');
+    div.style.color = argbToCss(el.color);
+    div.style.fontSize = ((el.fontSize || 8) * z) + 'px';
+    div.style.fontWeight = el.bold ? '700' : '400';
+    div.style.whiteSpace = 'nowrap';
+    if (el.shadow) div.style.textShadow = `0 ${z}px ${1.5 * z}px rgba(0,0,0,0.75)`;
+    div.textContent = resolvePreviewText(el.text || '');
+  } else if (el.type === 'image') {
+    div.style.borderRadius = ((el.cornerRadius || 0) * z) + 'px';
+    div.style.overflow = 'hidden';
+    div.style.background = 'rgba(30,41,59,0.75)';
+    div.style.border = '1px dashed #64748b';
+    if (el.source) {
+      const img = document.createElement('img');
+      img.src = `/api/editor/images/${encodeURIComponent(el.source)}?token=${encodeURIComponent(state.token)}`;
+      img.style.width = '100%';
+      img.style.height = '100%';
+      img.style.objectFit = 'fill';
+      img.draggable = false;
+      div.appendChild(img);
+    }
+  }
+
+  div.onmousedown = (ev) => startDrag(ev, el);
+
+  if (el.id === state.selectedElementId && el.type !== 'text') {
+    for (const dir of ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']) {
+      const h = document.createElement('div');
+      h.className = 'handle';
+      h.dataset.dir = dir;
+      h.onmousedown = (ev) => startResize(ev, el, dir);
+      div.appendChild(h);
+    }
+  }
+  return div;
+}
+
+function snapVal(v) {
+  const s = state.snap || 1;
+  return Math.round(v / s) * s;
+}
+
+function startDrag(ev, el) {
+  ev.stopPropagation();
+  selectElement(el.id);
+  const startX = ev.clientX, startY = ev.clientY;
+  const origX = el.x || 0, origY = el.y || 0;
+  let pushed = false;
+
+  const onMove = (e) => {
+    const dx = (e.clientX - startX) / state.zoom;
+    const dy = (e.clientY - startY) / state.zoom;
+    if (!pushed && (Math.abs(dx) >= 1 || Math.abs(dy) >= 1)) { pushUndo(); pushed = true; }
+    el.x = snapVal(origX + dx);
+    el.y = snapVal(origY + dy);
+    renderCanvas();
+    renderInspector();
+  };
+  const onUp = () => {
+    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('mouseup', onUp);
+    if (pushed) renderPagesList();
+  };
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+}
+
+function startResize(ev, el, dir) {
+  ev.stopPropagation();
+  pushUndo();
+  const startX = ev.clientX, startY = ev.clientY;
+  const ox = el.x, oy = el.y, ow = el.width, oh = el.height;
+
+  const onMove = (e) => {
+    const dx = (e.clientX - startX) / state.zoom;
+    const dy = (e.clientY - startY) / state.zoom;
+    if (dir.includes('e')) el.width = Math.max(4, snapVal(ow + dx));
+    if (dir.includes('s')) el.height = Math.max(4, snapVal(oh + dy));
+    if (dir.includes('w')) {
+      const nw = Math.max(4, snapVal(ow - dx));
+      el.x = ox + (ow - nw);
+      el.width = nw;
+    }
+    if (dir.includes('n')) {
+      const nh = Math.max(4, snapVal(oh - dy));
+      el.y = oy + (oh - nh);
+      el.height = nh;
+    }
+    renderCanvas();
+    renderInspector();
+  };
+  const onUp = () => {
+    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('mouseup', onUp);
+    renderPagesList();
+  };
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+}
+
+function renderInspector() {
+  const body = document.getElementById('inspectorBody');
+  const p = currentPage();
+  if (!p) { body.innerHTML = '<p style="color:var(--text-dim)">Chọn hoặc tạo một trang UI ở cột trái.</p>'; return; }
+
+  if (state.tab === 'page') {
+    body.innerHTML = `
+      <div class="field"><label>Page ID (không dấu, viết thường)</label><input type="text" value="${esc(p.id)}" onchange="renamePageId(this.value)" /></div>
+      <div class="field"><label>Tiêu đề hiển thị</label><input type="text" value="${esc(p.title)}" oninput="updatePageField('title', this.value)" /></div>
+      <div class="row2">
+        <div class="field"><label>Chế độ</label>
+          <select onchange="updatePageField('mode', this.value)">
+            <option value="HUD" ${p.mode==='HUD'?'selected':''}>HUD</option>
+            <option value="SCREEN" ${p.mode==='SCREEN'?'selected':''}>SCREEN</option>
+          </select>
+        </div>
+        <div class="field"><label>Refresh (ticks)</label><input type="number" min="1" max="200" value="${p.refreshTicks}" oninput="updatePageField('refreshTicks', Number(this.value))" /></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Canvas Width</label><input type="number" min="160" max="1920" value="${p.canvasWidth}" oninput="updatePageField('canvasWidth', Number(this.value))" /></div>
+        <div class="field"><label>Canvas Height</label><input type="number" min="90" max="1080" value="${p.canvasHeight}" oninput="updatePageField('canvasHeight', Number(this.value))" /></div>
+      </div>
+      <div class="field"><label>Permission (để trống = tất cả)</label><input type="text" value="${esc(p.permission || '')}" oninput="updatePageField('permission', this.value)" /></div>
+      <div class="check-row"><input type="checkbox" id="chkAutoOpen" ${p.autoOpen?'checked':''} onchange="updatePageField('autoOpen', this.checked)" /><label for="chkAutoOpen">Tự động mở khi vào server (HUD)</label></div>
+      <div class="check-row"><input type="checkbox" id="chkDim" ${p.dimBackground?'checked':''} onchange="updatePageField('dimBackground', this.checked)" /><label for="chkDim">Làm tối nền phía sau (SCREEN)</label></div>
+      <div class="check-row"><input type="checkbox" id="chkSneak" ${p.closeOnSneak?'checked':''} onchange="updatePageField('closeOnSneak', this.checked)" /><label for="chkSneak">Nhấn Shift để đóng (SCREEN)</label></div>
+      <div class="section-title">Quản lý trang</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn sm" style="flex:1;justify-content:center" onclick="duplicatePage()">Nhân bản trang</button>
+        <button class="btn sm danger" style="flex:1;justify-content:center" onclick="deleteCurrentPage()">Xóa trang</button>
+      </div>
+    `;
+    return;
+  }
+
+  const el = currentElement();
+  if (!el) {
+    body.innerHTML = '<p style="color:var(--text-dim);line-height:1.5">Click một phần tử trên canvas hoặc trong danh sách <b>Layers</b> để chỉnh sửa thuộc tính.<br><br>Mẹo: dùng phím mũi tên để dịch chuyển 1px (giữ Shift = 8px), Ctrl+Z hoàn tác, Ctrl+S lưu.</p>';
+    return;
+  }
+
+  let html = `
+    <div class="row2">
+      <div class="field"><label>Element ID</label><input type="text" value="${esc(el.id)}" onchange="updateEl('id', this.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,'_'))" /></div>
+      <div class="field"><label>Z-Index</label><input type="number" value="${el.zIndex || 0}" oninput="updateEl('zIndex', Number(this.value))" /></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>X</label><input type="number" value="${el.x}" oninput="updateEl('x', Number(this.value))" /></div>
+      <div class="field"><label>Y</label><input type="number" value="${el.y}" oninput="updateEl('y', Number(this.value))" /></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Width</label><input type="number" min="0" value="${el.width || 0}" oninput="updateEl('width', Number(this.value))" /></div>
+      <div class="field"><label>Height</label><input type="number" min="1" value="${el.height || 8}" oninput="updateEl('height', Number(this.value))" ${el.type==='text'?'disabled':''} /></div>
+    </div>
+    <div class="field"><label>Điều kiện hiển thị (visible-if)</label><input type="text" placeholder="VD: %player_level% >= 10" value="${esc(el.visibleIf || '')}" oninput="updateEl('visibleIf', this.value)" /></div>
+  `;
+
+  if (el.type === 'panel') {
+    html += `<div class="section-title">Kiểu Panel</div>`
+      + colorField('Màu nền (ARGB)', 'fillColor', el.fillColor)
+      + colorField('Màu gradient cuối (tùy chọn)', 'gradientEndColor', el.gradientEndColor)
+      + colorField('Màu viền (tùy chọn)', 'borderColor', el.borderColor)
+      + `<div class="row2">
+          <div class="field"><label>Độ dày viền</label><input type="number" min="0" max="12" value="${el.borderWidth || 0}" oninput="updateEl('borderWidth', Number(this.value))" /></div>
+          <div class="field"><label>Bo góc (radius)</label><input type="number" min="0" max="64" value="${el.cornerRadius || 0}" oninput="updateEl('cornerRadius', Number(this.value))" /></div>
+        </div>
+        <div class="check-row"><input type="checkbox" id="chkElShadow" ${el.shadow?'checked':''} onchange="updateEl('shadow', this.checked)" /><label for="chkElShadow">Đổ bóng (drop shadow)</label></div>`;
+  } else if (el.type === 'text') {
+    html += `<div class="section-title">Nội dung &amp; Chữ</div>
+      <div class="field"><label>Văn bản (hỗ trợ Tiếng Việt &amp; %placeholder%)</label><input type="text" value="${esc(el.text || '')}" oninput="updateEl('text', this.value)" /></div>
+      <div class="row3">
+        <div class="field"><label>Cỡ chữ</label><input type="number" min="6" max="24" value="${el.fontSize || 8}" oninput="updateEl('fontSize', Number(this.value))" /></div>
+        <div class="field"><label>Căn lề</label>
+          <select onchange="updateEl('align', this.value)">
+            <option value="LEFT" ${el.align==='LEFT'?'selected':''}>LEFT</option>
+            <option value="CENTER" ${el.align==='CENTER'?'selected':''}>CENTER</option>
+            <option value="RIGHT" ${el.align==='RIGHT'?'selected':''}>RIGHT</option>
+          </select>
+        </div>
+        <div class="field"><label>Font</label>
+          <select onchange="updateEl('font', this.value)">${state.fonts.map(f => `<option value="${esc(f)}" ${el.font===f?'selected':''}>${esc(f)}</option>`).join('')}</select>
+        </div>
+      </div>`
+      + colorField('Màu chữ', 'color', el.color)
+      + `<div class="check-row"><input type="checkbox" id="chkBold" ${el.bold?'checked':''} onchange="updateEl('bold', this.checked)" /><label for="chkBold">In đậm (Bold)</label></div>
+         <div class="check-row"><input type="checkbox" id="chkTShadow" ${el.shadow?'checked':''} onchange="updateEl('shadow', this.checked)" /><label for="chkTShadow">Bóng chữ</label></div>`;
+  } else if (el.type === 'progress_bar') {
+    html += `<div class="section-title">Thanh tiến trình</div>
+      <div class="row2">
+        <div class="field"><label>Giá trị (Value)</label><input type="text" value="${esc(el.valueExpr || '')}" oninput="updateEl('valueExpr', this.value)" /></div>
+        <div class="field"><label>Tối đa (Max)</label><input type="text" value="${esc(el.maxExpr || '')}" oninput="updateEl('maxExpr', this.value)" /></div>
+      </div>`
+      + colorField('Màu nền thanh', 'backgroundColor', el.backgroundColor)
+      + colorField('Màu thanh đầy', 'fillColor', el.fillColor)
+      + colorField('Màu gradient cuối', 'fillEndColor', el.fillEndColor)
+      + colorField('Màu viền', 'borderColor', el.borderColor)
+      + `<div class="row2">
+          <div class="field"><label>Bo góc</label><input type="number" min="0" max="32" value="${el.cornerRadius || 0}" oninput="updateEl('cornerRadius', Number(this.value))" /></div>
+          <div class="field"><label>Số mức bake (4-40)</label><input type="number" min="4" max="40" value="${el.steps || 20}" oninput="updateEl('steps', Number(this.value))" /></div>
+        </div>`;
+  } else if (el.type === 'image') {
+    const imgOptions = [`<option value="">-- Chọn PNG trong images/ --</option>`]
+      .concat(state.images.map(im => `<option value="${esc(im)}" ${el.source===im?'selected':''}>${esc(im)}</option>`)).join('');
+    html += `<div class="section-title">Hình ảnh PNG</div>
+      <div class="field"><label>Chọn file có sẵn</label><select onchange="updateEl('source', this.value)">${imgOptions}</select></div>
+      <div class="field"><label>Hoặc nhập đường dẫn tương đối</label><input type="text" value="${esc(el.source || '')}" oninput="updateEl('source', this.value)" /></div>
+      <div class="field"><label>Bo góc (radius)</label><input type="number" min="0" max="64" value="${el.cornerRadius || 0}" oninput="updateEl('cornerRadius', Number(this.value))" /></div>`;
+  } else if (el.type === 'button') {
+    html += `<div class="section-title">Nút bấm tương tác</div>
+      <div class="field"><label>Nhãn nút</label><input type="text" value="${esc(el.label || '')}" oninput="updateEl('label', this.value)" /></div>
+      <div class="row2">
+        <div class="field"><label>Cỡ chữ</label><input type="number" min="6" max="20" value="${el.fontSize || 8}" oninput="updateEl('fontSize', Number(this.value))" /></div>
+        <div class="field"><label>Bo góc</label><input type="number" min="0" max="64" value="${el.cornerRadius || 0}" oninput="updateEl('cornerRadius', Number(this.value))" /></div>
+      </div>
+      <div class="field"><label>Tooltip khi di chuột</label><input type="text" value="${esc(el.tooltip || '')}" oninput="updateEl('tooltip', this.value)" /></div>`
+      + colorField('Nền thường', 'fillColor', el.fillColor)
+      + colorField('Nền Hover', 'hoverFillColor', el.hoverFillColor)
+      + colorField('Viền thường', 'borderColor', el.borderColor)
+      + colorField('Viền Hover', 'hoverBorderColor', el.hoverBorderColor)
+      + colorField('Chữ thường', 'labelColor', el.labelColor)
+      + colorField('Chữ Hover', 'hoverLabelColor', el.hoverLabelColor)
+      + `<div class="field"><label>Hành động on-click (mỗi dòng 1 lệnh)</label>
+           <textarea oninput="updateEl('onClick', this.value.split(/\\r?\\n/).map(s=>s.trim()).filter(Boolean))">${esc((el.onClick || []).join('\n'))}</textarea>
+         </div>`;
+  }
+
+  body.innerHTML = html;
+}
+
+function colorField(label, prop, hexVal) {
+  const s = (hexVal || '').replace(/^#/, '');
+  const rgbHex = s.length === 8 ? '#' + s.slice(2, 8) : (s.length === 6 ? '#' + s : '#1e293b');
+  const alpha = s.length === 8 ? parseInt(s.slice(0, 2), 16) : 255;
+  return `<div class="field"><label>${label}</label><div class="color-row">
+    <input type="color" value="${rgbHex}" oninput="updateColorRgb('${prop}', this.value)" />
+    <input type="text" value="${esc(hexVal || '')}" placeholder="#AARRGGBB" oninput="updateEl('${prop}', this.value)" />
+    <input type="number" min="0" max="255" title="Alpha (0-255)" value="${alpha}" oninput="updateColorAlpha('${prop}', Number(this.value))" />
+  </div></div>`;
+}
+
+function updateColorRgb(prop, rgbHex) {
+  const el = currentElement();
+  if (!el) return;
+  const cur = (el[prop] || '#FF000000').replace(/^#/, '');
+  const aHex = cur.length === 8 ? cur.slice(0, 2) : 'FF';
+  updateEl(prop, '#' + aHex + rgbHex.replace('#', '').toUpperCase());
+}
+
+function updateColorAlpha(prop, alphaNum) {
+  const el = currentElement();
+  if (!el) return;
+  const a = Math.max(0, Math.min(255, Math.round(alphaNum || 0))).toString(16).padStart(2, '0').toUpperCase();
+  const cur = (el[prop] || '#FF1E293B').replace(/^#/, '');
+  const rgb = cur.length === 8 ? cur.slice(2, 8) : (cur.length === 6 ? cur : '1E293B');
+  updateEl(prop, '#' + a + rgb.toUpperCase());
+}
+
+function updateEl(prop, val) {
+  const el = currentElement();
+  const p = currentPage();
+  if (!el || !p) return;
+  el[prop] = val;
+  if (prop === 'id') state.selectedElementId = val;
+  state.dirtyPages.add(p.id);
+  renderCanvas();
+  renderLayers();
+  renderPagesList();
+}
+
+function updatePageField(prop, val) {
+  const p = currentPage();
+  if (!p) return;
+  p[prop] = val;
+  state.dirtyPages.add(p.id);
+  renderPagesList();
+  renderCanvas();
+}
+
+function renamePageId(newId) {
+  const p = currentPage();
+  if (!p) return;
+  const clean = newId.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+  if (!clean) return;
+  state.dirtyPages.delete(p.id);
+  p.id = clean;
+  state.selectedPageId = clean;
+  state.dirtyPages.add(clean);
+  renderPagesList();
+}
+
+function addElement(type) {
+  const p = currentPage();
+  if (!p) return toast('Hãy tạo một trang trước!', true);
+  pushUndo();
+  const maxZ = p.elements.reduce((m, e) => Math.max(m, e.zIndex || 0), 0);
+  const id = type + '_' + (p.elements.length + 1);
+  const cx = Math.round(p.canvasWidth / 2) - 50;
+  const cy = Math.round(p.canvasHeight / 2) - 16;
+
+  const templates = {
+    panel: { id, type: 'panel', x: cx, y: cy, width: 120, height: 64, zIndex: maxZ + 1, visibleIf: '', fillColor: '#DC0F172A', gradientEndColor: '#E61E293B', borderColor: '#FF334155', borderWidth: 1, cornerRadius: 6, shadow: true },
+    text: { id, type: 'text', x: cx, y: cy, width: 120, height: 9, zIndex: maxZ + 1, visibleIf: '', text: 'Văn bản mới', font: state.defaultFont, fontSize: 9, align: 'LEFT', color: '#FFFFFFFF', bold: false, shadow: true },
+    button: { id, type: 'button', x: cx, y: cy, width: 110, height: 24, zIndex: maxZ + 1, visibleIf: '', label: 'Nút bấm', font: state.defaultFont, fontSize: 8, labelColor: '#FFE2E8F0', hoverLabelColor: '#FFFFFFFF', fillColor: '#E61E293B', hoverFillColor: '#F22563EB', borderColor: '#FF334155', hoverBorderColor: '#FF60A5FA', borderWidth: 1, cornerRadius: 5, tooltip: '', clickSound: '', onClick: ['[message] <aqua>Đã bấm nút!</aqua>'] },
+    progress_bar: { id, type: 'progress_bar', x: cx, y: cy, width: 100, height: 8, zIndex: maxZ + 1, visibleIf: '', valueExpr: '%player_health%', maxExpr: '%player_max_health%', backgroundColor: '#CC1E293B', fillColor: '#FF38BDF8', fillEndColor: '#FF818CF8', borderColor: '#FF475569', cornerRadius: 3, steps: 20 },
+    image: { id, type: 'image', x: cx, y: cy, width: 32, height: 32, zIndex: maxZ + 1, visibleIf: '', source: state.images[0] || '', cornerRadius: 0 }
+  };
+
+  p.elements.push(templates[type]);
+  selectElement(id);
+  renderPagesList();
+}
+
+function shiftZ(delta) {
+  const el = currentElement();
+  if (!el) return;
+  pushUndo();
+  el.zIndex = (el.zIndex || 0) + delta;
+  renderAll();
+}
+
+function duplicateSelected() {
+  const p = currentPage(), el = currentElement();
+  if (!p || !el) return;
+  pushUndo();
+  const copy = JSON.parse(JSON.stringify(el));
+  copy.id = el.id + '_copy';
+  copy.x = (copy.x || 0) + 8;
+  copy.y = (copy.y || 0) + 8;
+  copy.zIndex = (copy.zIndex || 0) + 1;
+  p.elements.push(copy);
+  selectElement(copy.id);
+  renderPagesList();
+}
+
+function deleteSelected() {
+  const p = currentPage(), el = currentElement();
+  if (!p || !el) return;
+  pushUndo();
+  p.elements = p.elements.filter(e => e.id !== el.id);
+  selectElement(null);
+  renderPagesList();
+}
+
+function createNewPage() {
+  const raw = prompt('Nhập ID trang mới (chữ thường, số, _ hoặc -):', 'custom_ui');
+  if (!raw) return;
+  const id = raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+  if (!id || state.pages.some(p => p.id === id)) return toast('ID không hợp lệ hoặc đã tồn tại.', true);
+  const mode = confirm('Bấm OK để tạo menu tương tác (SCREEN), bấm Cancel để tạo HUD.') ? 'SCREEN' : 'HUD';
+  const page = {
+    id, title: id, mode, autoOpen: mode === 'HUD', permission: '',
+    refreshTicks: mode === 'SCREEN' ? 1 : 10, canvasWidth: 480, canvasHeight: 270,
+    closeOnSneak: true, dimBackground: mode === 'SCREEN', elements: []
+  };
+  state.pages.push(page);
+  state.dirtyPages.add(id);
+  selectPage(id);
+  switchTab('page');
+}
+
+function duplicatePage() {
+  const p = currentPage();
+  if (!p) return;
+  const copy = JSON.parse(JSON.stringify(p));
+  copy.id = p.id + '_copy';
+  state.pages.push(copy);
+  state.dirtyPages.add(copy.id);
+  selectPage(copy.id);
+}
+
+async function deleteCurrentPage() {
+  const p = currentPage();
+  if (!p || !confirm(`Xóa vĩnh viễn trang '${p.id}' khỏi server?`)) return;
+  try {
+    await api('/api/editor/pages/delete', 'POST', { id: p.id });
+    state.pages = state.pages.filter(x => x.id !== p.id);
+    state.dirtyPages.delete(p.id);
+    state.selectedPageId = state.pages[0]?.id || null;
+    state.selectedElementId = null;
+    renderAll();
+    toast(`Đã xóa trang '${p.id}'.`);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function saveCurrentPage(silent = false) {
+  const p = currentPage();
+  if (!p) return false;
+  try {
+    const res = await api('/api/editor/pages/save', 'POST', p);
+    const idx = state.pages.findIndex(x => x.id === p.id);
+    if (idx >= 0 && res.page) state.pages[idx] = res.page;
+    state.dirtyPages.delete(p.id);
+    renderPagesList();
+    if (!silent) toast(`Đã lưu '${p.id}.yml' lên server!`);
+    return true;
+  } catch (e) {
+    toast(e.message, true);
+    return false;
+  }
+}
+
+async function saveAndPublish() {
+  if (currentPage()) {
+    const ok = await saveCurrentPage(true);
+    if (!ok) return;
+  }
+  try {
+    toast('Đang đóng gói lại Resource Pack và đẩy tới người chơi...');
+    const res = await api('/api/editor/publish', 'POST', {});
+    toast(`✦ Publish thành công! (${res.pagesCount} trang, ${res.packSizeKb} KB, sha1=${(res.sha1 || '').slice(0, 8)})`);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function openYamlModal() {
+  const p = currentPage();
+  if (!p) return;
+  try {
+    const res = await api('/api/editor/pages/yaml', 'POST', p);
+    document.getElementById('yamlCode').textContent = res.yaml || '';
+    document.getElementById('yamlModal').classList.add('open');
+  } catch (e) { toast(e.message, true); }
+}
+
+function closeYamlModal() { document.getElementById('yamlModal').classList.remove('open'); }
+function copyYaml() {
+  navigator.clipboard.writeText(document.getElementById('yamlCode').textContent);
+  toast('Đã sao chép YAML!');
+}
+
+function triggerUpload() { document.getElementById('filePng').click(); }
+function handlePngSelected(ev) {
+  const file = ev.target.files?.[0];
+  ev.target.value = '';
+  if (!file) return;
+  const cleanName = file.name.toLowerCase().replace(/[^a-z0-9_.-]/g, '_');
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const res = await api('/api/editor/images/upload', 'POST', { filename: cleanName, dataBase64: reader.result });
+      if (!state.images.includes(res.filename)) state.images.push(res.filename);
+      toast(`Đã tải lên ảnh '${res.filename}'!`);
+      renderInspector();
+    } catch (e) { toast(e.message, true); }
+  };
+  reader.readAsDataURL(file);
+}
+
+function toggleHoverPreview() {
+  state.hoverPreview = !state.hoverPreview;
+  document.getElementById('btnHoverPreview').classList.toggle('active', state.hoverPreview);
+  renderCanvas();
+}
+function toggleMockPreview() {
+  state.mockPreview = !state.mockPreview;
+  document.getElementById('btnMockPreview').classList.toggle('active', state.mockPreview);
+  renderCanvas();
+}
+function toggleGrid() {
+  state.showGrid = !state.showGrid;
+  document.getElementById('btnGrid').classList.toggle('active', state.showGrid);
+  renderCanvas();
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+window.addEventListener('keydown', (e) => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveCurrentPage(false); }
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveCurrentPage(false); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); return; }
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelected(); return; }
+
+  const el = currentElement();
+  if (!el) return;
+  const step = e.shiftKey ? 8 : 1;
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+    e.preventDefault();
+    pushUndo();
+    if (e.key === 'ArrowLeft') el.x -= step;
+    if (e.key === 'ArrowRight') el.x += step;
+    if (e.key === 'ArrowUp') el.y -= step;
+    if (e.key === 'ArrowDown') el.y += step;
+    renderCanvas();
+    renderInspector();
+    renderPagesList();
+  }
+});
+
+bootstrap();
+</script>
+</body>
+</html>

@@ -60,3 +60,11 @@ cursor:
 debug:
   log-pack-stats: true
   log-interactions: false
+
+web-editor:
+  # Bật Web Visual Editor tự host trực tiếp trên HTTP server của atUI (/atui editor)
+  enabled: true
+  # Thời gian hiệu lực của đường dẫn phiên chỉnh sửa (phút)
+  token-ttl-minutes: 30
+  # Cho phép upload ảnh PNG từ trình duyệt vào plugins/atUI/images/
+  allow-image-upload: true
