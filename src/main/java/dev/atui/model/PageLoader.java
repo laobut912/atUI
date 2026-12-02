@@ -86,6 +86,7 @@ public final class PageLoader {
         boolean closeOnSneak = yaml.getBoolean("close-on-sneak", true);
         boolean dimBackground = yaml.getBoolean("dim-background", mode == PageMode.SCREEN);
         boolean movable = yaml.getBoolean("movable", mode == PageMode.HUD);
+        int maxScroll = Math.max(0, yaml.getInt("max-scroll", 0));
 
         Map<String, Map<String, UiColor>> themes = parseThemes(yaml);
         Map<String, UiColor> defaultPalette = themes.getOrDefault("default", Map.of());
@@ -116,7 +117,8 @@ public final class PageLoader {
                 elements,
                 movable,
                 themes,
-                colorBindings
+                colorBindings,
+                maxScroll
         );
     }
 
@@ -195,6 +197,32 @@ public final class PageLoader {
                     str(map, "source", ""),
                     Math.max(0, intVal(map, "radius", 0))
             );
+            case "gif", "animation", "anim" -> new UiElement.GifElement(
+                    elemId,
+                    x,
+                    y,
+                    Math.max(1, intVal(map, "width", 32)),
+                    Math.max(1, intVal(map, "height", 32)),
+                    z,
+                    visibleIf,
+                    str(map, "source", ""),
+                    Math.max(0, intVal(map, "radius", 0)),
+                    clamp(intVal(map, "max-frames", 32), 1, 64),
+                    Math.max(0.1, Math.min(5.0, doubleVal(map, "speed", 1.0)))
+            );
+            case "player_head", "head", "avatar" -> {
+                int rawSize = intVal(map, "size", intVal(map, "width", 16));
+                int snappedSize = Math.max(8, Math.min(48, (rawSize / 8) * 8));
+                yield new UiElement.PlayerHeadElement(
+                        elemId,
+                        x,
+                        y,
+                        snappedSize,
+                        z,
+                        visibleIf,
+                        boolVal(map, "hat", true)
+                );
+            }
             case "text", "label" -> {
                 int fontSize = clamp(intVal(map, "size", 8), 6, 24);
                 yield new UiElement.TextElement(
@@ -314,6 +342,21 @@ public final class PageLoader {
         if (v != null) {
             try {
                 return (int) Math.round(Double.parseDouble(String.valueOf(v).trim()));
+            } catch (NumberFormatException ignored) {
+                return def;
+            }
+        }
+        return def;
+    }
+
+    private static double doubleVal(Map<?, ?> map, String key, double def) {
+        Object v = map.get(key);
+        if (v instanceof Number n) {
+            return n.doubleValue();
+        }
+        if (v != null) {
+            try {
+                return Double.parseDouble(String.valueOf(v).trim().replace(',', '.'));
             } catch (NumberFormatException ignored) {
                 return def;
             }

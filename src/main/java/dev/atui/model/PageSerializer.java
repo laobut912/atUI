@@ -32,6 +32,9 @@ public final class PageSerializer {
         yaml.set("close-on-sneak", page.closeOnSneak());
         yaml.set("dim-background", page.dimBackground());
         yaml.set("movable", page.movable());
+        if (page.maxScroll() > 0) {
+            yaml.set("max-scroll", page.maxScroll());
+        }
         yaml.set("canvas.width", page.canvasWidth());
         yaml.set("canvas.height", page.canvasHeight());
 
@@ -92,6 +95,25 @@ public final class PageSerializer {
                 putGeometry(map, img, true);
                 map.put("source", img.source());
                 map.put("radius", img.cornerRadius());
+            }
+            case UiElement.GifElement gif -> {
+                map.put("type", "gif");
+                putGeometry(map, gif, true);
+                map.put("source", gif.source());
+                map.put("radius", gif.cornerRadius());
+                map.put("max-frames", gif.maxFrames());
+                map.put("speed", gif.speed());
+            }
+            case UiElement.PlayerHeadElement head -> {
+                map.put("type", "player_head");
+                map.put("x", head.x());
+                map.put("y", head.y());
+                map.put("size", head.size());
+                map.put("z", head.zIndex());
+                if (head.visibleIf() != null && !head.visibleIf().isBlank()) {
+                    map.put("visible-if", head.visibleIf());
+                }
+                map.put("hat", head.showHat());
             }
             case UiElement.TextElement t -> {
                 map.put("type", "text");

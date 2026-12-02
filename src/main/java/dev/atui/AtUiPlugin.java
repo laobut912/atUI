@@ -1,6 +1,7 @@
 package dev.atui;
 
 import dev.atui.action.ActionExecutor;
+import dev.atui.action.DialogInputService;
 import dev.atui.api.UiActionHandler;
 import dev.atui.api.UiPlaceholderProvider;
 import dev.atui.api.AtUiApi;
@@ -16,6 +17,7 @@ import dev.atui.pack.PackDistributor;
 import dev.atui.pack.PackHttpServer;
 import dev.atui.pack.ResourcePackBuilder;
 import dev.atui.render.BossBarCanvasRenderer;
+import dev.atui.render.PlayerSkinCache;
 import dev.atui.session.SessionManager;
 import dev.atui.session.UiInteractionListener;
 import dev.atui.text.PlaceholderEngine;
@@ -54,7 +56,9 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
     private final AtomicReference<BuiltPack> packRef = new AtomicReference<>();
 
     private PlaceholderEngine placeholders;
+    private DialogInputService dialogInputService;
     private ActionExecutor actionExecutor;
+    private PlayerSkinCache playerSkinCache;
     private BossBarCanvasRenderer canvasRenderer;
     private ResourcePackBuilder packBuilder;
     private PackHttpServer packHttpServer;
@@ -72,8 +76,10 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
         configRef.set(initialConfig);
 
         this.placeholders = new PlaceholderEngine();
-        this.actionExecutor = new ActionExecutor(this, placeholders);
-        this.canvasRenderer = new BossBarCanvasRenderer(placeholders);
+        this.dialogInputService = new DialogInputService(this);
+        this.actionExecutor = new ActionExecutor(this, placeholders, dialogInputService);
+        this.playerSkinCache = new PlayerSkinCache();
+        this.canvasRenderer = new BossBarCanvasRenderer(placeholders, playerSkinCache);
         this.packBuilder = new ResourcePackBuilder(getLogger(), getDataFolder().toPath());
         this.packHttpServer = new PackHttpServer(getLogger());
         this.webEditorHandler = new WebEditorHandler(
@@ -138,6 +144,9 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
         }
         if (packHttpServer != null) {
             packHttpServer.stop();
+        }
+        if (playerSkinCache != null) {
+            playerSkinCache.shutdown();
         }
     }
 
@@ -338,6 +347,11 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
     @Override
     public void setVariable(Player player, String key, String value) {
         sessionManager.setVariable(player, key, value);
+    }
+
+    @Override
+    public void promptTextInput(Player player, String title, String label, String initialValue, Consumer<String> onSubmit) {
+        dialogInputService.promptTextInput(player, title, label, initialValue, onSubmit);
     }
 
     @Override

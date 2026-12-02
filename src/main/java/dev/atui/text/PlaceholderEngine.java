@@ -114,7 +114,21 @@ public final class PlaceholderEngine {
     private String resolveSingle(String key, Player player, Map<String, String> vars) {
         String lower = key.toLowerCase(Locale.ROOT);
 
-        // Session variable lookup: %var_<name>%
+        // Session variable lookup: %var_<name>%, %scroll%, %scroll_page%
+        if (lower.equals("scroll")) {
+            return vars != null ? vars.getOrDefault("_scroll", "0") : "0";
+        }
+        if (lower.equals("scroll_page")) {
+            int s = 0;
+            if (vars != null) {
+                try {
+                    s = Integer.parseInt(vars.getOrDefault("_scroll", "0"));
+                } catch (NumberFormatException ignored) {
+                    s = 0;
+                }
+            }
+            return String.valueOf(s + 1);
+        }
         if (lower.startsWith("var_")) {
             String varName = key.substring(4);
             return vars != null ? vars.getOrDefault(varName, "") : "";

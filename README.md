@@ -9,6 +9,7 @@ Plugin Minecraft mã nguồn mở, nhẹ và không phụ thuộc NMS, cho phép
 - **Resource Pack tự động & đa phiên bản:** Tự sinh `pack.mcmeta` (`min_format: 84`, `max_format: 120`), ẩn duy nhất kênh BossBar được cấu hình (`WHITE` mặc định), kèm **HTTP server nhúng (JDK 25 Virtual Threads)** để tự phát pack cho người chơi.
 - **Web Visual Editor tự host (`/atui editor`):** Trình thiết kế giao diện kéo-thả trực tiếp trên trình duyệt (chạy ngay trên HTTP server nhúng của plugin, không phụ thuộc dịch vụ ngoài), hỗ trợ resize 8 góc, snap lưới, Undo/Redo, xem trước Hover/Tooltip/Placeholder, upload PNG và bấm **Save & Publish Live**.
 - **In-Game HUD Editor & Đa bộ màu (`themes`):** Người chơi tự chạy `/atui hud editor` để kéo vị trí HUD trực tiếp bằng chuột, đổi bộ màu (`default`, `neon`, `glass`, `emerald`...) và tự động lưu bền vững vào `plugins/atUI/userdata/<uuid>.yml`.
+- **Ảnh động GIF, Avatar đầu người chơi sống, Scroll & Native Text Input:** Giải mã GIF đa khung hình bằng JDK thuần (`type: gif`), render avatar khuôn mặt + lớp mũ 8×8 sống (`type: player_head`), cuộn trang bằng con lăn chuột (`max-scroll` / `%scroll%` / `[scroll]`) và hộp thoại nhập văn bản gốc của Minecraft 26.1+ (`[input]` dùng Paper Dialogs API).
 - **Menu tương tác con trỏ mượt (SCREEN mode):** Khóa di chuyển bằng `ArmorStand` ẩn chỉ hiển thị riêng cho người chơi, xoay chuột để di chuyển con trỏ mượt không giật, hỗ trợ hover state, tooltip, âm thanh và click actions.
 - **Tích hợp sẵn Placeholder + PlaceholderAPI:** Hỗ trợ sẵn `%player_*%`, `%server_*%`, `%var_*%`, điều kiện `visible-if`, và tự móc nối với `PlaceholderAPI` nếu server có cài.
 
@@ -66,6 +67,8 @@ Mỗi trang dùng hệ tọa độ canvas chuẩn `480×270` (`x=0, y=0` ở gó
 - **Loại phần tử (`type`):**
   - `panel`: `x, y, width, height, color, gradient-end, border-color, border-width, radius, shadow`
   - `image`: `x, y, width, height, source` (file PNG trong `plugins/atUI/images/`), `radius`
+  - `gif`: `x, y, width, height, source` (file GIF động trong `plugins/atUI/images/`), `radius, max-frames, speed`
+  - `player_head`: `x, y, size` (bội số của 8: `8/16/24/32`), `hat` (hiển thị lớp mũ skin)
   - `text`: `x, y, width, text, font, size, align (LEFT|CENTER|RIGHT), color, bold, shadow`
   - `progress_bar`: `x, y, width, height, value, max, background-color, fill-color, fill-end-color, border-color, radius, steps`
   - `button`: `x, y, width, height, label, size, color, hover-color, border-color, hover-border-color, radius, tooltip, sound, on-click`
@@ -77,6 +80,8 @@ Mỗi trang dùng hệ tọa độ canvas chuẩn `480×270` (`x=0, y=0` ở gó
   - `[close]` — đóng màn hình hiện tại
   - `[toggle_hud] <hud_id>` — bật/tắt HUD
   - `[set_var] <key> <value>` — đặt biến phiên (`%var_<key>%`)
+  - `[scroll] <+1|-1|index>` — cuộn trang màn hình (`%scroll%`, `%scroll_page%`)
+  - `[input] <var> | <title> | <label> | [initial] | [nextAction]` — mở hộp thoại nhập chữ gốc (Paper 26.1+ Dialogs API)
   - `[message] <minimessage>` — gửi tin nhắn định dạng MiniMessage
   - `[sound] <sound_key> [volume] [pitch]` — phát âm thanh
 

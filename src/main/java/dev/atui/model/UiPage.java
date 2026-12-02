@@ -26,7 +26,8 @@ public record UiPage(
         List<UiElement> elements,
         boolean movable,
         Map<String, Map<String, UiColor>> themes,
-        Map<String, Map<String, String>> colorBindings
+        Map<String, Map<String, String>> colorBindings,
+        int maxScroll
 ) {
 
     public UiPage(
@@ -43,7 +44,27 @@ public record UiPage(
             List<UiElement> elements
     ) {
         this(id, title, mode, autoOpen, permission, refreshTicks, canvasWidth, canvasHeight,
-                closeOnSneak, dimBackground, elements, mode == PageMode.HUD, Map.of(), Map.of());
+                closeOnSneak, dimBackground, elements, mode == PageMode.HUD, Map.of(), Map.of(), 0);
+    }
+
+    public UiPage(
+            String id,
+            String title,
+            PageMode mode,
+            boolean autoOpen,
+            String permission,
+            int refreshTicks,
+            int canvasWidth,
+            int canvasHeight,
+            boolean closeOnSneak,
+            boolean dimBackground,
+            List<UiElement> elements,
+            boolean movable,
+            Map<String, Map<String, UiColor>> themes,
+            Map<String, Map<String, String>> colorBindings
+    ) {
+        this(id, title, mode, autoOpen, permission, refreshTicks, canvasWidth, canvasHeight,
+                closeOnSneak, dimBackground, elements, movable, themes, colorBindings, 0);
     }
 
     public UiPage {
@@ -139,6 +160,8 @@ public record UiPage(
                     btn.borderWidth(), btn.cornerRadius(), btn.tooltip(), btn.onClick(), btn.clickSound()
             );
             case UiElement.ImageElement img -> img;
+            case UiElement.GifElement gif -> gif;
+            case UiElement.PlayerHeadElement head -> head;
         };
     }
 

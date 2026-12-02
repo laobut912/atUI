@@ -12,6 +12,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -180,6 +181,24 @@ public final class UiInteractionListener implements Listener {
             } else if (session.activeScreen() != null) {
                 event.setCancelled(true);
             }
+        });
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onHotbarScroll(PlayerItemHeldEvent event) {
+        Player player = event.getPlayer();
+        sessions.get(player.getUniqueId()).ifPresent(session -> {
+            if (session.activeScreen() == null || session.activeScreen().maxScroll() <= 0) {
+                return;
+            }
+            int diff = event.getNewSlot() - event.getPreviousSlot();
+            if (diff == 0) {
+                return;
+            }
+            if (diff > 4) diff -= 9;
+            if (diff < -4) diff += 9;
+            event.setCancelled(true);
+            sessions.scrollScreen(player, diff > 0 ? 1 : -1);
         });
     }
 }

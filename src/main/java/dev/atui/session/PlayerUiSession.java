@@ -40,6 +40,7 @@ public final class PlayerUiSession {
     private double cursorY;
     private String lastHoveredButtonId;
     private long lastClickMillis;
+    private int scrollOffset;
 
     // In-Game HUD Editor state
     private String editingHudId;
@@ -190,6 +191,15 @@ public final class PlayerUiSession {
 
     public void setLastHoveredButtonId(String lastHoveredButtonId) {
         this.lastHoveredButtonId = lastHoveredButtonId;
+    }
+
+    public int scrollOffset() {
+        return scrollOffset;
+    }
+
+    public void setScrollOffset(int scrollOffset) {
+        this.scrollOffset = Math.max(0, scrollOffset);
+        this.variables.put("_scroll", String.valueOf(this.scrollOffset));
     }
 
     public boolean allowClickNow() {

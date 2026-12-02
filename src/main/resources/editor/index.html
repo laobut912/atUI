@@ -132,12 +132,14 @@
     <button class="btn sm" onclick="addElement('button')">+ Button</button>
     <button class="btn sm" onclick="addElement('progress_bar')">+ Bar</button>
     <button class="btn sm" onclick="addElement('image')">+ Image</button>
+    <button class="btn sm" onclick="addElement('gif')">+ GIF</button>
+    <button class="btn sm" onclick="addElement('player_head')">+ Head</button>
     <div class="sep"></div>
     <button id="btnHoverPreview" class="btn sm" onclick="toggleHoverPreview()">Hover Preview</button>
     <button id="btnMockPreview" class="btn sm active" onclick="toggleMockPreview()">Mock Data</button>
     <button id="btnGrid" class="btn sm active" onclick="toggleGrid()">Grid</button>
-    <button id="btnUploadPng" class="btn sm" onclick="triggerUpload()">Upload PNG</button>
-    <input id="filePng" type="file" accept="image/png" style="display:none" onchange="handlePngSelected(event)" />
+    <button id="btnUploadPng" class="btn sm" onclick="triggerUpload()">Upload PNG/GIF</button>
+    <input id="filePng" type="file" accept="image/png,image/gif" style="display:none" onchange="handlePngSelected(event)" />
     <div class="spacer"></div>
     <button class="btn sm" onclick="openYamlModal()">YAML</button>
     <button class="btn sm" onclick="saveCurrentPage(false)">Lưu nháp</button>
@@ -413,7 +415,7 @@ function renderLayers() {
   const p = currentPage();
   if (!p) return;
   const sorted = [...p.elements].sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
-  const icons = { panel: '■', text: 'T', button: '⬚', progress_bar: '▬', image: '▣' };
+  const icons = { panel: '■', text: 'T', button: '⬚', progress_bar: '▬', image: '▣', gif: '▶', player_head: '☺' };
   for (const el of sorted) {
     const div = document.createElement('div');
     div.className = 'layer-item' + (el.id === state.selectedElementId ? ' selected' : '');
@@ -554,11 +556,11 @@ function buildCanvasElement(el, z) {
     div.style.whiteSpace = 'nowrap';
     if (el.shadow) div.style.textShadow = `0 ${z}px ${1.5 * z}px rgba(0,0,0,0.75)`;
     div.textContent = resolvePreviewText(el.text || '');
-  } else if (el.type === 'image') {
+  } else if (el.type === 'image' || el.type === 'gif') {
     div.style.borderRadius = ((el.cornerRadius || 0) * z) + 'px';
     div.style.overflow = 'hidden';
     div.style.background = 'rgba(30,41,59,0.75)';
-    div.style.border = '1px dashed #64748b';
+    div.style.border = el.type === 'gif' ? '1px dashed #a855f7' : '1px dashed #64748b';
     if (el.source) {
       const img = document.createElement('img');
       img.src = `/api/editor/images/${encodeURIComponent(el.source)}?token=${encodeURIComponent(state.token)}`;
@@ -568,6 +570,19 @@ function buildCanvasElement(el, z) {
       img.draggable = false;
       div.appendChild(img);
     }
+  } else if (el.type === 'player_head') {
+    const s = el.size || 16;
+    div.style.width = (s * z) + 'px';
+    div.style.height = (s * z) + 'px';
+    div.style.background = 'linear-gradient(135deg, #c69674 0%, #9e6b50 100%)';
+    div.style.border = '1px solid #38bdf8';
+    div.style.display = 'flex';
+    div.style.alignItems = 'center';
+    div.style.justifyContent = 'center';
+    div.style.fontSize = Math.max(8, (s * 0.45 * z)) + 'px';
+    div.style.color = '#0f172a';
+    div.style.fontWeight = '700';
+    div.textContent = 'HEAD';
   }
 
   div.onmousedown = (ev) => startDrag(ev, el);
@@ -670,6 +685,7 @@ function renderInspector() {
         <div class="field"><label>Canvas Height</label><input type="number" min="90" max="1080" value="${p.canvasHeight}" oninput="updatePageField('canvasHeight', Number(this.value))" /></div>
       </div>
       <div class="field"><label>Permission (để trống = tất cả)</label><input type="text" value="${esc(p.permission || '')}" oninput="updatePageField('permission', this.value)" /></div>
+      <div class="field"><label>Max Scroll (số bước cuộn con lăn chuột cho SCREEN)</label><input type="number" min="0" max="100" value="${p.maxScroll || 0}" oninput="updatePageField('maxScroll', Number(this.value))" /></div>
       <div class="check-row"><input type="checkbox" id="chkAutoOpen" ${p.autoOpen?'checked':''} onchange="updatePageField('autoOpen', this.checked)" /><label for="chkAutoOpen">Tự động mở khi vào server (HUD)</label></div>
       <div class="check-row"><input type="checkbox" id="chkDim" ${p.dimBackground?'checked':''} onchange="updatePageField('dimBackground', this.checked)" /><label for="chkDim">Làm tối nền phía sau (SCREEN)</label></div>
       <div class="check-row"><input type="checkbox" id="chkSneak" ${p.closeOnSneak?'checked':''} onchange="updatePageField('closeOnSneak', this.checked)" /><label for="chkSneak">Nhấn Shift để đóng (SCREEN)</label></div>
@@ -749,11 +765,30 @@ function renderInspector() {
         </div>`;
   } else if (el.type === 'image') {
     const imgOptions = [`<option value="">-- Chọn PNG trong images/ --</option>`]
-      .concat(state.images.map(im => `<option value="${esc(im)}" ${el.source===im?'selected':''}>${esc(im)}</option>`)).join('');
+      .concat(state.images.filter(im => im.endsWith('.png')).map(im => `<option value="${esc(im)}" ${el.source===im?'selected':''}>${esc(im)}</option>`)).join('');
     html += `<div class="section-title">Hình ảnh PNG</div>
       <div class="field"><label>Chọn file có sẵn</label><select onchange="updateEl('source', this.value)">${imgOptions}</select></div>
       <div class="field"><label>Hoặc nhập đường dẫn tương đối</label><input type="text" value="${esc(el.source || '')}" oninput="updateEl('source', this.value)" /></div>
       <div class="field"><label>Bo góc (radius)</label><input type="number" min="0" max="64" value="${el.cornerRadius || 0}" oninput="updateEl('cornerRadius', Number(this.value))" /></div>`;
+  } else if (el.type === 'gif') {
+    const gifOptions = [`<option value="">-- Chọn GIF trong images/ --</option>`]
+      .concat(state.images.filter(im => im.endsWith('.gif')).map(im => `<option value="${esc(im)}" ${el.source===im?'selected':''}>${esc(im)}</option>`)).join('');
+    html += `<div class="section-title">Ảnh động GIF</div>
+      <div class="field"><label>Chọn file GIF có sẵn</label><select onchange="updateEl('source', this.value)">${gifOptions}</select></div>
+      <div class="field"><label>Hoặc nhập đường dẫn tương đối</label><input type="text" value="${esc(el.source || '')}" oninput="updateEl('source', this.value)" /></div>
+      <div class="row3">
+        <div class="field"><label>Max Frames</label><input type="number" min="1" max="64" value="${el.maxFrames || 32}" oninput="updateEl('maxFrames', Number(this.value))" /></div>
+        <div class="field"><label>Tốc độ</label><input type="number" step="0.1" min="0.1" max="5" value="${el.speed || 1.0}" oninput="updateEl('speed', Number(this.value))" /></div>
+        <div class="field"><label>Bo góc</label><input type="number" min="0" max="64" value="${el.cornerRadius || 0}" oninput="updateEl('cornerRadius', Number(this.value))" /></div>
+      </div>`;
+  } else if (el.type === 'player_head') {
+    html += `<div class="section-title">Avatar đầu người chơi (8x8 Live)</div>
+      <div class="field"><label>Kích thước (bội số của 8: 8, 16, 24, 32...)</label>
+        <select onchange="updateEl('size', Number(this.value)); updateEl('width', Number(this.value)); updateEl('height', Number(this.value));">
+          ${[8,16,24,32,40,48].map(s => `<option value="${s}" ${(el.size||16)===s?'selected':''}>${s}×${s} px</option>`).join('')}
+        </select>
+      </div>
+      <div class="check-row"><input type="checkbox" id="chkHat" ${el.showHat!==false?'checked':''} onchange="updateEl('showHat', this.checked)" /><label for="chkHat">Hiển thị lớp mũ (Hat Layer)</label></div>`;
   } else if (el.type === 'button') {
     html += `<div class="section-title">Nút bấm tương tác</div>
       <div class="field"><label>Nhãn nút</label><input type="text" value="${esc(el.label || '')}" oninput="updateEl('label', this.value)" /></div>
@@ -851,7 +886,9 @@ function addElement(type) {
     text: { id, type: 'text', x: cx, y: cy, width: 120, height: 9, zIndex: maxZ + 1, visibleIf: '', text: 'Văn bản mới', font: state.defaultFont, fontSize: 9, align: 'LEFT', color: '#FFFFFFFF', bold: false, shadow: true },
     button: { id, type: 'button', x: cx, y: cy, width: 110, height: 24, zIndex: maxZ + 1, visibleIf: '', label: 'Nút bấm', font: state.defaultFont, fontSize: 8, labelColor: '#FFE2E8F0', hoverLabelColor: '#FFFFFFFF', fillColor: '#E61E293B', hoverFillColor: '#F22563EB', borderColor: '#FF334155', hoverBorderColor: '#FF60A5FA', borderWidth: 1, cornerRadius: 5, tooltip: '', clickSound: '', onClick: ['[message] <aqua>Đã bấm nút!</aqua>'] },
     progress_bar: { id, type: 'progress_bar', x: cx, y: cy, width: 100, height: 8, zIndex: maxZ + 1, visibleIf: '', valueExpr: '%player_health%', maxExpr: '%player_max_health%', backgroundColor: '#CC1E293B', fillColor: '#FF38BDF8', fillEndColor: '#FF818CF8', borderColor: '#FF475569', cornerRadius: 3, steps: 20 },
-    image: { id, type: 'image', x: cx, y: cy, width: 32, height: 32, zIndex: maxZ + 1, visibleIf: '', source: state.images[0] || '', cornerRadius: 0 }
+    image: { id, type: 'image', x: cx, y: cy, width: 32, height: 32, zIndex: maxZ + 1, visibleIf: '', source: state.images.find(i => i.endsWith('.png')) || '', cornerRadius: 0 },
+    gif: { id, type: 'gif', x: cx, y: cy, width: 32, height: 32, zIndex: maxZ + 1, visibleIf: '', source: state.images.find(i => i.endsWith('.gif')) || '', cornerRadius: 0, maxFrames: 32, speed: 1.0 },
+    player_head: { id, type: 'player_head', x: cx, y: cy, size: 16, width: 16, height: 16, zIndex: maxZ + 1, visibleIf: '', showHat: true }
   };
 
   p.elements.push(templates[type]);

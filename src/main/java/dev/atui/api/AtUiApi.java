@@ -6,6 +6,7 @@ import org.bukkit.entity.Player;
 
 import java.util.Collection;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Public Developer API for third-party plugins integrating with atUI.
@@ -34,6 +35,8 @@ public interface AtUiApi {
     void resetHudLayout(Player player, String optionalHudId);
 
     void setVariable(Player player, String key, String value);
+
+    void promptTextInput(Player player, String title, String label, String initialValue, Consumer<String> onSubmit);
 
     Optional<UiPage> getPage(String pageId);
 

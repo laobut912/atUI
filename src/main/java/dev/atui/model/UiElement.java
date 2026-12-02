@@ -8,6 +8,8 @@ import java.util.List;
 public sealed interface UiElement permits
         UiElement.PanelElement,
         UiElement.ImageElement,
+        UiElement.GifElement,
+        UiElement.PlayerHeadElement,
         UiElement.TextElement,
         UiElement.ProgressBarElement,
         UiElement.ButtonElement {
@@ -60,6 +62,48 @@ public sealed interface UiElement permits
             String source,
             int cornerRadius
     ) implements UiElement {}
+
+    /**
+     * Animated GIF loaded from {@code plugins/atUI/images/<source>} and decoded into baked frames.
+     */
+    record GifElement(
+            String id,
+            int x,
+            int y,
+            int width,
+            int height,
+            int zIndex,
+            String visibleIf,
+            String source,
+            int cornerRadius,
+            int maxFrames,
+            double speed
+    ) implements UiElement {}
+
+    /**
+     * Live 8x8 player head avatar (face + hat overlay) rendered dynamically from player skins
+     * using shared single-pixel glyphs — works for any joining player with zero pack rebuilds.
+     */
+    record PlayerHeadElement(
+            String id,
+            int x,
+            int y,
+            int size,
+            int zIndex,
+            String visibleIf,
+            boolean showHat
+    ) implements UiElement {
+
+        @Override
+        public int width() {
+            return size;
+        }
+
+        @Override
+        public int height() {
+            return size;
+        }
+    }
 
     /**
      * Dynamic text element rendered via shared multi-ascent bitmap font atlases.

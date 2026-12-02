@@ -9,7 +9,8 @@ import java.util.UUID;
 
 /**
  * Immutable snapshot of a built atUI resource pack and its glyph lookup tables,
- * including multi-theme glyphs and shared-PNG vertical HUD offset font variants.
+ * including multi-theme glyphs, shared-PNG vertical HUD offsets, animated GIF timelines,
+ * and shared single-pixel rows for live 8x8 player head avatars.
  */
 public record BuiltPack(
         Path zipPath,
@@ -17,6 +18,7 @@ public record BuiltPack(
         String sha1Hex,
         UUID packUuid,
         Map<String, GlyphRef> graphicGlyphs,
+        Map<String, GifTimeline> gifTimelines,
         Map<Integer, Key> hudOffsetUiFonts,
         Map<String, FontAtlasBuilder.BakedFontAtlas> fontAtlases,
         Map<FontAtlasBuilder.FontVariantKey, Key> textFontVariants,
@@ -32,6 +34,21 @@ public record BuiltPack(
     public record GlyphRef(Key fontKey, char codepoint, int advance) {
         public GlyphRef withFont(Key newFont) {
             return new GlyphRef(newFont, codepoint, advance);
+        }
+    }
+
+    public record GifTimeline(int frameCount, int[] cumulativeEndMs, int totalDurationMs) {
+        public int frameIndexAt(long nowMillis) {
+            if (frameCount <= 1 || totalDurationMs <= 0) {
+                return 0;
+            }
+            int t = (int) Math.floorMod(nowMillis, totalDurationMs);
+            for (int i = 0; i < cumulativeEndMs.length; i++) {
+                if (t < cumulativeEndMs[i]) {
+                    return i;
+                }
+            }
+            return frameCount - 1;
         }
     }
 
@@ -70,6 +87,19 @@ public record BuiltPack(
             }
         }
         return glyph(ResourcePackBuilder.progressKey(pageId, elementId, step), offsetY);
+    }
+
+    public GlyphRef gifFrameGlyph(String pageId, String elementId, long nowMillis, int offsetY) {
+        GifTimeline timeline = gifTimelines.get(ResourcePackBuilder.elementKey(pageId, elementId));
+        if (timeline == null || timeline.frameCount() <= 0) {
+            return null;
+        }
+        int frame = timeline.frameIndexAt(nowMillis);
+        return glyph(ResourcePackBuilder.gifFrameKey(pageId, elementId, frame), offsetY);
+    }
+
+    public GlyphRef headRowGlyph(String pageId, String elementId, int row, int offsetY) {
+        return glyph(ResourcePackBuilder.headRowKey(pageId, elementId, row), offsetY);
     }
 
     public int snapHudOffsetY(int rawOffsetY) {

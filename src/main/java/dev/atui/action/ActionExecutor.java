@@ -29,13 +29,15 @@ public final class ActionExecutor {
     private final Plugin plugin;
     private final Logger logger;
     private final PlaceholderEngine placeholders;
+    private final DialogInputService dialogInputs;
     private final Map<String, UiActionHandler> customHandlers = new ConcurrentHashMap<>();
     private SessionManager sessionManager;
 
-    public ActionExecutor(Plugin plugin, PlaceholderEngine placeholders) {
+    public ActionExecutor(Plugin plugin, PlaceholderEngine placeholders, DialogInputService dialogInputs) {
         this.plugin = plugin;
         this.logger = plugin.getLogger();
         this.placeholders = placeholders;
+        this.dialogInputs = dialogInputs;
     }
 
     public void attachSessionManager(SessionManager sessionManager) {
@@ -122,6 +124,8 @@ public final class ActionExecutor {
                     sessionManager.setVariable(player, key, val);
                 }
             }
+            case "scroll" -> handleScrollAction(player, resolved);
+            case "input" -> handleInputAction(player, page, resolved, vars);
             case "message", "msg" -> {
                 if (!resolved.isEmpty()) {
                     player.sendMessage(MINI.deserialize(resolved));
@@ -130,6 +134,53 @@ public final class ActionExecutor {
             case "sound" -> playSoundArg(player, resolved);
             default -> logger.warning("Unknown atUI action tag '[" + tag + "]' in page '" + page.id() + "'");
         }
+    }
+
+    private void handleScrollAction(Player player, String arg) {
+        if (sessionManager == null || arg.isBlank()) {
+            return;
+        }
+        String trimmed = arg.trim();
+        try {
+            if (trimmed.startsWith("+") || trimmed.startsWith("-")) {
+                int delta = Integer.parseInt(trimmed);
+                sessionManager.scrollScreen(player, delta);
+            } else {
+                int abs = Integer.parseInt(trimmed);
+                sessionManager.setScreenScroll(player, abs);
+            }
+        } catch (NumberFormatException ignored) {
+            // Ignore malformed scroll offset
+        }
+    }
+
+    /**
+     * Syntax: {@code [input] <varName> | <title> | <label> | [initial] | [followUpAction]}
+     */
+    private void handleInputAction(Player player, UiPage page, String arg, Map<String, String> vars) {
+        if (dialogInputs == null || arg.isBlank()) {
+            return;
+        }
+        String[] parts = arg.split("\\|", 5);
+        String varName = parts[0].trim();
+        if (varName.isEmpty()) {
+            return;
+        }
+        String title = parts.length >= 2 ? parts[1].trim() : "<aqua>Nhập giá trị</aqua>";
+        String label = parts.length >= 3 ? parts[2].trim() : "<gray>" + varName + ":</gray>";
+        String initial = parts.length >= 4 ? parts[3].trim() : "";
+        String followUp = parts.length >= 5 ? parts[4].trim() : "";
+
+        dialogInputs.promptTextInput(player, title, label, initial, submitted -> {
+            if (sessionManager != null) {
+                sessionManager.setVariable(player, varName, submitted);
+            }
+            if (!followUp.isEmpty()) {
+                executeOne(player, page, followUp, sessionManager != null
+                        ? sessionManager.getOrCreate(player).variables()
+                        : vars);
+            }
+        });
     }
 
     public static void playSound(Player player, String soundKey, float volume, float pitch) {

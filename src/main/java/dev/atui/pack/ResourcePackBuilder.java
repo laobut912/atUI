@@ -66,8 +66,10 @@ public final class ResourcePackBuilder {
 
         Map<String, byte[]> zipEntries = new LinkedHashMap<>();
         Map<String, BuiltPack.GlyphRef> graphicGlyphs = new HashMap<>();
+        Map<String, BuiltPack.GifTimeline> gifTimelines = new HashMap<>();
         List<MovableGraphicSpec> movableSpecs = new ArrayList<>();
         JsonArray uiFontProviders = new JsonArray();
+        boolean sharedPixelWritten = false;
 
         int anchorY = config.rendering().anchorYOffset();
         int cursorYStep = config.rendering().cursorYStep();
@@ -157,6 +159,49 @@ public final class ResourcePackBuilder {
                                 "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(imgElem.id()) + ".png",
                                 baker.bakeImage(imgElem), imgElem.height(), ascent, nextCodepoint, movableHud
                         );
+                    }
+                    case UiElement.GifElement gifElem -> {
+                        Path gifFile = resolveSafeImagePath(dataFolder.resolve("images"), gifElem.source());
+                        List<GifDecoder.DecodedFrame> frames = GifDecoder.decode(
+                                gifFile, gifElem.width(), gifElem.height(),
+                                gifElem.cornerRadius(), gifElem.maxFrames(), gifElem.speed(), logger
+                        );
+                        int ascent = Math.min(gifElem.height(), anchorY - gifElem.y());
+                        int[] cumEnd = new int[frames.size()];
+                        int totalMs = 0;
+                        for (int fi = 0; fi < frames.size(); fi++) {
+                            GifDecoder.DecodedFrame f = frames.get(fi);
+                            totalMs += f.delayMs();
+                            cumEnd[fi] = totalMs;
+                            nextCodepoint = registerGraphicGlyph(
+                                    zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                    gifFrameKey(page.id(), gifElem.id(), fi),
+                                    "atui:ui/" + sanitize(page.id()) + "_" + sanitize(gifElem.id()) + "_f" + fi + ".png",
+                                    "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(gifElem.id()) + "_f" + fi + ".png",
+                                    f.image(), gifElem.height(), ascent, nextCodepoint, movableHud
+                            );
+                        }
+                        gifTimelines.put(
+                                elementKey(page.id(), gifElem.id()),
+                                new BuiltPack.GifTimeline(frames.size(), cumEnd, Math.max(1, totalMs))
+                        );
+                    }
+                    case UiElement.PlayerHeadElement head -> {
+                        if (!sharedPixelWritten) {
+                            zipEntries.put("assets/atui/textures/ui/pixel.png", toPng(bakeSolidWhitePixel()));
+                            sharedPixelWritten = true;
+                        }
+                        int cell = Math.max(1, head.size() / 8);
+                        for (int row = 0; row < 8; row++) {
+                            int rowY = head.y() + (row * cell);
+                            int rowAscent = anchorY - rowY;
+                            nextCodepoint = registerSharedTextureGlyph(
+                                    uiFontProviders, graphicGlyphs, movableSpecs,
+                                    headRowKey(page.id(), head.id(), row),
+                                    "atui:ui/pixel.png",
+                                    cell, rowAscent, cell + 1, nextCodepoint, movableHud
+                            );
+                        }
                     }
                     case UiElement.ProgressBarElement bar -> {
                         int ascent = Math.min(bar.height(), anchorY - bar.y());
@@ -326,6 +371,7 @@ public final class ResourcePackBuilder {
                 sha1,
                 packUuid,
                 Map.copyOf(graphicGlyphs),
+                Map.copyOf(gifTimelines),
                 Map.copyOf(hudOffsetUiFonts),
                 Map.copyOf(bakedAtlases),
                 Map.copyOf(variantFonts),
@@ -406,6 +452,56 @@ public final class ResourcePackBuilder {
         return codepoint + 1;
     }
 
+    private static int registerSharedTextureGlyph(
+            JsonArray uiProviders,
+            Map<String, BuiltPack.GlyphRef> lookupMap,
+            List<MovableGraphicSpec> movableSpecs,
+            String lookupKey,
+            String textureRes,
+            int height,
+            int ascent,
+            int advance,
+            int codepoint,
+            boolean movableHud
+    ) {
+        char ch = (char) codepoint;
+        JsonArray chars = new JsonArray();
+        chars.add(String.valueOf(ch));
+
+        JsonObject provider = new JsonObject();
+        provider.addProperty("type", "bitmap");
+        provider.addProperty("file", textureRes);
+        provider.addProperty("height", height);
+        provider.addProperty("ascent", Math.min(height, ascent));
+        provider.add("chars", chars);
+        uiProviders.add(provider);
+
+        lookupMap.put(lookupKey, new BuiltPack.GlyphRef(UI_FONT_KEY, ch, advance));
+        if (movableHud) {
+            movableSpecs.add(new MovableGraphicSpec(textureRes, height, ascent, ch));
+        }
+        return codepoint + 1;
+    }
+
+    private static BufferedImage bakeSolidWhitePixel() {
+        BufferedImage img = new BufferedImage(4, 4, BufferedImage.TYPE_INT_ARGB);
+        for (int x = 0; x < 4; x++) {
+            for (int y = 0; y < 4; y++) {
+                img.setRGB(x, y, 0xFFFFFFFF);
+            }
+        }
+        return img;
+    }
+
+    private static Path resolveSafeImagePath(Path imagesRoot, String relative) {
+        if (relative == null || relative.isBlank()) {
+            return null;
+        }
+        Path root = imagesRoot.toAbsolutePath().normalize();
+        Path resolved = root.resolve(relative).normalize();
+        return resolved.startsWith(root) ? resolved : null;
+    }
+
     private static JsonObject buildSingleGlyphFont(String textureRes, int height, int ascent, char ch) {
         JsonArray chars = new JsonArray();
         chars.add(String.valueOf(ch));
@@ -464,6 +560,14 @@ public final class ResourcePackBuilder {
 
     public static String buttonKey(String pageId, String elementId, boolean hovered) {
         return pageId + "::" + elementId + (hovered ? "::hover" : "::normal");
+    }
+
+    public static String gifFrameKey(String pageId, String elementId, int frameIndex) {
+        return pageId + "::" + elementId + "::gif_" + frameIndex;
+    }
+
+    public static String headRowKey(String pageId, String elementId, int row) {
+        return pageId + "::" + elementId + "::head_r" + row;
     }
 
     private static String sanitize(String raw) {

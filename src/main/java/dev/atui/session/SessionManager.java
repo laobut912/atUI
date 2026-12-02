@@ -143,6 +143,7 @@ public final class SessionManager {
 
         session.setActiveScreen(page);
         session.setLastHoveredButtonId(null);
+        session.setScrollOffset(0);
         session.setCursorX(page.canvasWidth() / 2.0);
         session.setCursorY(page.canvasHeight() / 2.0);
 
@@ -434,6 +435,28 @@ public final class SessionManager {
         PlayerUiSession session = getOrCreate(player);
         session.variables().put(key, value);
         renderNow(player, session);
+    }
+
+    public void scrollScreen(Player player, int delta) {
+        PlayerUiSession session = sessions.get(player.getUniqueId());
+        if (session == null || session.activeScreen() == null) {
+            return;
+        }
+        setScreenScroll(player, session.scrollOffset() + delta);
+    }
+
+    public void setScreenScroll(Player player, int value) {
+        PlayerUiSession session = sessions.get(player.getUniqueId());
+        if (session == null || session.activeScreen() == null) {
+            return;
+        }
+        int max = Math.max(0, session.activeScreen().maxScroll());
+        int clamped = Math.max(0, Math.min(max, value));
+        if (clamped != session.scrollOffset()) {
+            session.setScrollOffset(clamped);
+            ActionExecutor.playSound(player, "minecraft:ui.button.click", 0.35f, 1.65f);
+            renderNow(player, session);
+        }
     }
 
     public void handleLookMove(Player player, float newYaw, float newPitch) {

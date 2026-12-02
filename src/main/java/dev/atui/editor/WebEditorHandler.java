@@ -36,10 +36,10 @@ import java.util.stream.Stream;
 public final class WebEditorHandler {
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
-    private static final int MAX_BODY_BYTES = 6 * 1024 * 1024; // 6 MB for base64 PNG uploads
-    private static final int MAX_PNG_BYTES = 4 * 1024 * 1024;  // 4 MB raw PNG limit
+    private static final int MAX_BODY_BYTES = 6 * 1024 * 1024; // 6 MB for base64 PNG/GIF uploads
+    private static final int MAX_PNG_BYTES = 4 * 1024 * 1024;  // 4 MB raw media limit
     private static final byte[] PNG_MAGIC = { (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
-    private static final Pattern SAFE_IMAGE_NAME = Pattern.compile("^[a-z0-9][a-z0-9_/-]{0,60}\\.png$");
+    private static final Pattern SAFE_IMAGE_NAME = Pattern.compile("^[a-z0-9][a-z0-9_/-]{0,60}\\.(png|gif)$");
 
     public record PublishResult(boolean ok, String message, int pagesCount, int packSizeKb, String sha1) {}
 
@@ -158,7 +158,7 @@ public final class WebEditorHandler {
         out.add("pages", pagesArr);
 
         JsonArray imagesArr = new JsonArray();
-        listFiles(dataFolder.resolve("images"), ".png").forEach(imagesArr::add);
+        listFiles(dataFolder.resolve("images"), ".png", ".gif").forEach(imagesArr::add);
         out.add("images", imagesArr);
 
         JsonArray fontsArr = new JsonArray();
@@ -185,7 +185,8 @@ public final class WebEditorHandler {
                         decoded.id(), decoded.title(), decoded.mode(), decoded.autoOpen(),
                         decoded.permission(), decoded.refreshTicks(), decoded.canvasWidth(),
                         decoded.canvasHeight(), decoded.closeOnSneak(), decoded.dimBackground(),
-                        decoded.elements(), prev.movable(), prev.themes(), prev.colorBindings()
+                        decoded.elements(), prev.movable(), prev.themes(), prev.colorBindings(),
+                        decoded.maxScroll()
                 ))
                 .orElse(decoded);
 
@@ -263,7 +264,7 @@ public final class WebEditorHandler {
         String rawName = body.has("filename") ? body.get("filename").getAsString().trim().toLowerCase(Locale.ROOT) : "";
         rawName = rawName.replace('\\', '/');
         if (!SAFE_IMAGE_NAME.matcher(rawName).matches() || rawName.contains("..")) {
-            throw new IllegalArgumentException("Invalid PNG filename. Use lowercase letters, digits, '_', '-', '/' ending with .png");
+            throw new IllegalArgumentException("Invalid filename. Use lowercase letters, digits, '_', '-', '/' ending with .png or .gif");
         }
 
         String data = body.has("dataBase64") ? body.get("dataBase64").getAsString().trim() : "";
@@ -272,12 +273,19 @@ public final class WebEditorHandler {
             data = data.substring(comma + 1);
         }
         byte[] bytes = Base64.getDecoder().decode(data);
-        if (bytes.length < PNG_MAGIC.length || bytes.length > MAX_PNG_BYTES) {
-            throw new IllegalArgumentException("PNG size must be between 8 bytes and 4 MB");
+        if (bytes.length < 8 || bytes.length > MAX_PNG_BYTES) {
+            throw new IllegalArgumentException("Image size must be between 8 bytes and 4 MB");
         }
-        for (int i = 0; i < PNG_MAGIC.length; i++) {
-            if (bytes[i] != PNG_MAGIC[i]) {
-                throw new IllegalArgumentException("Uploaded file is not a valid PNG image");
+        boolean isGif = rawName.endsWith(".gif");
+        if (isGif) {
+            if (!isGifMagic(bytes)) {
+                throw new IllegalArgumentException("Uploaded file is not a valid GIF animation");
+            }
+        } else {
+            for (int i = 0; i < PNG_MAGIC.length; i++) {
+                if (bytes[i] != PNG_MAGIC[i]) {
+                    throw new IllegalArgumentException("Uploaded file is not a valid PNG image");
+                }
             }
         }
 
@@ -299,7 +307,8 @@ public final class WebEditorHandler {
 
     private void handleServeImage(HttpExchange exchange, String relPath) throws IOException {
         String decoded = URLDecoder.decode(relPath, StandardCharsets.UTF_8).replace('\\', '/');
-        if (decoded.contains("..") || !decoded.toLowerCase(Locale.ROOT).endsWith(".png")) {
+        String lower = decoded.toLowerCase(Locale.ROOT);
+        if (decoded.contains("..") || (!lower.endsWith(".png") && !lower.endsWith(".gif"))) {
             sendError(exchange, 400, "Invalid image path");
             return;
         }
@@ -310,12 +319,18 @@ public final class WebEditorHandler {
             return;
         }
         byte[] bytes = Files.readAllBytes(target);
-        exchange.getResponseHeaders().set("Content-Type", "image/png");
+        exchange.getResponseHeaders().set("Content-Type", lower.endsWith(".gif") ? "image/gif" : "image/png");
         exchange.getResponseHeaders().set("Cache-Control", "no-cache");
         exchange.sendResponseHeaders(200, bytes.length);
         try (OutputStream os = exchange.getResponseBody()) {
             os.write(bytes);
         }
+    }
+
+    private static boolean isGifMagic(byte[] b) {
+        return b.length >= 6
+                && b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8'
+                && (b[4] == '7' || b[4] == '9') && b[5] == 'a';
     }
 
     private Optional<EditorTokenManager.EditorSession> authenticate(HttpExchange exchange) {
@@ -351,13 +366,19 @@ public final class WebEditorHandler {
         }
     }
 
-    private static java.util.List<String> listFiles(Path root, String ext) {
+    private static java.util.List<String> listFiles(Path root, String... exts) {
         if (!Files.exists(root)) {
             return java.util.List.of();
         }
         try (Stream<Path> stream = Files.walk(root)) {
             return stream.filter(Files::isRegularFile)
-                    .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(ext))
+                    .filter(p -> {
+                        String lower = p.getFileName().toString().toLowerCase(Locale.ROOT);
+                        for (String ext : exts) {
+                            if (lower.endsWith(ext)) return true;
+                        }
+                        return false;
+                    })
                     .map(p -> root.relativize(p).toString().replace('\\', '/'))
                     .sorted()
                     .toList();

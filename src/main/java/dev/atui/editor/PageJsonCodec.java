@@ -35,6 +35,7 @@ public final class PageJsonCodec {
         obj.addProperty("canvasHeight", page.canvasHeight());
         obj.addProperty("closeOnSneak", page.closeOnSneak());
         obj.addProperty("dimBackground", page.dimBackground());
+        obj.addProperty("maxScroll", page.maxScroll());
 
         JsonArray elems = new JsonArray();
         for (UiElement elem : page.elements()) {
@@ -68,6 +69,18 @@ public final class PageJsonCodec {
                 obj.addProperty("type", "image");
                 obj.addProperty("source", img.source());
                 obj.addProperty("cornerRadius", img.cornerRadius());
+            }
+            case UiElement.GifElement gif -> {
+                obj.addProperty("type", "gif");
+                obj.addProperty("source", gif.source());
+                obj.addProperty("cornerRadius", gif.cornerRadius());
+                obj.addProperty("maxFrames", gif.maxFrames());
+                obj.addProperty("speed", gif.speed());
+            }
+            case UiElement.PlayerHeadElement head -> {
+                obj.addProperty("type", "player_head");
+                obj.addProperty("size", head.size());
+                obj.addProperty("showHat", head.showHat());
             }
             case UiElement.TextElement t -> {
                 obj.addProperty("type", "text");
@@ -129,6 +142,7 @@ public final class PageJsonCodec {
         int canvasHeight = clamp(num(obj, "canvasHeight", 270), 90, 1080);
         boolean closeOnSneak = bool(obj, "closeOnSneak", true);
         boolean dimBackground = bool(obj, "dimBackground", mode == PageMode.SCREEN);
+        int maxScroll = clamp(num(obj, "maxScroll", 0), 0, 100);
 
         List<UiElement> elements = new ArrayList<>();
         if (obj.has("elements") && obj.get("elements").isJsonArray()) {
@@ -152,7 +166,11 @@ public final class PageJsonCodec {
                 canvasHeight,
                 closeOnSneak,
                 dimBackground,
-                elements
+                elements,
+                mode == PageMode.HUD,
+                java.util.Map.of(),
+                java.util.Map.of(),
+                maxScroll
         );
     }
 
@@ -188,6 +206,23 @@ public final class PageJsonCodec {
                     str(obj, "source", ""),
                     clamp(num(obj, "cornerRadius", 0), 0, 64)
             );
+            case "gif" -> new UiElement.GifElement(
+                    rawId, x, y,
+                    clamp(num(obj, "width", 32), 1, 1920),
+                    clamp(num(obj, "height", 32), 1, 1080),
+                    z, visibleIf,
+                    str(obj, "source", ""),
+                    clamp(num(obj, "cornerRadius", 0), 0, 64),
+                    clamp(num(obj, "maxFrames", 32), 1, 64),
+                    Math.max(0.1, Math.min(5.0, dbl(obj, "speed", 1.0)))
+            );
+            case "player_head" -> {
+                int rawSize = num(obj, "size", num(obj, "width", 16));
+                int snappedSize = Math.max(8, Math.min(48, (rawSize / 8) * 8));
+                yield new UiElement.PlayerHeadElement(
+                        rawId, x, y, snappedSize, z, visibleIf, bool(obj, "showHat", true)
+                );
+            }
             case "text" -> {
                 int fontSize = clamp(num(obj, "fontSize", 8), 6, 24);
                 yield new UiElement.TextElement(
@@ -269,6 +304,15 @@ public final class PageJsonCodec {
         if (!obj.has(key) || obj.get(key).isJsonNull()) return def;
         try {
             return (int) Math.round(obj.get(key).getAsDouble());
+        } catch (Exception ignored) {
+            return def;
+        }
+    }
+
+    private static double dbl(JsonObject obj, String key, double def) {
+        if (!obj.has(key) || obj.get(key).isJsonNull()) return def;
+        try {
+            return obj.get(key).getAsDouble();
         } catch (Exception ignored) {
             return def;
         }

@@ -17,6 +17,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.ShadowColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.entity.Player;
 
@@ -31,9 +32,11 @@ import java.util.Map;
 public final class BossBarCanvasRenderer {
 
     private final PlaceholderEngine placeholders;
+    private final PlayerSkinCache skinCache;
 
-    public BossBarCanvasRenderer(PlaceholderEngine placeholders) {
+    public BossBarCanvasRenderer(PlaceholderEngine placeholders, PlayerSkinCache skinCache) {
         this.placeholders = placeholders;
+        this.skinCache = skinCache;
     }
 
     public Component renderComposite(
@@ -142,6 +145,15 @@ public final class BossBarCanvasRenderer {
                         emitGlyph(out, glyph, img.x() + offsetX, canvasW);
                     }
                 }
+                case UiElement.GifElement gif -> {
+                    BuiltPack.GlyphRef glyph = pack.gifFrameGlyph(page.id(), gif.id(), System.currentTimeMillis(), offsetY);
+                    if (glyph != null) {
+                        emitGlyph(out, glyph, gif.x() + offsetX, canvasW);
+                    }
+                }
+                case UiElement.PlayerHeadElement head -> emitPlayerHead(
+                        out, player, pack, page.id(), head, offsetX, offsetY, canvasW
+                );
                 case UiElement.ProgressBarElement bar -> {
                     double value = placeholders.evaluateNumber(bar.valueExpr(), player, sessionVars, 0.0);
                     double max = Math.max(0.0001, placeholders.evaluateNumber(bar.maxExpr(), player, sessionVars, 100.0));
@@ -210,6 +222,41 @@ public final class BossBarCanvasRenderer {
                 .color(NamedTextColor.WHITE)
                 .shadowColor(ShadowColor.none()));
         out.append(SpaceGlyphs.advance(-(startOffset + glyph.advance())));
+    }
+
+    private void emitPlayerHead(
+            TextComponent.Builder out,
+            Player player,
+            BuiltPack pack,
+            String pageId,
+            UiElement.PlayerHeadElement head,
+            int offsetX,
+            int offsetY,
+            int canvasWidth
+    ) {
+        int[] pixels = skinCache.getOrFetch(player).pixels(head.showHat());
+        int cell = Math.max(1, head.size() / 8);
+        int startOffset = (head.x() + offsetX) - (canvasWidth / 2);
+        int rowTotalAdvance = (8 * cell) + 1;
+
+        for (int row = 0; row < 8; row++) {
+            BuiltPack.GlyphRef rowGlyph = pack.headRowGlyph(pageId, head.id(), row, offsetY);
+            if (rowGlyph == null) {
+                continue;
+            }
+            out.append(SpaceGlyphs.advance(startOffset));
+            for (int col = 0; col < 8; col++) {
+                int rgb = pixels[row * 8 + col];
+                out.append(Component.text(rowGlyph.codepoint())
+                        .font(rowGlyph.fontKey())
+                        .color(TextColor.color(rgb))
+                        .shadowColor(ShadowColor.none()));
+                if (col < 7) {
+                    out.append(SpaceGlyphs.advance(-1));
+                }
+            }
+            out.append(SpaceGlyphs.advance(-(startOffset + rowTotalAdvance)));
+        }
     }
 
     private void emitText(
