@@ -19,7 +19,7 @@ class PageSerializerTest {
         AtUiConfig cfg = new AtUiConfig(
                 new AtUiConfig.PackConfig(true, true, false, "atUI",
                         new AtUiConfig.SelfHostConfig(false, "127.0.0.1", 8192, "127.0.0.1", ""), ""),
-                new AtUiConfig.RenderingConfig(BossBar.Color.WHITE, 480, 270, 12, "SansSerif", 2),
+                new AtUiConfig.RenderingConfig(BossBar.Color.WHITE, 480, 270, 12, "SansSerif", 2, 8, 48),
                 new AtUiConfig.CursorConfig(1.0, 56.0, 34.0, "minecraft:ui.button.click", 1.8f, "minecraft:ui.button.click", 1.15f, 1),
                 new AtUiConfig.DebugConfig(false, false),
                 new AtUiConfig.EditorConfig(true, 30, true)

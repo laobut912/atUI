@@ -11,6 +11,7 @@ import dev.atui.pack.FontAtlasBuilder;
 import dev.atui.pack.ResourcePackBuilder;
 import dev.atui.pack.SpaceGlyphs;
 import dev.atui.text.PlaceholderEngine;
+import dev.atui.user.PlayerPrefs;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
@@ -23,9 +24,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Composes active HUD pages and an optional interactive SCREEN page (with live cursor
- * and hover tooltips) into a single zero-advance Adventure {@link Component} suitable
- * for rendering on one dedicated BossBar without horizontal or vertical drift.
+ * Composes active HUD pages (with per-player offsets & selected themes) and an optional
+ * interactive SCREEN page (with live cursor and hover tooltips) into a single zero-advance
+ * Adventure {@link Component} rendered on one dedicated BossBar.
  */
 public final class BossBarCanvasRenderer {
 
@@ -39,6 +40,7 @@ public final class BossBarCanvasRenderer {
             Player player,
             AtUiConfig config,
             BuiltPack pack,
+            PlayerPrefs prefs,
             List<UiPage> activeHuds,
             UiPage activeScreen,
             double cursorX,
@@ -51,9 +53,13 @@ public final class BossBarCanvasRenderer {
         }
         TextComponent.Builder out = Component.text();
 
-        // 1. Render active HUDs in order (if no screen dim backdrop hides them)
+        // 1. Render active HUDs with per-player offsets & selected color theme
         for (UiPage hud : activeHuds) {
-            renderPage(out, player, pack, hud, null, sessionVars);
+            PlayerPrefs.HudLayout layout = prefs != null ? prefs.layoutFor(hud.id()) : PlayerPrefs.HudLayout.DEFAULT;
+            int ox = hud.movable() ? layout.offsetX() : 0;
+            int oy = hud.movable() ? pack.snapHudOffsetY(layout.offsetY()) : 0;
+            String theme = hud.normalizeTheme(layout.theme());
+            renderPage(out, player, pack, hud, null, ox, oy, theme, sessionVars);
         }
 
         // 2. Render active interactive SCREEN on top
@@ -66,7 +72,7 @@ public final class BossBarCanvasRenderer {
             }
 
             String hoveredId = hoveredButton != null ? hoveredButton.id() : null;
-            renderPage(out, player, pack, activeScreen, hoveredId, sessionVars);
+            renderPage(out, player, pack, activeScreen, hoveredId, 0, 0, "default", sessionVars);
 
             // 3. Render hovered button tooltip above the button
             if (hoveredButton != null && hoveredButton.tooltip() != null && !hoveredButton.tooltip().isBlank()) {
@@ -111,25 +117,29 @@ public final class BossBarCanvasRenderer {
             BuiltPack pack,
             UiPage page,
             String hoveredButtonId,
+            int offsetX,
+            int offsetY,
+            String theme,
             Map<String, String> sessionVars
     ) {
         int canvasW = page.canvasWidth();
 
-        for (UiElement elem : page.elements()) {
-            if (!placeholders.evaluateCondition(elem.visibleIf(), player, sessionVars)) {
+        for (UiElement rawElem : page.elements()) {
+            if (!placeholders.evaluateCondition(rawElem.visibleIf(), player, sessionVars)) {
                 continue;
             }
+            UiElement elem = page.resolveElementForTheme(rawElem, theme);
             switch (elem) {
                 case UiElement.PanelElement panel -> {
-                    BuiltPack.GlyphRef glyph = pack.glyph(ResourcePackBuilder.elementKey(page.id(), panel.id()));
+                    BuiltPack.GlyphRef glyph = pack.glyphForTheme(page.id(), theme, panel.id(), offsetY);
                     if (glyph != null) {
-                        emitGlyph(out, glyph, panel.x(), canvasW);
+                        emitGlyph(out, glyph, panel.x() + offsetX, canvasW);
                     }
                 }
                 case UiElement.ImageElement img -> {
-                    BuiltPack.GlyphRef glyph = pack.glyph(ResourcePackBuilder.elementKey(page.id(), img.id()));
+                    BuiltPack.GlyphRef glyph = pack.glyph(ResourcePackBuilder.elementKey(page.id(), img.id()), offsetY);
                     if (glyph != null) {
-                        emitGlyph(out, glyph, img.x(), canvasW);
+                        emitGlyph(out, glyph, img.x() + offsetX, canvasW);
                     }
                 }
                 case UiElement.ProgressBarElement bar -> {
@@ -137,26 +147,26 @@ public final class BossBarCanvasRenderer {
                     double max = Math.max(0.0001, placeholders.evaluateNumber(bar.maxExpr(), player, sessionVars, 100.0));
                     double ratio = Math.max(0.0, Math.min(1.0, value / max));
                     int step = (int) Math.round(ratio * bar.steps());
-                    BuiltPack.GlyphRef glyph = pack.glyph(ResourcePackBuilder.progressKey(page.id(), bar.id(), step));
+                    BuiltPack.GlyphRef glyph = pack.progressGlyphForTheme(page.id(), theme, bar.id(), step, offsetY);
                     if (glyph != null) {
-                        emitGlyph(out, glyph, bar.x(), canvasW);
+                        emitGlyph(out, glyph, bar.x() + offsetX, canvasW);
                     }
                 }
                 case UiElement.ButtonElement btn -> {
                     boolean hovered = page.mode() == PageMode.SCREEN && btn.id().equals(hoveredButtonId);
                     BuiltPack.GlyphRef bg = pack.glyph(ResourcePackBuilder.buttonKey(page.id(), btn.id(), hovered));
                     if (bg != null) {
-                        emitGlyph(out, bg, btn.x(), canvasW);
+                        emitGlyph(out, bg, btn.x() + offsetX, canvasW);
                     }
                     String label = placeholders.resolve(btn.label(), player, sessionVars);
                     if (!label.isEmpty()) {
-                        int labelY = btn.y() + Math.max(0, (btn.height() - btn.fontSize()) / 2);
+                        int labelY = btn.y() + offsetY + Math.max(0, (btn.height() - btn.fontSize()) / 2);
                         emitText(
                                 out,
                                 pack,
                                 btn.font(),
                                 btn.fontSize(),
-                                btn.x(),
+                                btn.x() + offsetX,
                                 labelY,
                                 btn.width(),
                                 TextAlign.CENTER,
@@ -176,8 +186,8 @@ public final class BossBarCanvasRenderer {
                                 pack,
                                 text.font(),
                                 text.fontSize(),
-                                text.x(),
-                                text.y(),
+                                text.x() + offsetX,
+                                text.y() + offsetY,
                                 text.width(),
                                 text.align(),
                                 resolved,

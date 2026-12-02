@@ -19,10 +19,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -34,7 +36,8 @@ import java.util.zip.ZipOutputStream;
 /**
  * Compiles all loaded {@link UiPage} definitions into a ready-to-serve Minecraft 26.1–26.3
  * resource pack ZIP archive with multi-version {@code pack.mcmeta}, baked graphics,
- * Vietnamese-capable bitmap font atlases, cursor sprites, and transparent BossBar channel sprites.
+ * multi-theme palettes, shared-PNG HUD vertical offset fonts, Vietnamese-capable bitmap
+ * font atlases, cursor sprites, and transparent BossBar channel sprites.
  */
 public final class ResourcePackBuilder {
 
@@ -51,6 +54,8 @@ public final class ResourcePackBuilder {
         this.dataFolder = dataFolder;
     }
 
+    private record MovableGraphicSpec(String textureRes, int height, int baseAscent, char codepoint) {}
+
     public BuiltPack build(AtUiConfig config, Collection<UiPage> pages) throws IOException {
         Path packDir = dataFolder.resolve("pack");
         Files.createDirectories(packDir);
@@ -61,16 +66,21 @@ public final class ResourcePackBuilder {
 
         Map<String, byte[]> zipEntries = new LinkedHashMap<>();
         Map<String, BuiltPack.GlyphRef> graphicGlyphs = new HashMap<>();
+        List<MovableGraphicSpec> movableSpecs = new ArrayList<>();
         JsonArray uiFontProviders = new JsonArray();
 
         int anchorY = config.rendering().anchorYOffset();
         int cursorYStep = config.rendering().cursorYStep();
+        int hudYStep = config.rendering().hudYStep();
+        int hudYRange = config.rendering().hudYRange();
         int nextCodepoint = 0xE200;
+
+        List<Integer> hudYOffsets = computeHudYOffsets(hudYStep, hudYRange);
 
         // 1. Multi-version pack.mcmeta covering Minecraft 26.1 (84) through 26.3 (97+)
         zipEntries.put("pack.mcmeta", toUtf8(buildPackMcmeta()));
 
-        // 2. Hide dedicated BossBar channel sprite so UI renders cleanly without a bar bar-graphic
+        // 2. Hide dedicated BossBar channel sprite so UI renders cleanly without a bar graphic
         String colorName = config.rendering().bossBarColor().name().toLowerCase(Locale.ROOT);
         byte[] emptyBar = toPng(baker.bakeTransparentSprite(182, 5));
         zipEntries.put("assets/minecraft/textures/gui/sprites/boss_bar/" + colorName + "_background.png", emptyBar);
@@ -83,7 +93,6 @@ public final class ResourcePackBuilder {
         Map<String, FontRequest> fontRequests = new LinkedHashMap<>();
         Set<FontAtlasBuilder.FontVariantKey> neededVariants = new HashSet<>();
 
-        // Always include default font size 8 for tooltips
         String defaultFont = config.rendering().defaultFont();
         registerTextVariant(fontRequests, neededVariants, defaultFont, 8, anchorY, 0);
 
@@ -91,6 +100,11 @@ public final class ResourcePackBuilder {
         int maxScreenHeight = config.rendering().canvasHeight();
 
         for (UiPage page : pages) {
+            boolean movableHud = page.mode() == PageMode.HUD && page.movable();
+            List<String> extraThemes = page.themeNames().stream()
+                    .filter(t -> !"default".equals(t))
+                    .toList();
+
             if (page.mode() == PageMode.SCREEN) {
                 hasScreenPage = true;
                 maxScreenHeight = Math.max(maxScreenHeight, page.canvasHeight());
@@ -100,72 +114,93 @@ public final class ResourcePackBuilder {
                     String texName = "atui:ui/backdrop_" + sanitize(page.id()) + ".png";
                     String texZip = "assets/atui/textures/ui/backdrop_" + sanitize(page.id()) + ".png";
                     nextCodepoint = registerGraphicGlyph(
-                            zipEntries, uiFontProviders, graphicGlyphs,
+                            zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
                             lookup, texName, texZip, dimImg,
                             page.canvasHeight(), Math.min(page.canvasHeight(), anchorY),
-                            nextCodepoint
+                            nextCodepoint, false
                     );
                 }
             }
 
             for (UiElement elem : page.elements()) {
+                boolean hasColorBindings = page.colorBindings().containsKey(elem.id());
+
                 switch (elem) {
                     case UiElement.PanelElement panel -> {
-                        BufferedImage img = baker.bakePanel(panel);
-                        String lookup = elementKey(page.id(), panel.id());
-                        String texName = "atui:ui/" + sanitize(page.id()) + "_" + sanitize(panel.id()) + ".png";
-                        String texZip = "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(panel.id()) + ".png";
                         int ascent = Math.min(panel.height(), anchorY - panel.y());
                         nextCodepoint = registerGraphicGlyph(
-                                zipEntries, uiFontProviders, graphicGlyphs,
-                                lookup, texName, texZip, img,
-                                panel.height(), ascent, nextCodepoint
+                                zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                elementKey(page.id(), panel.id()),
+                                "atui:ui/" + sanitize(page.id()) + "_" + sanitize(panel.id()) + ".png",
+                                "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(panel.id()) + ".png",
+                                baker.bakePanel(panel), panel.height(), ascent, nextCodepoint, movableHud
                         );
+                        if (hasColorBindings) {
+                            for (String theme : extraThemes) {
+                                UiElement.PanelElement themed = (UiElement.PanelElement) page.resolveElementForTheme(panel, theme);
+                                nextCodepoint = registerGraphicGlyph(
+                                        zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                        themedElementKey(page.id(), theme, panel.id()),
+                                        "atui:ui/" + sanitize(page.id()) + "_" + sanitize(theme) + "_" + sanitize(panel.id()) + ".png",
+                                        "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(theme) + "_" + sanitize(panel.id()) + ".png",
+                                        baker.bakePanel(themed), themed.height(), ascent, nextCodepoint, movableHud
+                                );
+                            }
+                        }
                     }
                     case UiElement.ImageElement imgElem -> {
-                        BufferedImage img = baker.bakeImage(imgElem);
-                        String lookup = elementKey(page.id(), imgElem.id());
-                        String texName = "atui:ui/" + sanitize(page.id()) + "_" + sanitize(imgElem.id()) + ".png";
-                        String texZip = "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(imgElem.id()) + ".png";
                         int ascent = Math.min(imgElem.height(), anchorY - imgElem.y());
                         nextCodepoint = registerGraphicGlyph(
-                                zipEntries, uiFontProviders, graphicGlyphs,
-                                lookup, texName, texZip, img,
-                                imgElem.height(), ascent, nextCodepoint
+                                zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                elementKey(page.id(), imgElem.id()),
+                                "atui:ui/" + sanitize(page.id()) + "_" + sanitize(imgElem.id()) + ".png",
+                                "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(imgElem.id()) + ".png",
+                                baker.bakeImage(imgElem), imgElem.height(), ascent, nextCodepoint, movableHud
                         );
                     }
                     case UiElement.ProgressBarElement bar -> {
                         int ascent = Math.min(bar.height(), anchorY - bar.y());
                         for (int step = 0; step <= bar.steps(); step++) {
-                            BufferedImage img = baker.bakeProgressBarStep(bar, step, bar.steps());
-                            String lookup = progressKey(page.id(), bar.id(), step);
-                            String texName = "atui:ui/" + sanitize(page.id()) + "_" + sanitize(bar.id()) + "_s" + step + ".png";
-                            String texZip = "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(bar.id()) + "_s" + step + ".png";
                             nextCodepoint = registerGraphicGlyph(
-                                    zipEntries, uiFontProviders, graphicGlyphs,
-                                    lookup, texName, texZip, img,
-                                    bar.height(), ascent, nextCodepoint
+                                    zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                    progressKey(page.id(), bar.id(), step),
+                                    "atui:ui/" + sanitize(page.id()) + "_" + sanitize(bar.id()) + "_s" + step + ".png",
+                                    "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(bar.id()) + "_s" + step + ".png",
+                                    baker.bakeProgressBarStep(bar, step, bar.steps()),
+                                    bar.height(), ascent, nextCodepoint, movableHud
                             );
+                        }
+                        if (hasColorBindings) {
+                            for (String theme : extraThemes) {
+                                UiElement.ProgressBarElement themed = (UiElement.ProgressBarElement) page.resolveElementForTheme(bar, theme);
+                                for (int step = 0; step <= themed.steps(); step++) {
+                                    nextCodepoint = registerGraphicGlyph(
+                                            zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                            themedProgressKey(page.id(), theme, bar.id(), step),
+                                            "atui:ui/" + sanitize(page.id()) + "_" + sanitize(theme) + "_" + sanitize(bar.id()) + "_s" + step + ".png",
+                                            "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(theme) + "_" + sanitize(bar.id()) + "_s" + step + ".png",
+                                            baker.bakeProgressBarStep(themed, step, themed.steps()),
+                                            themed.height(), ascent, nextCodepoint, movableHud
+                                    );
+                                }
+                            }
                         }
                     }
                     case UiElement.ButtonElement btn -> {
                         int ascent = Math.min(btn.height(), anchorY - btn.y());
-                        BufferedImage normalImg = baker.bakeButton(btn, false);
                         nextCodepoint = registerGraphicGlyph(
-                                zipEntries, uiFontProviders, graphicGlyphs,
+                                zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
                                 buttonKey(page.id(), btn.id(), false),
                                 "atui:ui/" + sanitize(page.id()) + "_" + sanitize(btn.id()) + "_normal.png",
                                 "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(btn.id()) + "_normal.png",
-                                normalImg, btn.height(), ascent, nextCodepoint
+                                baker.bakeButton(btn, false), btn.height(), ascent, nextCodepoint, false
                         );
-
-                        BufferedImage hoverImg = baker.bakeButton(btn, true);
                         nextCodepoint = registerGraphicGlyph(
-                                zipEntries, uiFontProviders, graphicGlyphs,
+                                zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
                                 buttonKey(page.id(), btn.id(), true),
                                 "atui:ui/" + sanitize(page.id()) + "_" + sanitize(btn.id()) + "_hover.png",
                                 "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(btn.id()) + "_hover.png",
-                                hoverImg, btn.height(), ascent, nextCodepoint
+                                baker.bakeButton(btn, true), btn.height(), ascent, nextCodepoint, false
                         );
 
                         int labelY = btn.y() + Math.max(0, (btn.height() - btn.fontSize()) / 2);
@@ -176,9 +211,14 @@ public final class ResourcePackBuilder {
                             registerTextVariant(fontRequests, neededVariants, defaultFont, 8, anchorY, tooltipY);
                         }
                     }
-                    case UiElement.TextElement text -> registerTextVariant(
-                            fontRequests, neededVariants, text.font(), text.fontSize(), anchorY, text.y()
-                    );
+                    case UiElement.TextElement text -> {
+                        registerTextVariant(fontRequests, neededVariants, text.font(), text.fontSize(), anchorY, text.y());
+                        if (movableHud) {
+                            for (int dy : hudYOffsets) {
+                                registerTextVariant(fontRequests, neededVariants, text.font(), text.fontSize(), anchorY, text.y() + dy);
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -187,6 +227,32 @@ public final class ResourcePackBuilder {
         JsonObject uiFontRoot = new JsonObject();
         uiFontRoot.add("providers", uiFontProviders);
         zipEntries.put("assets/atui/font/ui.json", toUtf8(uiFontRoot));
+
+        // 4b. Emit lightweight vertical-offset graphic font JSONs sharing the EXACT same PNGs
+        Map<Integer, Key> hudOffsetUiFonts = new LinkedHashMap<>();
+        if (!movableSpecs.isEmpty() && !hudYOffsets.isEmpty()) {
+            for (int dy : hudYOffsets) {
+                JsonArray shiftedProviders = new JsonArray();
+                for (MovableGraphicSpec spec : movableSpecs) {
+                    JsonArray chars = new JsonArray();
+                    chars.add(String.valueOf(spec.codepoint()));
+                    JsonObject provider = new JsonObject();
+                    provider.addProperty("type", "bitmap");
+                    provider.addProperty("file", spec.textureRes());
+                    provider.addProperty("height", spec.height());
+                    provider.addProperty("ascent", Math.min(spec.height(), spec.baseAscent() - dy));
+                    provider.add("chars", chars);
+                    shiftedProviders.add(provider);
+                }
+                JsonObject shiftedRoot = new JsonObject();
+                shiftedRoot.add("providers", shiftedProviders);
+
+                String tag = dy >= 0 ? "p" + dy : "n" + Math.abs(dy);
+                String fontName = "ui_dy_" + tag;
+                zipEntries.put("assets/atui/font/" + fontName + ".json", toUtf8(shiftedRoot));
+                hudOffsetUiFonts.put(dy, Key.key("atui", fontName));
+            }
+        }
 
         // 5. Bake shared bitmap font atlases & lightweight ascent JSON variants
         Map<String, FontAtlasBuilder.BakedFontAtlas> bakedAtlases = new HashMap<>();
@@ -249,6 +315,7 @@ public final class ResourcePackBuilder {
         if (config.debug().logPackStats()) {
             logger.info("Built atUI resource pack (" + (zipBytes.length / 1024) + " KB, "
                     + graphicGlyphs.size() + " graphic glyphs, "
+                    + hudOffsetUiFonts.size() + " HUD Y-offset layers, "
                     + bakedAtlases.size() + " font atlases, "
                     + variantFonts.size() + " text rows, sha1=" + sha1.substring(0, 10) + ")");
         }
@@ -259,17 +326,33 @@ public final class ResourcePackBuilder {
                 sha1,
                 packUuid,
                 Map.copyOf(graphicGlyphs),
+                Map.copyOf(hudOffsetUiFonts),
                 Map.copyOf(bakedAtlases),
                 Map.copyOf(variantFonts),
                 Map.copyOf(cursorNormalFonts),
                 Map.copyOf(cursorHoverFonts),
                 cursorAdvance,
                 cursorYStep,
+                hudYStep,
+                hudYRange,
                 anchorY
         );
     }
 
     private record FontRequest(String originalName, String familyKey, int fontSize) {}
+
+    private static List<Integer> computeHudYOffsets(int step, int range) {
+        if (step <= 0 || range <= 0) {
+            return List.of();
+        }
+        List<Integer> offsets = new ArrayList<>();
+        for (int dy = -range; dy <= range; dy += step) {
+            if (dy != 0) {
+                offsets.add(dy);
+            }
+        }
+        return offsets;
+    }
 
     private static void registerTextVariant(
             Map<String, FontRequest> requests,
@@ -289,13 +372,15 @@ public final class ResourcePackBuilder {
             Map<String, byte[]> zipEntries,
             JsonArray uiProviders,
             Map<String, BuiltPack.GlyphRef> lookupMap,
+            List<MovableGraphicSpec> movableSpecs,
             String lookupKey,
             String textureRes,
             String textureZip,
             BufferedImage image,
             int height,
             int ascent,
-            int codepoint
+            int codepoint,
+            boolean movableHud
     ) throws IOException {
         char ch = (char) codepoint;
         zipEntries.put(textureZip, toPng(image));
@@ -303,16 +388,21 @@ public final class ResourcePackBuilder {
         JsonArray chars = new JsonArray();
         chars.add(String.valueOf(ch));
 
+        int clampedAscent = Math.min(height, ascent);
         JsonObject provider = new JsonObject();
         provider.addProperty("type", "bitmap");
         provider.addProperty("file", textureRes);
         provider.addProperty("height", height);
-        provider.addProperty("ascent", Math.min(height, ascent));
+        provider.addProperty("ascent", clampedAscent);
         provider.add("chars", chars);
         uiProviders.add(provider);
 
         int advance = AssetBaker.computeAdvance(image);
         lookupMap.put(lookupKey, new BuiltPack.GlyphRef(UI_FONT_KEY, ch, advance));
+
+        if (movableHud) {
+            movableSpecs.add(new MovableGraphicSpec(textureRes, height, ascent, ch));
+        }
         return codepoint + 1;
     }
 
@@ -360,8 +450,16 @@ public final class ResourcePackBuilder {
         return pageId + "::" + elementId;
     }
 
+    public static String themedElementKey(String pageId, String theme, String elementId) {
+        return pageId + "::theme_" + theme.toLowerCase(Locale.ROOT) + "::" + elementId;
+    }
+
     public static String progressKey(String pageId, String elementId, int step) {
         return pageId + "::" + elementId + "::step_" + step;
+    }
+
+    public static String themedProgressKey(String pageId, String theme, String elementId, int step) {
+        return pageId + "::theme_" + theme.toLowerCase(Locale.ROOT) + "::" + elementId + "::step_" + step;
     }
 
     public static String buttonKey(String pageId, String elementId, boolean hovered) {
@@ -387,7 +485,7 @@ public final class ResourcePackBuilder {
         try (ZipOutputStream zos = new ZipOutputStream(baos)) {
             for (Map.Entry<String, byte[]> entry : entries.entrySet()) {
                 ZipEntry ze = new ZipEntry(entry.getKey());
-                ze.setTime(0L); // Deterministic SHA-1 across identical builds
+                ze.setTime(0L);
                 zos.putNextEntry(ze);
                 zos.write(entry.getValue());
                 zos.closeEntry();

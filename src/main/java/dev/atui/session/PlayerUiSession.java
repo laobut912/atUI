@@ -2,6 +2,7 @@ package dev.atui.session;
 
 import dev.atui.model.UiElement;
 import dev.atui.model.UiPage;
+import dev.atui.user.PlayerPrefs;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
@@ -15,34 +16,39 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Per-player UI runtime state: active HUDs, active interactive SCREEN, cursor state,
- * camera anchor seat, session variables, and the single dedicated rendering BossBar.
+ * Per-player UI runtime state: active HUDs, persistent {@link PlayerPrefs}, active interactive
+ * SCREEN, active In-Game HUD Editor state, cursor coordinates, camera anchor seat, and BossBar.
  */
 public final class PlayerUiSession {
 
     private final UUID playerId;
+    private final PlayerPrefs prefs;
     private final Set<String> activeHudIds = Collections.synchronizedSet(new LinkedHashSet<>());
-    private final Set<String> suppressedHudIds = ConcurrentHashMap.newKeySet();
     private final Map<String, String> variables = new ConcurrentHashMap<>();
 
-    private BossBar bossBar;
+    private final BossBar bossBar;
     private boolean bossBarShown;
     private ScheduledTask refreshTask;
     private int tickCounter;
 
+    // Interactive SCREEN state
     private UiPage activeScreen;
     private ArmorStand anchorSeat;
     private float anchorYaw;
     private float anchorPitch;
     private double cursorX;
     private double cursorY;
-    private double sensitivity;
     private String lastHoveredButtonId;
     private long lastClickMillis;
 
-    public PlayerUiSession(UUID playerId, double defaultSensitivity, BossBar.Color barColor) {
+    // In-Game HUD Editor state
+    private String editingHudId;
+    private int editBaseOffsetX;
+    private int editBaseOffsetY;
+
+    public PlayerUiSession(UUID playerId, PlayerPrefs prefs, BossBar.Color barColor) {
         this.playerId = playerId;
-        this.sensitivity = defaultSensitivity;
+        this.prefs = prefs;
         this.bossBar = BossBar.bossBar(Component.empty(), 0.0f, barColor, BossBar.Overlay.PROGRESS);
     }
 
@@ -50,12 +56,12 @@ public final class PlayerUiSession {
         return playerId;
     }
 
-    public Set<String> activeHudIds() {
-        return activeHudIds;
+    public PlayerPrefs prefs() {
+        return prefs;
     }
 
-    public Set<String> suppressedHudIds() {
-        return suppressedHudIds;
+    public Set<String> activeHudIds() {
+        return activeHudIds;
     }
 
     public Map<String, String> variables() {
@@ -96,6 +102,38 @@ public final class PlayerUiSession {
 
     public void setActiveScreen(UiPage activeScreen) {
         this.activeScreen = activeScreen;
+    }
+
+    public String editingHudId() {
+        return editingHudId;
+    }
+
+    public boolean isEditingHud() {
+        return editingHudId != null;
+    }
+
+    public void setEditingHud(String hudId, int baseOffsetX, int baseOffsetY) {
+        this.editingHudId = hudId;
+        this.editBaseOffsetX = baseOffsetX;
+        this.editBaseOffsetY = baseOffsetY;
+    }
+
+    public void clearEditingHud() {
+        this.editingHudId = null;
+        this.editBaseOffsetX = 0;
+        this.editBaseOffsetY = 0;
+    }
+
+    public int editBaseOffsetX() {
+        return editBaseOffsetX;
+    }
+
+    public int editBaseOffsetY() {
+        return editBaseOffsetY;
+    }
+
+    public boolean isCapturingLook() {
+        return activeScreen != null || editingHudId != null;
     }
 
     public ArmorStand anchorSeat() {
@@ -139,11 +177,11 @@ public final class PlayerUiSession {
     }
 
     public double sensitivity() {
-        return sensitivity;
+        return prefs.sensitivity();
     }
 
     public void setSensitivity(double sensitivity) {
-        this.sensitivity = Math.max(0.2, Math.min(3.0, sensitivity));
+        prefs.setSensitivity(sensitivity);
     }
 
     public String lastHoveredButtonId() {
@@ -171,7 +209,6 @@ public final class PlayerUiSession {
         if (activeScreen == null) {
             return null;
         }
-        // Check from highest zIndex downwards so front buttons take priority
         var elements = activeScreen.elements();
         for (int i = elements.size() - 1; i >= 0; i--) {
             if (elements.get(i) instanceof UiElement.ButtonElement btn

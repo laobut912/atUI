@@ -31,12 +31,22 @@ public final class PageSerializer {
         yaml.set("refresh-ticks", page.refreshTicks());
         yaml.set("close-on-sneak", page.closeOnSneak());
         yaml.set("dim-background", page.dimBackground());
+        yaml.set("movable", page.movable());
         yaml.set("canvas.width", page.canvasWidth());
         yaml.set("canvas.height", page.canvasHeight());
 
+        if (!page.themes().isEmpty()) {
+            for (Map.Entry<String, Map<String, UiColor>> themeEntry : page.themes().entrySet()) {
+                for (Map.Entry<String, UiColor> colorEntry : themeEntry.getValue().entrySet()) {
+                    yaml.set("themes." + themeEntry.getKey() + "." + colorEntry.getKey(), colorEntry.getValue().toHex());
+                }
+            }
+        }
+
         List<Map<String, Object>> serializedElements = new ArrayList<>(page.elements().size());
         for (UiElement elem : page.elements()) {
-            serializedElements.add(serializeElement(elem));
+            Map<String, String> bindings = page.colorBindings().getOrDefault(elem.id(), Map.of());
+            serializedElements.add(serializeElement(elem, bindings));
         }
         yaml.set("elements", serializedElements);
 
@@ -59,19 +69,19 @@ public final class PageSerializer {
         return normalizedTarget;
     }
 
-    private static Map<String, Object> serializeElement(UiElement elem) {
+    private static Map<String, Object> serializeElement(UiElement elem, Map<String, String> bindings) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", elem.id());
         switch (elem) {
             case UiElement.PanelElement p -> {
                 map.put("type", "panel");
                 putGeometry(map, p, true);
-                map.put("color", p.fillColor().toHex());
-                if (p.gradientEndColor() != null) {
-                    map.put("gradient-end", p.gradientEndColor().toHex());
+                map.put("color", colorOrToken(bindings, "color", p.fillColor()));
+                if (p.gradientEndColor() != null || bindings.containsKey("gradient-end")) {
+                    map.put("gradient-end", colorOrToken(bindings, "gradient-end", p.gradientEndColor()));
                 }
-                if (p.borderColor() != null) {
-                    map.put("border-color", p.borderColor().toHex());
+                if (p.borderColor() != null || bindings.containsKey("border-color")) {
+                    map.put("border-color", colorOrToken(bindings, "border-color", p.borderColor()));
                     map.put("border-width", p.borderWidth());
                 }
                 map.put("radius", p.cornerRadius());
@@ -98,7 +108,7 @@ public final class PageSerializer {
                 map.put("font", t.font());
                 map.put("size", t.fontSize());
                 map.put("align", t.align().name());
-                map.put("color", t.color().toHex());
+                map.put("color", colorOrToken(bindings, "color", t.color()));
                 map.put("bold", t.bold());
                 map.put("shadow", t.shadow());
             }
@@ -107,13 +117,13 @@ public final class PageSerializer {
                 putGeometry(map, b, true);
                 map.put("value", b.valueExpr());
                 map.put("max", b.maxExpr());
-                map.put("background-color", b.backgroundColor().toHex());
-                map.put("fill-color", b.fillColor().toHex());
-                if (b.fillEndColor() != null) {
-                    map.put("fill-end-color", b.fillEndColor().toHex());
+                map.put("background-color", colorOrToken(bindings, "background-color", b.backgroundColor()));
+                map.put("fill-color", colorOrToken(bindings, "fill-color", b.fillColor()));
+                if (b.fillEndColor() != null || bindings.containsKey("fill-end-color")) {
+                    map.put("fill-end-color", colorOrToken(bindings, "fill-end-color", b.fillEndColor()));
                 }
-                if (b.borderColor() != null) {
-                    map.put("border-color", b.borderColor().toHex());
+                if (b.borderColor() != null || bindings.containsKey("border-color")) {
+                    map.put("border-color", colorOrToken(bindings, "border-color", b.borderColor()));
                 }
                 map.put("radius", b.cornerRadius());
                 map.put("steps", b.steps());
@@ -124,12 +134,12 @@ public final class PageSerializer {
                 map.put("label", btn.label());
                 map.put("font", btn.font());
                 map.put("size", btn.fontSize());
-                map.put("label-color", btn.labelColor().toHex());
-                map.put("hover-label-color", btn.hoverLabelColor().toHex());
-                map.put("color", btn.fillColor().toHex());
-                map.put("hover-color", btn.hoverFillColor().toHex());
-                map.put("border-color", btn.borderColor().toHex());
-                map.put("hover-border-color", btn.hoverBorderColor().toHex());
+                map.put("label-color", colorOrToken(bindings, "label-color", btn.labelColor()));
+                map.put("hover-label-color", colorOrToken(bindings, "hover-label-color", btn.hoverLabelColor()));
+                map.put("color", colorOrToken(bindings, "color", btn.fillColor()));
+                map.put("hover-color", colorOrToken(bindings, "hover-color", btn.hoverFillColor()));
+                map.put("border-color", colorOrToken(bindings, "border-color", btn.borderColor()));
+                map.put("hover-border-color", colorOrToken(bindings, "hover-border-color", btn.hoverBorderColor()));
                 map.put("border-width", btn.borderWidth());
                 map.put("radius", btn.cornerRadius());
                 if (btn.tooltip() != null && !btn.tooltip().isBlank()) {
@@ -142,6 +152,14 @@ public final class PageSerializer {
             }
         }
         return map;
+    }
+
+    private static String colorOrToken(Map<String, String> bindings, String prop, UiColor fallback) {
+        String token = bindings.get(prop);
+        if (token != null && !token.isBlank()) {
+            return "@" + token;
+        }
+        return fallback != null ? fallback.toHex() : "#FFFFFFFF";
     }
 
     private static void putGeometry(Map<String, Object> map, UiElement elem, boolean includeSize) {

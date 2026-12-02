@@ -8,6 +8,7 @@ Plugin Minecraft mã nguồn mở, nhẹ và không phụ thuộc NMS, cho phép
 - **Hỗ trợ đầy đủ Tiếng Việt UTF-8:** Tự bake bitmap atlas ASCII + toàn bộ dấu tiếng Việt + biểu tượng UI từ font hệ thống hoặc file `.ttf`/`.otf` đặt trong `plugins/atUI/fonts/`.
 - **Resource Pack tự động & đa phiên bản:** Tự sinh `pack.mcmeta` (`min_format: 84`, `max_format: 120`), ẩn duy nhất kênh BossBar được cấu hình (`WHITE` mặc định), kèm **HTTP server nhúng (JDK 25 Virtual Threads)** để tự phát pack cho người chơi.
 - **Web Visual Editor tự host (`/atui editor`):** Trình thiết kế giao diện kéo-thả trực tiếp trên trình duyệt (chạy ngay trên HTTP server nhúng của plugin, không phụ thuộc dịch vụ ngoài), hỗ trợ resize 8 góc, snap lưới, Undo/Redo, xem trước Hover/Tooltip/Placeholder, upload PNG và bấm **Save & Publish Live**.
+- **In-Game HUD Editor & Đa bộ màu (`themes`):** Người chơi tự chạy `/atui hud editor` để kéo vị trí HUD trực tiếp bằng chuột, đổi bộ màu (`default`, `neon`, `glass`, `emerald`...) và tự động lưu bền vững vào `plugins/atUI/userdata/<uuid>.yml`.
 - **Menu tương tác con trỏ mượt (SCREEN mode):** Khóa di chuyển bằng `ArmorStand` ẩn chỉ hiển thị riêng cho người chơi, xoay chuột để di chuyển con trỏ mượt không giật, hỗ trợ hover state, tooltip, âm thanh và click actions.
 - **Tích hợp sẵn Placeholder + PlaceholderAPI:** Hỗ trợ sẵn `%player_*%`, `%server_*%`, `%var_*%`, điều kiện `visible-if`, và tự móc nối với `PlaceholderAPI` nếu server có cài.
 
@@ -50,7 +51,7 @@ File plugin hoàn chỉnh sẽ nằm tại `build/libs/atUI-1.0.0.jar`.
 |---|---|---|
 | `/atui open <page> [player]` | Mở HUD hoặc Screen UI | `atui.command.open` / `atui.command.open.others` |
 | `/atui close [page] [player]` | Đóng Screen hoặc HUD | `atui.command.close` / `atui.command.close.others` |
-| `/atui hud <on\|off\|toggle\|list> [id]` | Quản lý HUD cá nhân | `atui.command.hud` |
+| `/atui hud <editor\|on\|off\|toggle\|theme\|move\|reset\|list> [id]` | Tùy chỉnh vị trí, theme và bật/tắt HUD cá nhân | `atui.command.hud` |
 | `/atui sensitivity <0.2-3.0>` | Chỉnh độ nhạy con trỏ UI | `atui.command.sensitivity` |
 | `/atui list` | Liệt kê các trang đã tải | `atui.command.list` |
 | `/atui pack <info\|rebuild\|send>` | Xem/đóng gói lại/gửi resource pack | `atui.command.pack` |

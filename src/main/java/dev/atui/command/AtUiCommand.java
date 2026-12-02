@@ -163,18 +163,40 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
                 msg(player, "<gray>Chưa có HUD nào được tải.</gray>");
                 return;
             }
-            msg(player, "<aqua>Danh sách HUD:</aqua>");
+            msg(player, "<aqua>Danh sách HUD cá nhân:</aqua>");
             for (UiPage hud : huds) {
                 boolean active = session.activeHudIds().contains(hud.id());
+                var layout = session.prefs().layoutFor(hud.id());
                 String badge = active ? "<green>[BẬT]</green>" : "<red>[TẮT]</red>";
-                player.sendMessage(MINI.deserialize("  " + badge + " <white>" + hud.id() + "</white> <gray>- " + hud.title() + "</gray>"));
+                player.sendMessage(MINI.deserialize("  " + badge + " <white>" + hud.id() + "</white> <gray>- " + hud.title()
+                        + " | Theme:</gray> <yellow>" + hud.normalizeTheme(layout.theme())
+                        + "</yellow> <gray>| Offset:</gray> <aqua>(" + layout.offsetX() + "," + layout.offsetY() + ")</aqua>"));
             }
             return;
         }
 
         String action = args[1].toLowerCase(Locale.ROOT);
+        if (action.equals("editor") || action.equals("edit")) {
+            String targetHud = args.length >= 3 ? args[2] : null;
+            if (plugin.sessions().openHudEditor(player, targetHud)) {
+                msg(player, "<green>Đã mở In-Game HUD Editor!</green> <gray>Di chuyển chuột để kéo HUD, Left-Click đổi HUD, Right-Click đổi Theme, Q ẩn/hiện, F reset, Shift lưu & thoát.</gray>");
+            } else {
+                msg(player, "<red>Chưa có HUD nào khả dụng để chỉnh sửa.</red>");
+            }
+            return;
+        }
+
+        if (action.equals("reset")) {
+            String targetHud = args.length >= 3 ? args[2] : null;
+            plugin.sessions().resetHudLayout(player, targetHud);
+            msg(player, targetHud == null
+                    ? "<green>Đã đặt lại vị trí & theme cho tất cả HUD về mặc định.</green>"
+                    : "<green>Đã đặt lại vị trí & theme cho HUD</green> <aqua>" + targetHud + "</aqua>.");
+            return;
+        }
+
         if (args.length < 3) {
-            msg(player, "<yellow>Cách dùng:</yellow> <white>/atui hud <on|off|toggle|list> <hud_id></white>");
+            msg(player, "<yellow>Cách dùng:</yellow> <white>/atui hud <editor|on|off|toggle|theme|move|reset|list> [hud_id] ...</white>");
             return;
         }
         String hudId = args[2];
@@ -183,21 +205,52 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
             msg(player, "<red>Không tìm thấy HUD:</red> <white>" + hudId + "</white>");
             return;
         }
+        UiPage hud = opt.get();
 
         switch (action) {
             case "on" -> {
-                plugin.sessions().openPage(player, opt.get().id());
-                msg(player, "<green>Đã bật HUD</green> <aqua>" + opt.get().id() + "</aqua>.");
+                plugin.sessions().openPage(player, hud.id());
+                msg(player, "<green>Đã bật HUD</green> <aqua>" + hud.id() + "</aqua>.");
             }
             case "off" -> {
-                plugin.sessions().closeHud(player, opt.get().id());
-                msg(player, "<yellow>Đã tắt HUD</yellow> <aqua>" + opt.get().id() + "</aqua>.");
+                plugin.sessions().closeHud(player, hud.id());
+                msg(player, "<yellow>Đã tắt HUD</yellow> <aqua>" + hud.id() + "</aqua>.");
             }
             case "toggle" -> {
-                boolean nowOn = plugin.sessions().toggleHud(player, opt.get().id());
-                msg(player, (nowOn ? "<green>Đã bật HUD</green> " : "<yellow>Đã tắt HUD</yellow> ") + "<aqua>" + opt.get().id() + "</aqua>.");
+                boolean nowOn = plugin.sessions().toggleHud(player, hud.id());
+                msg(player, (nowOn ? "<green>Đã bật HUD</green> " : "<yellow>Đã tắt HUD</yellow> ") + "<aqua>" + hud.id() + "</aqua>.");
             }
-            default -> msg(player, "<yellow>Cách dùng:</yellow> <white>/atui hud <on|off|toggle|list> [hud_id]</white>");
+            case "theme", "look" -> {
+                if (args.length < 4) {
+                    msg(player, "<gray>Theme khả dụng cho</gray> <aqua>" + hud.id() + "</aqua>: <yellow>"
+                            + String.join(", ", hud.themeNames()) + "</yellow>");
+                    return;
+                }
+                String theme = args[3].toLowerCase(Locale.ROOT);
+                if (plugin.sessions().setHudTheme(player, hud.id(), theme)) {
+                    msg(player, "<green>Đã đổi theme HUD</green> <aqua>" + hud.id() + "</aqua> <gray>sang</gray> <yellow>" + theme + "</yellow>.");
+                } else {
+                    msg(player, "<red>Theme không tồn tại.</red> <gray>Chọn một trong:</gray> <yellow>"
+                            + String.join(", ", hud.themeNames()) + "</yellow>");
+                }
+            }
+            case "move" -> {
+                if (args.length < 5) {
+                    msg(player, "<yellow>Cách dùng:</yellow> <white>/atui hud move <hud_id> <offsetX> <offsetY></white>");
+                    return;
+                }
+                try {
+                    int ox = Integer.parseInt(args[3]);
+                    int oy = Integer.parseInt(args[4]);
+                    plugin.sessions().setHudOffset(player, hud.id(), ox, oy);
+                    var updated = plugin.sessions().getOrCreate(player).prefs().layoutFor(hud.id());
+                    msg(player, "<green>Đã đặt vị trí HUD</green> <aqua>" + hud.id() + "</aqua> <gray>thành</gray> <white>("
+                            + updated.offsetX() + ", " + updated.offsetY() + ")</white>.");
+                } catch (NumberFormatException ex) {
+                    msg(player, "<red>Offset X và Y phải là số nguyên (ví dụ: /atui hud move scoreboard -20 16).</red>");
+                }
+            }
+            default -> msg(player, "<yellow>Cách dùng:</yellow> <white>/atui hud <editor|on|off|toggle|theme|move|reset|list> [hud_id]</white>");
         }
     }
 
@@ -340,10 +393,10 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
         }
         try {
             double val = Double.parseDouble(args[1].replace(',', '.'));
-            PlayerUiSession session = plugin.sessions().getOrCreate(player);
-            session.setSensitivity(val);
-            msg(player, "<green>Đã đặt độ nhạy con trỏ UI thành</green> <aqua>"
-                    + String.format(Locale.US, "%.2f", session.sensitivity()) + "</aqua>.");
+            plugin.sessions().setSensitivity(player, val);
+            double saved = plugin.sessions().getOrCreate(player).sensitivity();
+            msg(player, "<green>Đã lưu độ nhạy con trỏ UI thành</green> <aqua>"
+                    + String.format(Locale.US, "%.2f", saved) + "</aqua>.");
         } catch (NumberFormatException ex) {
             msg(player, "<red>Giá trị không hợp lệ. Nhập số từ 0.2 đến 3.0.</red>");
         }
@@ -353,7 +406,7 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
         msg(sender, "<aqua>Lệnh atUI (Paper 26.1–26.3 | Java 25):</aqua>");
         sender.sendMessage(MINI.deserialize("  <white>/atui open <page> [player]</white> <gray>- Mở HUD hoặc Screen UI</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui close [page] [player]</white> <gray>- Đóng Screen hoặc HUD</gray>"));
-        sender.sendMessage(MINI.deserialize("  <white>/atui hud <on|off|toggle|list> [id]</white> <gray>- Bật/tắt HUD cá nhân</gray>"));
+        sender.sendMessage(MINI.deserialize("  <white>/atui hud <editor|on|off|toggle|theme|move|reset|list> [id]</white> <gray>- Tùy chỉnh HUD cá nhân</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui sensitivity <0.2-3.0></white> <gray>- Chỉnh độ nhạy con trỏ chuột</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui list</white> <gray>- Xem danh sách trang đã nạp</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui pack <info|rebuild|send></white> <gray>- Quản lý resource pack</gray>"));
@@ -374,7 +427,7 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
         if (args.length == 2) {
             return switch (sub) {
                 case "open", "close" -> filter(plugin.pageRegistry().all().stream().map(UiPage::id).toList(), args[1]);
-                case "hud" -> filter(List.of("on", "off", "toggle", "list"), args[1]);
+                case "hud" -> filter(List.of("editor", "on", "off", "toggle", "theme", "move", "reset", "list"), args[1]);
                 case "editor" -> filter(List.of("open", "status", "revoke"), args[1]);
                 case "pack" -> filter(List.of("info", "rebuild", "send"), args[1]);
                 case "sensitivity", "sens" -> filter(List.of("0.5", "1.0", "1.5", "2.0"), args[1]);
@@ -388,6 +441,11 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
                 case "pack" -> args[1].equalsIgnoreCase("send") ? filter(onlineNames(), args[2]) : List.of();
                 default -> List.of();
             };
+        }
+        if (args.length == 4 && sub.equals("hud") && (args[1].equalsIgnoreCase("theme") || args[1].equalsIgnoreCase("look"))) {
+            return plugin.pageRegistry().get(args[2])
+                    .map(hud -> filter(hud.themeNames(), args[3]))
+                    .orElse(List.of());
         }
         return List.of();
     }

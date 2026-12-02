@@ -40,6 +40,9 @@ rendering:
   default-font: "SansSerif"
   # Bước nhảy tọa độ Y (px) cho con trỏ chuột trên màn hình SCREEN (nhỏ hơn = mượt hơn, mặc định 2px)
   cursor-y-step: 2
+  # Bước nhảy dọc (px) và biên độ cho phép kéo HUD trong In-Game HUD Editor
+  hud-y-step: 8
+  hud-y-range: 48
 
 cursor:
   # Độ nhạy chuột mặc định khi mở màn hình SCREEN (người chơi có thể chỉnh bằng /atui sensitivity)

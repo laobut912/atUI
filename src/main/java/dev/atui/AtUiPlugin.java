@@ -19,6 +19,7 @@ import dev.atui.render.BossBarCanvasRenderer;
 import dev.atui.session.SessionManager;
 import dev.atui.session.UiInteractionListener;
 import dev.atui.text.PlaceholderEngine;
+import dev.atui.user.PlayerPrefsStore;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
@@ -58,6 +59,7 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
     private ResourcePackBuilder packBuilder;
     private PackHttpServer packHttpServer;
     private PackDistributor packDistributor;
+    private PlayerPrefsStore playerPrefsStore;
     private SessionManager sessionManager;
     private WebEditorHandler webEditorHandler;
 
@@ -85,12 +87,14 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
         );
         this.packHttpServer.attachEditorHandler(webEditorHandler);
         this.packDistributor = new PackDistributor(getLogger(), packHttpServer);
+        this.playerPrefsStore = new PlayerPrefsStore(getLogger(), getDataFolder().toPath().resolve("userdata"));
         this.sessionManager = new SessionManager(
                 this,
                 pageRegistry,
                 placeholders,
                 canvasRenderer,
                 actionExecutor,
+                playerPrefsStore,
                 configRef::get,
                 packRef::get
         );
@@ -144,6 +148,7 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
             Files.createDirectories(root.resolve("images"));
             Files.createDirectories(root.resolve("fonts"));
             Files.createDirectories(root.resolve("pack"));
+            Files.createDirectories(root.resolve("userdata"));
         } catch (IOException ex) {
             getLogger().warning("Could not create plugin folders: " + ex.getMessage());
         }
@@ -308,6 +313,26 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
     @Override
     public boolean toggleHud(Player player, String pageId) {
         return sessionManager.toggleHud(player, pageId);
+    }
+
+    @Override
+    public boolean openHudEditor(Player player, String optionalHudId) {
+        return sessionManager.openHudEditor(player, optionalHudId);
+    }
+
+    @Override
+    public boolean setHudTheme(Player player, String hudId, String theme) {
+        return sessionManager.setHudTheme(player, hudId, theme);
+    }
+
+    @Override
+    public boolean setHudOffset(Player player, String hudId, int offsetX, int offsetY) {
+        return sessionManager.setHudOffset(player, hudId, offsetX, offsetY);
+    }
+
+    @Override
+    public void resetHudLayout(Player player, String optionalHudId) {
+        sessionManager.resetHudLayout(player, optionalHudId);
     }
 
     @Override

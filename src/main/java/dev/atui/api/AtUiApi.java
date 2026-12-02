@@ -25,6 +25,14 @@ public interface AtUiApi {
 
     boolean toggleHud(Player player, String pageId);
 
+    boolean openHudEditor(Player player, String optionalHudId);
+
+    boolean setHudTheme(Player player, String hudId, String theme);
+
+    boolean setHudOffset(Player player, String hudId, int offsetX, int offsetY);
+
+    void resetHudLayout(Player player, String optionalHudId);
+
     void setVariable(Player player, String key, String value);
 
     Optional<UiPage> getPage(String pageId);

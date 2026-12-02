@@ -1,6 +1,7 @@
 package dev.atui.model;
 
 import dev.atui.config.AtUiConfig;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.IOException;
@@ -16,7 +17,8 @@ import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 /**
- * Loads declarative {@code .yml} page definitions recursively from {@code plugins/atUI/pages/}.
+ * Loads declarative {@code .yml} page definitions recursively from {@code plugins/atUI/pages/},
+ * supporting multi-theme {@code themes:}/{@code looks:} palettes with {@code @token} color references.
  */
 public final class PageLoader {
 
@@ -83,13 +85,18 @@ public final class PageLoader {
         int canvasHeight = Math.max(90, yaml.getInt("canvas.height", config.rendering().canvasHeight()));
         boolean closeOnSneak = yaml.getBoolean("close-on-sneak", true);
         boolean dimBackground = yaml.getBoolean("dim-background", mode == PageMode.SCREEN);
+        boolean movable = yaml.getBoolean("movable", mode == PageMode.HUD);
+
+        Map<String, Map<String, UiColor>> themes = parseThemes(yaml);
+        Map<String, UiColor> defaultPalette = themes.getOrDefault("default", Map.of());
+        Map<String, Map<String, String>> colorBindings = new LinkedHashMap<>();
 
         List<UiElement> elements = new ArrayList<>();
         List<Map<?, ?>> rawElements = yaml.getMapList("elements");
         int autoIndex = 0;
         for (Map<?, ?> map : rawElements) {
             autoIndex++;
-            UiElement element = parseElement(id, map, autoIndex);
+            UiElement element = parseElement(id, map, autoIndex, defaultPalette, colorBindings);
             if (element != null) {
                 elements.add(element);
             }
@@ -106,11 +113,46 @@ public final class PageLoader {
                 canvasHeight,
                 closeOnSneak,
                 dimBackground,
-                elements
+                elements,
+                movable,
+                themes,
+                colorBindings
         );
     }
 
-    private UiElement parseElement(String pageId, Map<?, ?> map, int index) {
+    private static Map<String, Map<String, UiColor>> parseThemes(YamlConfiguration yaml) {
+        ConfigurationSection section = yaml.getConfigurationSection("themes");
+        if (section == null) {
+            section = yaml.getConfigurationSection("looks");
+        }
+        if (section == null) {
+            return Map.of();
+        }
+        Map<String, Map<String, UiColor>> out = new LinkedHashMap<>();
+        for (String themeName : section.getKeys(false)) {
+            ConfigurationSection paletteSec = section.getConfigurationSection(themeName);
+            if (paletteSec == null) continue;
+            Map<String, UiColor> palette = new LinkedHashMap<>();
+            for (String token : paletteSec.getKeys(false)) {
+                UiColor color = UiColor.parse(paletteSec.getString(token), null);
+                if (color != null) {
+                    palette.put(token.trim().toLowerCase(Locale.ROOT), color);
+                }
+            }
+            if (!palette.isEmpty()) {
+                out.put(themeName.trim().toLowerCase(Locale.ROOT), palette);
+            }
+        }
+        return out;
+    }
+
+    private UiElement parseElement(
+            String pageId,
+            Map<?, ?> map,
+            int index,
+            Map<String, UiColor> defaultPalette,
+            Map<String, Map<String, String>> allBindings
+    ) {
         String type = str(map, "type", "").trim().toLowerCase(Locale.ROOT);
         String elemId = sanitizeId(str(map, "id", "el_" + index));
         int x = intVal(map, "x", 0);
@@ -120,8 +162,9 @@ public final class PageLoader {
         if (visibleIf.isBlank()) {
             visibleIf = null;
         }
+        Map<String, String> elemBindings = new LinkedHashMap<>();
 
-        return switch (type) {
+        UiElement elem = switch (type) {
             case "panel", "box", "rect", "card" -> new UiElement.PanelElement(
                     elemId,
                     x,
@@ -130,12 +173,12 @@ public final class PageLoader {
                     Math.max(1, intVal(map, "height", 40)),
                     z,
                     visibleIf,
-                    UiColor.parse(str(map, "color", "#D80F172A"), UiColor.DARK_CARD),
+                    parseColor(map, "color", UiColor.DARK_CARD, defaultPalette, elemBindings),
                     map.containsKey("gradient-end")
-                            ? UiColor.parse(str(map, "gradient-end", ""), null)
+                            ? parseColor(map, "gradient-end", null, defaultPalette, elemBindings)
                             : null,
                     map.containsKey("border-color")
-                            ? UiColor.parse(str(map, "border-color", ""), null)
+                            ? parseColor(map, "border-color", null, defaultPalette, elemBindings)
                             : null,
                     Math.max(0, intVal(map, "border-width", 1)),
                     Math.max(0, intVal(map, "radius", 4)),
@@ -166,7 +209,7 @@ public final class PageLoader {
                         str(map, "font", config.rendering().defaultFont()),
                         fontSize,
                         TextAlign.parse(str(map, "align", "LEFT")),
-                        UiColor.parse(str(map, "color", "#FFFFFF"), UiColor.WHITE),
+                        parseColor(map, "color", UiColor.WHITE, defaultPalette, elemBindings),
                         boolVal(map, "bold", false),
                         boolVal(map, "shadow", true)
                 );
@@ -181,13 +224,13 @@ public final class PageLoader {
                     visibleIf,
                     str(map, "value", "50"),
                     str(map, "max", "100"),
-                    UiColor.parse(str(map, "background-color", "#CC1E293B"), new UiColor(0xCC1E293B)),
-                    UiColor.parse(str(map, "fill-color", "#FF38BDF8"), UiColor.ACCENT_BLUE),
+                    parseColor(map, "background-color", new UiColor(0xCC1E293B), defaultPalette, elemBindings),
+                    parseColor(map, "fill-color", UiColor.ACCENT_BLUE, defaultPalette, elemBindings),
                     map.containsKey("fill-end-color")
-                            ? UiColor.parse(str(map, "fill-end-color", ""), null)
+                            ? parseColor(map, "fill-end-color", null, defaultPalette, elemBindings)
                             : null,
                     map.containsKey("border-color")
-                            ? UiColor.parse(str(map, "border-color", ""), null)
+                            ? parseColor(map, "border-color", null, defaultPalette, elemBindings)
                             : null,
                     Math.max(0, intVal(map, "radius", 3)),
                     clamp(intVal(map, "steps", 20), 4, 40)
@@ -203,12 +246,12 @@ public final class PageLoader {
                     str(map, "label", "Button"),
                     str(map, "font", config.rendering().defaultFont()),
                     clamp(intVal(map, "size", 8), 6, 20),
-                    UiColor.parse(str(map, "label-color", "#E2E8F0"), new UiColor(0xFFE2E8F0)),
-                    UiColor.parse(str(map, "hover-label-color", "#FFFFFF"), UiColor.WHITE),
-                    UiColor.parse(str(map, "color", "#E61E293B"), new UiColor(0xE61E293B)),
-                    UiColor.parse(str(map, "hover-color", "#F22563EB"), new UiColor(0xF22563EB)),
-                    UiColor.parse(str(map, "border-color", "#FF334155"), new UiColor(0xFF334155)),
-                    UiColor.parse(str(map, "hover-border-color", "#FF60A5FA"), new UiColor(0xFF60A5FA)),
+                    parseColor(map, "label-color", new UiColor(0xFFE2E8F0), defaultPalette, elemBindings),
+                    parseColor(map, "hover-label-color", UiColor.WHITE, defaultPalette, elemBindings),
+                    parseColor(map, "color", new UiColor(0xE61E293B), defaultPalette, elemBindings),
+                    parseColor(map, "hover-color", new UiColor(0xF22563EB), defaultPalette, elemBindings),
+                    parseColor(map, "border-color", new UiColor(0xFF334155), defaultPalette, elemBindings),
+                    parseColor(map, "hover-border-color", new UiColor(0xFF60A5FA), defaultPalette, elemBindings),
                     Math.max(0, intVal(map, "border-width", 1)),
                     Math.max(0, intVal(map, "radius", 4)),
                     blankToNull(str(map, "tooltip", "")),
@@ -220,6 +263,27 @@ public final class PageLoader {
                 yield null;
             }
         };
+
+        if (elem != null && !elemBindings.isEmpty()) {
+            allBindings.put(elemId, elemBindings);
+        }
+        return elem;
+    }
+
+    private static UiColor parseColor(
+            Map<?, ?> map,
+            String prop,
+            UiColor fallback,
+            Map<String, UiColor> defaultPalette,
+            Map<String, String> elemBindings
+    ) {
+        String raw = str(map, prop, "").trim();
+        if (raw.startsWith("@") && raw.length() > 1) {
+            String token = raw.substring(1).trim().toLowerCase(Locale.ROOT);
+            elemBindings.put(prop, token);
+            return defaultPalette.getOrDefault(token, fallback);
+        }
+        return UiColor.parse(raw, fallback);
     }
 
     private static String deriveId(Path root, Path file) {

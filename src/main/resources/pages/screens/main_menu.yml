@@ -164,6 +164,26 @@ elements:
       - "[close]"
       - "[player] atui pack send %player_name%"
 
+  # Nút 5: Mở In-Game HUD Editor
+  - id: btn_hud_editor
+    type: button
+    x: 124
+    y: 166
+    width: 232
+    height: 26
+    z: 4
+    label: "✦ Tùy chỉnh vị trí & Theme HUD"
+    size: 8
+    color: "#E6162238"
+    hover-color: "#F20284C7"
+    border-color: "#FF38BDF8"
+    hover-border-color: "#FFBAE6FD"
+    radius: 5
+    tooltip: "Mở In-Game HUD Editor để kéo vị trí & đổi bộ màu HUD"
+    on-click:
+      - "[close]"
+      - "[player] atui hud editor"
+
   # Thẻ gợi ý điều khiển ở cuối cửa sổ
   - id: footer_hint
     type: text

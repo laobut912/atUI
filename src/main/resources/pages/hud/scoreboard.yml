@@ -1,18 +1,64 @@
 # ==============================================================================
-#  atUI Sample HUD: Scoreboard bên phải màn hình
-#  Canvas chuẩn 480x270 (tỷ lệ 16:9). Tự động mở khi người chơi vào server.
+#  atUI Sample HUD: Scoreboard bên phải màn hình (hỗ trợ 4 Theme & kéo tự do)
+#  Chỉnh vị trí & đổi màu ngay trong game bằng lệnh: /atui hud editor scoreboard
 # ==============================================================================
 id: scoreboard
 title: "Bảng thông tin máy chủ"
 mode: HUD
 auto-open: true
+movable: true
 refresh-ticks: 10
 canvas:
   width: 480
   height: 270
 
+themes:
+  default:
+    card: "#DC0B1220"
+    card_end: "#E8111B2E"
+    border: "#FF1E293B"
+    divider: "#66334155"
+    accent: "#FF38BDF8"
+    accent_end: "#FF818CF8"
+    title: "#FF7DD3FC"
+    label: "#FF94A3B8"
+    value: "#FFF8FAFC"
+    muted: "#FF64748B"
+  neon:
+    card: "#E6060512"
+    card_end: "#EE120726"
+    border: "#FFFF3DF2"
+    divider: "#802EF2FF"
+    accent: "#FF2EF2FF"
+    accent_end: "#FFFF4FD8"
+    title: "#FF5FF3FF"
+    label: "#FFC4B5FD"
+    value: "#FFFFFFFF"
+    muted: "#FF8B5CF6"
+  glass:
+    card: "#DCE2E8F0"
+    card_end: "#E6F8FAFC"
+    border: "#FFFFFFFF"
+    divider: "#99CBD5E1"
+    accent: "#FF2563EB"
+    accent_end: "#FF6366F1"
+    title: "#FF1D4ED8"
+    label: "#FF475569"
+    value: "#FF0F172A"
+    muted: "#FF64748B"
+  emerald:
+    card: "#DC061A14"
+    card_end: "#E80A2920"
+    border: "#FF10B981"
+    divider: "#66059669"
+    accent: "#FF34D399"
+    accent_end: "#FF06B6D4"
+    title: "#FF6EE7B7"
+    label: "#FFA7F3D0"
+    value: "#FFECFDF5"
+    muted: "#FF34D399"
+
 elements:
-  # Khung nền chính
   - id: bg_card
     type: panel
     x: 364
@@ -20,14 +66,13 @@ elements:
     width: 110
     height: 128
     z: 1
-    color: "#DC0B1220"
-    gradient-end: "#E8111B2E"
-    border-color: "#FF1E293B"
+    color: "@card"
+    gradient-end: "@card_end"
+    border-color: "@border"
     border-width: 1
     radius: 6
     shadow: true
 
-  # Dải nhấn phía trên thẻ
   - id: accent_bar
     type: panel
     x: 372
@@ -35,11 +80,10 @@ elements:
     width: 94
     height: 2
     z: 2
-    color: "#FF38BDF8"
-    gradient-end: "#FF818CF8"
+    color: "@accent"
+    gradient-end: "@accent_end"
     radius: 1
 
-  # Tiêu đề server
   - id: server_title
     type: text
     x: 364
@@ -49,10 +93,9 @@ elements:
     text: "✦ atUI SURVIVAL ✦"
     size: 9
     align: CENTER
-    color: "#7DD3FC"
+    color: "@title"
     bold: true
 
-  # Thông tin người chơi
   - id: lbl_player
     type: text
     x: 372
@@ -60,7 +103,7 @@ elements:
     z: 3
     text: "Người chơi"
     size: 7
-    color: "#94A3B8"
+    color: "@label"
   - id: val_player
     type: text
     x: 466
@@ -69,7 +112,7 @@ elements:
     text: "%player_name%"
     size: 7
     align: RIGHT
-    color: "#F8FAFC"
+    color: "@value"
 
   - id: lbl_online
     type: text
@@ -78,7 +121,7 @@ elements:
     z: 3
     text: "Trực tuyến"
     size: 7
-    color: "#94A3B8"
+    color: "@label"
   - id: val_online
     type: text
     x: 466
@@ -96,7 +139,7 @@ elements:
     z: 3
     text: "Hiệu năng"
     size: 7
-    color: "#94A3B8"
+    color: "@label"
   - id: val_tps
     type: text
     x: 466
@@ -105,7 +148,7 @@ elements:
     text: "%server_tps% TPS"
     size: 7
     align: RIGHT
-    color: "#38BDF8"
+    color: "@title"
 
   - id: lbl_ping
     type: text
@@ -114,7 +157,7 @@ elements:
     z: 3
     text: "Độ trễ"
     size: 7
-    color: "#94A3B8"
+    color: "@label"
   - id: val_ping
     type: text
     x: 466
@@ -132,7 +175,7 @@ elements:
     z: 3
     text: "Tọa độ"
     size: 7
-    color: "#94A3B8"
+    color: "@label"
   - id: val_coords
     type: text
     x: 466
@@ -141,9 +184,8 @@ elements:
     text: "%player_x%, %player_y%, %player_z%"
     size: 7
     align: RIGHT
-    color: "#E2E8F0"
+    color: "@value"
 
-  # Đường kẻ phân cách
   - id: divider
     type: panel
     x: 372
@@ -151,10 +193,9 @@ elements:
     width: 94
     height: 1
     z: 2
-    color: "#66334155"
+    color: "@divider"
     radius: 0
 
-  # Footer địa chỉ server
   - id: footer
     type: text
     x: 364
@@ -164,4 +205,4 @@ elements:
     text: "play.example.vn"
     size: 7
     align: CENTER
-    color: "#64748B"
+    color: "@muted"

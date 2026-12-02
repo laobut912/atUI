@@ -22,8 +22,8 @@ import org.bukkit.plugin.Plugin;
 import java.util.function.Supplier;
 
 /**
- * Listens to player join/quit, look movement, clicks, and dismount/key actions to drive
- * HUD lifecycles and zero-jitter interactive SCREEN menus.
+ * Listens to player join/quit, look movement, clicks, and key actions to drive
+ * HUD lifecycles, In-Game HUD Editor dragging, and zero-jitter interactive SCREEN menus.
  */
 public final class UiInteractionListener implements Listener {
 
@@ -77,7 +77,7 @@ public final class UiInteractionListener implements Listener {
     public void onMove(PlayerMoveEvent event) {
         Player player = event.getPlayer();
         sessions.get(player.getUniqueId()).ifPresent(session -> {
-            if (session.activeScreen() == null) {
+            if (!session.isCapturingLook()) {
                 return;
             }
             if (event.hasChangedOrientation()) {
@@ -90,7 +90,7 @@ public final class UiInteractionListener implements Listener {
     public void onInteract(PlayerInteractEvent event) {
         Player player = event.getPlayer();
         sessions.get(player.getUniqueId()).ifPresent(session -> {
-            if (session.activeScreen() == null) {
+            if (!session.isCapturingLook()) {
                 return;
             }
             if (event.getHand() != null && event.getHand() != EquipmentSlot.HAND) {
@@ -98,9 +98,19 @@ public final class UiInteractionListener implements Listener {
                 return;
             }
             Action action = event.getAction();
-            if (action == Action.LEFT_CLICK_AIR || action == Action.LEFT_CLICK_BLOCK
-                    || action == Action.RIGHT_CLICK_AIR || action == Action.RIGHT_CLICK_BLOCK) {
-                event.setCancelled(true);
+            boolean isLeft = action == Action.LEFT_CLICK_AIR || action == Action.LEFT_CLICK_BLOCK;
+            boolean isRight = action == Action.RIGHT_CLICK_AIR || action == Action.RIGHT_CLICK_BLOCK;
+            if (!isLeft && !isRight) {
+                return;
+            }
+            event.setCancelled(true);
+            if (session.isEditingHud()) {
+                if (isLeft) {
+                    sessions.handleHudEditorLeftClick(player);
+                } else {
+                    sessions.handleHudEditorRightClick(player);
+                }
+            } else if (session.activeScreen() != null) {
                 sessions.handleScreenClick(player);
             }
         });
@@ -113,8 +123,13 @@ public final class UiInteractionListener implements Listener {
         }
         Player player = event.getPlayer();
         sessions.get(player.getUniqueId()).ifPresent(session -> {
-            if (session.activeScreen() != null) {
-                event.setCancelled(true);
+            if (!session.isCapturingLook()) {
+                return;
+            }
+            event.setCancelled(true);
+            if (session.isEditingHud()) {
+                sessions.handleHudEditorLeftClick(player);
+            } else if (session.activeScreen() != null) {
                 sessions.handleScreenClick(player);
             }
         });
@@ -126,10 +141,12 @@ public final class UiInteractionListener implements Listener {
             return;
         }
         sessions.get(player.getUniqueId()).ifPresent(session -> {
-            if (session.activeScreen() == null) {
+            if (session.anchorSeat() == null || !event.getDismounted().equals(session.anchorSeat())) {
                 return;
             }
-            if (session.anchorSeat() != null && event.getDismounted().equals(session.anchorSeat())) {
+            if (session.isEditingHud()) {
+                player.getScheduler().run(plugin, task -> sessions.closeHudEditor(player, true), null);
+            } else if (session.activeScreen() != null) {
                 if (session.activeScreen().closeOnSneak()) {
                     player.getScheduler().run(plugin, task -> sessions.closeScreen(player), null);
                 } else {
@@ -143,7 +160,10 @@ public final class UiInteractionListener implements Listener {
     public void onSwapHand(PlayerSwapHandItemsEvent event) {
         Player player = event.getPlayer();
         sessions.get(player.getUniqueId()).ifPresent(session -> {
-            if (session.activeScreen() != null) {
+            if (session.isEditingHud()) {
+                event.setCancelled(true);
+                sessions.handleHudEditorReset(player);
+            } else if (session.activeScreen() != null) {
                 event.setCancelled(true);
                 sessions.closeScreen(player);
             }
@@ -154,7 +174,10 @@ public final class UiInteractionListener implements Listener {
     public void onDropItem(PlayerDropItemEvent event) {
         Player player = event.getPlayer();
         sessions.get(player.getUniqueId()).ifPresent(session -> {
-            if (session.activeScreen() != null) {
+            if (session.isEditingHud()) {
+                event.setCancelled(true);
+                sessions.handleHudEditorToggle(player);
+            } else if (session.activeScreen() != null) {
                 event.setCancelled(true);
             }
         });

@@ -176,7 +176,18 @@ public final class WebEditorHandler {
     private void handleSavePage(HttpExchange exchange, EditorTokenManager.EditorSession session) throws IOException {
         JsonObject body = readJsonBody(exchange);
         String defaultFont = configSupplier.get().rendering().defaultFont();
-        UiPage page = PageJsonCodec.decodePage(body, defaultFont);
+        UiPage decoded = PageJsonCodec.decodePage(body, defaultFont);
+
+        // Preserve existing theme definitions & @token bindings if present on the page
+        UiPage page = registry.get(decoded.id())
+                .filter(prev -> !prev.themes().isEmpty())
+                .map(prev -> new UiPage(
+                        decoded.id(), decoded.title(), decoded.mode(), decoded.autoOpen(),
+                        decoded.permission(), decoded.refreshTicks(), decoded.canvasWidth(),
+                        decoded.canvasHeight(), decoded.closeOnSneak(), decoded.dimBackground(),
+                        decoded.elements(), prev.movable(), prev.themes(), prev.colorBindings()
+                ))
+                .orElse(decoded);
 
         Path pagesRoot = dataFolder.resolve("pages");
         Path existing = registry.getSourcePath(page.id()).orElse(null);

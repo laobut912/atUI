@@ -11,8 +11,11 @@ import dev.atui.model.UiPage;
 import dev.atui.pack.BuiltPack;
 import dev.atui.render.BossBarCanvasRenderer;
 import dev.atui.text.PlaceholderEngine;
+import dev.atui.user.PlayerPrefs;
+import dev.atui.user.PlayerPrefsStore;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.ArmorStand;
@@ -21,6 +24,7 @@ import org.bukkit.plugin.Plugin;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,16 +32,19 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
- * Coordinates per-player HUDs, interactive SCREEN sessions, client-only camera anchor seats,
- * real-time cursor tracking, click handling, and Folia-safe per-player refresh loops.
+ * Coordinates per-player HUDs, persistent {@link PlayerPrefs}, interactive SCREEN sessions,
+ * In-Game HUD Editor mode, client-only camera anchor seats, and Folia-safe refresh loops.
  */
 public final class SessionManager {
+
+    private static final MiniMessage MINI = MiniMessage.miniMessage();
 
     private final Plugin plugin;
     private final PageRegistry registry;
     private final PlaceholderEngine placeholders;
     private final BossBarCanvasRenderer renderer;
     private final ActionExecutor actions;
+    private final PlayerPrefsStore prefsStore;
     private final Supplier<AtUiConfig> configSupplier;
     private final Supplier<BuiltPack> packSupplier;
 
@@ -49,6 +56,7 @@ public final class SessionManager {
             PlaceholderEngine placeholders,
             BossBarCanvasRenderer renderer,
             ActionExecutor actions,
+            PlayerPrefsStore prefsStore,
             Supplier<AtUiConfig> configSupplier,
             Supplier<BuiltPack> packSupplier
     ) {
@@ -57,16 +65,17 @@ public final class SessionManager {
         this.placeholders = placeholders;
         this.renderer = renderer;
         this.actions = actions;
+        this.prefsStore = prefsStore;
         this.configSupplier = configSupplier;
         this.packSupplier = packSupplier;
     }
 
     public PlayerUiSession getOrCreate(Player player) {
         AtUiConfig cfg = configSupplier.get();
-        return sessions.computeIfAbsent(
-                player.getUniqueId(),
-                id -> new PlayerUiSession(id, cfg.cursor().defaultSensitivity(), cfg.rendering().bossBarColor())
-        );
+        return sessions.computeIfAbsent(player.getUniqueId(), id -> {
+            PlayerPrefs prefs = prefsStore.loadOrCreate(id, cfg.cursor().defaultSensitivity());
+            return new PlayerUiSession(id, prefs, cfg.rendering().bossBarColor());
+        });
     }
 
     public Optional<PlayerUiSession> get(UUID playerId) {
@@ -76,7 +85,7 @@ public final class SessionManager {
     public void onPlayerJoin(Player player) {
         PlayerUiSession session = getOrCreate(player);
         for (UiPage hud : registry.autoOpenHuds()) {
-            if (!session.suppressedHudIds().contains(hud.id()) && hasPermission(player, hud)) {
+            if (!session.prefs().isHudDisabled(hud.id()) && hasPermission(player, hud)) {
                 openPage(player, hud.id());
             }
         }
@@ -88,6 +97,7 @@ public final class SessionManager {
         if (session != null) {
             teardownSession(player, session);
         }
+        prefsStore.unload(player.getUniqueId());
     }
 
     public boolean openPage(Player player, String pageId) {
@@ -108,9 +118,15 @@ public final class SessionManager {
 
         PlayerUiSession session = getOrCreate(player);
         if (page.mode() == PageMode.HUD) {
-            session.suppressedHudIds().remove(page.id());
+            if (session.prefs().isHudDisabled(page.id())) {
+                session.prefs().setHudDisabled(page.id(), false);
+                savePrefsAsync(session.prefs());
+            }
             session.activeHudIds().add(page.id());
         } else {
+            if (session.isEditingHud()) {
+                closeHudEditor(player, true);
+            }
             openScreen(player, session, page);
         }
 
@@ -130,26 +146,7 @@ public final class SessionManager {
         session.setCursorX(page.canvasWidth() / 2.0);
         session.setCursorY(page.canvasHeight() / 2.0);
 
-        Location loc = player.getLocation();
-        session.setAnchorYaw(loc.getYaw());
-        session.setAnchorPitch(loc.getPitch());
-
-        // Spawn an invisible, player-private marker ArmorStand seat to lock walking
-        // while keeping client head-aiming silky smooth with zero camera rubber-banding.
-        if (session.anchorSeat() == null || !session.anchorSeat().isValid()) {
-            ArmorStand seat = loc.getWorld().spawn(loc, ArmorStand.class, stand -> {
-                stand.setInvisible(true);
-                stand.setGravity(false);
-                stand.setMarker(true);
-                stand.setInvulnerable(true);
-                stand.setSilent(true);
-                stand.setPersistent(false);
-                stand.setVisibleByDefault(false);
-            });
-            player.showEntity(plugin, seat);
-            seat.addPassenger(player);
-            session.setAnchorSeat(seat);
-        }
+        ensureAnchorSeat(player, session);
     }
 
     public boolean closeScreen(Player player) {
@@ -160,7 +157,9 @@ public final class SessionManager {
         UiPage closed = session.activeScreen();
         session.setActiveScreen(null);
         session.setLastHoveredButtonId(null);
-        releaseSeat(session);
+        if (!session.isEditingHud()) {
+            releaseSeat(session);
+        }
 
         Bukkit.getPluginManager().callEvent(new UiPageCloseEvent(player, closed));
         renderNow(player, session);
@@ -172,10 +171,12 @@ public final class SessionManager {
         if (session == null) {
             return false;
         }
-        Optional<UiPage> opt = registry.get(pageId);
-        boolean removed = session.activeHudIds().remove(pageId.toLowerCase());
+        String key = pageId.toLowerCase(Locale.ROOT);
+        Optional<UiPage> opt = registry.get(key);
+        boolean removed = session.activeHudIds().remove(key);
         if (removed) {
-            session.suppressedHudIds().add(pageId.toLowerCase());
+            session.prefs().setHudDisabled(key, true);
+            savePrefsAsync(session.prefs());
             opt.ifPresent(page -> Bukkit.getPluginManager().callEvent(new UiPageCloseEvent(player, page)));
             renderNow(player, session);
         }
@@ -184,13 +185,250 @@ public final class SessionManager {
 
     public boolean toggleHud(Player player, String pageId) {
         PlayerUiSession session = getOrCreate(player);
-        String key = pageId.toLowerCase();
+        String key = pageId.toLowerCase(Locale.ROOT);
         if (session.activeHudIds().contains(key)) {
             closeHud(player, key);
             return false;
         }
         return openPage(player, key);
     }
+
+    public void setSensitivity(Player player, double sensitivity) {
+        PlayerUiSession session = getOrCreate(player);
+        session.setSensitivity(sensitivity);
+        savePrefsAsync(session.prefs());
+    }
+
+    public boolean setHudTheme(Player player, String hudId, String theme) {
+        Optional<UiPage> opt = registry.get(hudId);
+        if (opt.isEmpty() || opt.get().mode() != PageMode.HUD) {
+            return false;
+        }
+        UiPage hud = opt.get();
+        if (!hud.hasTheme(theme)) {
+            return false;
+        }
+        PlayerUiSession session = getOrCreate(player);
+        session.prefs().setTheme(hud.id(), hud.normalizeTheme(theme));
+        savePrefsAsync(session.prefs());
+        renderNow(player, session);
+        return true;
+    }
+
+    public boolean setHudOffset(Player player, String hudId, int offsetX, int offsetY) {
+        Optional<UiPage> opt = registry.get(hudId);
+        if (opt.isEmpty() || opt.get().mode() != PageMode.HUD) {
+            return false;
+        }
+        UiPage hud = opt.get();
+        int clampedX = Math.max(-240, Math.min(240, offsetX));
+        BuiltPack pack = packSupplier.get();
+        int snappedY = pack != null ? pack.snapHudOffsetY(offsetY) : 0;
+
+        PlayerUiSession session = getOrCreate(player);
+        session.prefs().setOffset(hud.id(), clampedX, snappedY);
+        savePrefsAsync(session.prefs());
+        renderNow(player, session);
+        return true;
+    }
+
+    public void resetHudLayout(Player player, String optionalHudId) {
+        PlayerUiSession session = getOrCreate(player);
+        if (optionalHudId == null || optionalHudId.isBlank()) {
+            session.prefs().resetAllLayouts();
+        } else {
+            session.prefs().resetLayout(optionalHudId);
+        }
+        savePrefsAsync(session.prefs());
+        renderNow(player, session);
+    }
+
+    // -------------------------------------------------------------------------
+    // In-Game HUD Editor Mode
+    // -------------------------------------------------------------------------
+
+    public boolean openHudEditor(Player player, String optionalHudId) {
+        List<UiPage> allHuds = registry.byMode(PageMode.HUD).stream()
+                .filter(h -> hasPermission(player, h))
+                .toList();
+        if (allHuds.isEmpty()) {
+            return false;
+        }
+
+        PlayerUiSession session = getOrCreate(player);
+        if (session.activeScreen() != null) {
+            closeScreen(player);
+        }
+
+        UiPage target = null;
+        if (optionalHudId != null && !optionalHudId.isBlank()) {
+            target = allHuds.stream()
+                    .filter(h -> h.id().equalsIgnoreCase(optionalHudId))
+                    .findFirst()
+                    .orElse(null);
+        }
+        if (target == null) {
+            target = allHuds.stream()
+                    .filter(h -> session.activeHudIds().contains(h.id()))
+                    .findFirst()
+                    .orElse(allHuds.get(0));
+        }
+
+        // Ensure target HUD is visible so the player sees live changes
+        session.activeHudIds().add(target.id());
+        session.prefs().setHudDisabled(target.id(), false);
+
+        PlayerPrefs.HudLayout cur = session.prefs().layoutFor(target.id());
+        session.setEditingHud(target.id(), cur.offsetX(), cur.offsetY());
+        ensureAnchorSeat(player, session);
+        ensureRefreshLoop(player, session);
+        renderNow(player, session);
+        sendHudEditorActionBar(player, session, target);
+        ActionExecutor.playSound(player, "minecraft:ui.button.click", 0.6f, 1.4f);
+        return true;
+    }
+
+    public void closeHudEditor(Player player, boolean save) {
+        PlayerUiSession session = sessions.get(player.getUniqueId());
+        if (session == null || !session.isEditingHud()) {
+            return;
+        }
+        session.clearEditingHud();
+        if (session.activeScreen() == null) {
+            releaseSeat(session);
+        }
+        if (save) {
+            savePrefsAsync(session.prefs());
+            player.sendActionBar(MINI.deserialize("<green>✓ Đã lưu bố cục & màu sắc HUD cá nhân!</green>"));
+            ActionExecutor.playSound(player, "minecraft:entity.experience_orb.pickup", 0.6f, 1.3f);
+        }
+        renderNow(player, session);
+    }
+
+    public void handleHudEditorLeftClick(Player player) {
+        PlayerUiSession session = sessions.get(player.getUniqueId());
+        if (session == null || !session.isEditingHud() || !session.allowClickNow()) {
+            return;
+        }
+        List<UiPage> huds = registry.byMode(PageMode.HUD).stream()
+                .filter(h -> hasPermission(player, h))
+                .toList();
+        if (huds.isEmpty()) {
+            return;
+        }
+        int idx = 0;
+        for (int i = 0; i < huds.size(); i++) {
+            if (huds.get(i).id().equalsIgnoreCase(session.editingHudId())) {
+                idx = (i + 1) % huds.size();
+                break;
+            }
+        }
+        UiPage next = huds.get(idx);
+        session.activeHudIds().add(next.id());
+        PlayerPrefs.HudLayout cur = session.prefs().layoutFor(next.id());
+        session.setEditingHud(next.id(), cur.offsetX(), cur.offsetY());
+        Location loc = player.getLocation();
+        session.setAnchorYaw(loc.getYaw());
+        session.setAnchorPitch(loc.getPitch());
+        ActionExecutor.playSound(player, "minecraft:ui.button.click", 0.6f, 1.5f);
+        sendHudEditorActionBar(player, session, next);
+        renderNow(player, session);
+    }
+
+    public void handleHudEditorRightClick(Player player) {
+        PlayerUiSession session = sessions.get(player.getUniqueId());
+        if (session == null || !session.isEditingHud() || !session.allowClickNow()) {
+            return;
+        }
+        Optional<UiPage> opt = registry.get(session.editingHudId());
+        if (opt.isEmpty()) {
+            return;
+        }
+        UiPage hud = opt.get();
+        List<String> themes = hud.themeNames();
+        if (themes.size() <= 1) {
+            player.sendActionBar(MINI.deserialize("<yellow>HUD '" + hud.id() + "' chỉ có 1 theme (default).</yellow>"));
+            return;
+        }
+        String current = hud.normalizeTheme(session.prefs().layoutFor(hud.id()).theme());
+        int nextIdx = (themes.indexOf(current) + 1) % themes.size();
+        String nextTheme = themes.get(nextIdx);
+        session.prefs().setTheme(hud.id(), nextTheme);
+        ActionExecutor.playSound(player, "minecraft:block.amethyst_block.chime", 0.7f, 1.2f);
+        sendHudEditorActionBar(player, session, hud);
+        renderNow(player, session);
+    }
+
+    public void handleHudEditorReset(Player player) {
+        PlayerUiSession session = sessions.get(player.getUniqueId());
+        if (session == null || !session.isEditingHud()) {
+            return;
+        }
+        String hudId = session.editingHudId();
+        session.prefs().resetLayout(hudId);
+        session.setEditingHud(hudId, 0, 0);
+        Location loc = player.getLocation();
+        session.setAnchorYaw(loc.getYaw());
+        session.setAnchorPitch(loc.getPitch());
+        ActionExecutor.playSound(player, "minecraft:ui.button.click", 0.6f, 0.9f);
+        registry.get(hudId).ifPresent(hud -> sendHudEditorActionBar(player, session, hud));
+        renderNow(player, session);
+    }
+
+    public void handleHudEditorToggle(Player player) {
+        PlayerUiSession session = sessions.get(player.getUniqueId());
+        if (session == null || !session.isEditingHud()) {
+            return;
+        }
+        String hudId = session.editingHudId();
+        toggleHud(player, hudId);
+        ActionExecutor.playSound(player, "minecraft:ui.button.click", 0.6f, 1.0f);
+        registry.get(hudId).ifPresent(hud -> sendHudEditorActionBar(player, session, hud));
+    }
+
+    private void updateHudEditorDrag(Player player, PlayerUiSession session, float newYaw, float newPitch) {
+        Optional<UiPage> opt = registry.get(session.editingHudId());
+        if (opt.isEmpty()) {
+            return;
+        }
+        UiPage hud = opt.get();
+        if (!hud.movable()) {
+            return;
+        }
+        AtUiConfig.CursorConfig cursorCfg = configSupplier.get().cursor();
+        double dYaw = normalizeAngle(newYaw - session.anchorYaw());
+        double dPitch = newPitch - session.anchorPitch();
+
+        double sens = session.sensitivity();
+        int deltaX = (int) Math.round((dYaw / Math.max(8.0, cursorCfg.yawSpanDegrees() / sens)) * hud.canvasWidth());
+        int deltaY = (int) Math.round((dPitch / Math.max(6.0, cursorCfg.pitchSpanDegrees() / sens)) * hud.canvasHeight());
+
+        int newX = Math.max(-240, Math.min(240, session.editBaseOffsetX() + deltaX));
+        BuiltPack pack = packSupplier.get();
+        int newY = pack != null ? pack.snapHudOffsetY(session.editBaseOffsetY() + deltaY) : 0;
+
+        PlayerPrefs.HudLayout cur = session.prefs().layoutFor(hud.id());
+        if (cur.offsetX() != newX || cur.offsetY() != newY) {
+            session.prefs().setOffset(hud.id(), newX, newY);
+            sendHudEditorActionBar(player, session, hud);
+            renderNow(player, session);
+        }
+    }
+
+    private void sendHudEditorActionBar(Player player, PlayerUiSession session, UiPage hud) {
+        PlayerPrefs.HudLayout l = session.prefs().layoutFor(hud.id());
+        boolean visible = session.activeHudIds().contains(hud.id());
+        String visTag = visible ? "<green>BẬT</green>" : "<red>TẮT</red>";
+        String text = "<aqua><bold>HUD Editor</bold></aqua> <white>" + hud.id() + "</white> (" + visTag + ")"
+                + " <dark_gray>|</dark_gray> <gray>Theme:</gray> <yellow>" + hud.normalizeTheme(l.theme()) + "</yellow>"
+                + " <dark_gray>|</dark_gray> <gray>XY:</gray> <aqua>" + l.offsetX() + "," + l.offsetY() + "</aqua>"
+                + " <dark_gray>|</dark_gray> <gray>L-Click:HUD R-Click:Theme Q:Ẩn/Hiện F:Reset Shift:Lưu</gray>";
+        player.sendActionBar(MINI.deserialize(text));
+    }
+
+    // -------------------------------------------------------------------------
+    // Cursor, Variables & Lifecycle
+    // -------------------------------------------------------------------------
 
     public void setVariable(Player player, String key, String value) {
         PlayerUiSession session = getOrCreate(player);
@@ -200,7 +438,11 @@ public final class SessionManager {
 
     public void handleLookMove(Player player, float newYaw, float newPitch) {
         PlayerUiSession session = sessions.get(player.getUniqueId());
-        if (session == null || session.activeScreen() == null) {
+        if (session == null || !session.isCapturingLook()) {
+            return;
+        }
+        if (session.isEditingHud()) {
+            updateHudEditorDrag(player, session, newYaw, newPitch);
             return;
         }
         if (updateCursor(player, session, newYaw, newPitch)) {
@@ -275,7 +517,6 @@ public final class SessionManager {
                 PlayerUiSession session = getOrCreate(player);
                 session.setBossBarColor(cfg.rendering().bossBarColor());
 
-                // Drop removed pages, rebind active SCREEN if still loaded
                 session.activeHudIds().removeIf(id -> registry.get(id).isEmpty());
                 if (session.activeScreen() != null) {
                     Optional<UiPage> reloaded = registry.get(session.activeScreen().id());
@@ -286,7 +527,7 @@ public final class SessionManager {
                     }
                 }
                 for (UiPage hud : registry.autoOpenHuds()) {
-                    if (!session.suppressedHudIds().contains(hud.id()) && hasPermission(player, hud)) {
+                    if (!session.prefs().isHudDisabled(hud.id()) && hasPermission(player, hud)) {
                         session.activeHudIds().add(hud.id());
                     }
                 }
@@ -302,6 +543,7 @@ public final class SessionManager {
             teardownSession(player, entry.getValue());
         }
         sessions.clear();
+        prefsStore.saveAllSync();
     }
 
     public void renderNow(Player player, PlayerUiSession session) {
@@ -339,6 +581,7 @@ public final class SessionManager {
                 player,
                 configSupplier.get(),
                 pack,
+                session.prefs(),
                 activeHuds,
                 session.activeScreen(),
                 session.cursorX(),
@@ -354,6 +597,27 @@ public final class SessionManager {
         }
     }
 
+    private void ensureAnchorSeat(Player player, PlayerUiSession session) {
+        Location loc = player.getLocation();
+        session.setAnchorYaw(loc.getYaw());
+        session.setAnchorPitch(loc.getPitch());
+
+        if (session.anchorSeat() == null || !session.anchorSeat().isValid()) {
+            ArmorStand seat = loc.getWorld().spawn(loc, ArmorStand.class, stand -> {
+                stand.setInvisible(true);
+                stand.setGravity(false);
+                stand.setMarker(true);
+                stand.setInvulnerable(true);
+                stand.setSilent(true);
+                stand.setPersistent(false);
+                stand.setVisibleByDefault(false);
+            });
+            player.showEntity(plugin, seat);
+            seat.addPassenger(player);
+            session.setAnchorSeat(seat);
+        }
+    }
+
     private void ensureRefreshLoop(Player player, PlayerUiSession session) {
         if (session.refreshTask() != null && !session.refreshTask().isCancelled()) {
             return;
@@ -363,10 +627,13 @@ public final class SessionManager {
                 scheduled.cancel();
                 return;
             }
-            if (!session.hasAnythingVisible()) {
+            if (!session.hasAnythingVisible() && !session.isEditingHud()) {
                 return;
             }
-            if (session.activeScreen() != null) {
+            if (session.isEditingHud()) {
+                Location loc = player.getLocation();
+                updateHudEditorDrag(player, session, loc.getYaw(), loc.getPitch());
+            } else if (session.activeScreen() != null) {
                 Location loc = player.getLocation();
                 updateCursor(player, session, loc.getYaw(), loc.getPitch());
             }
@@ -374,14 +641,17 @@ public final class SessionManager {
             int interval = computeRefreshInterval(session);
             if (tick % interval == 0) {
                 renderNow(player, session);
+                if (session.isEditingHud() && tick % 20 == 0) {
+                    registry.get(session.editingHudId()).ifPresent(hud -> sendHudEditorActionBar(player, session, hud));
+                }
             }
         }, () -> releaseSeat(session), 2L, 1L);
         session.setRefreshTask(task);
     }
 
     private int computeRefreshInterval(PlayerUiSession session) {
-        if (session.activeScreen() != null) {
-            return Math.max(1, session.activeScreen().refreshTicks());
+        if (session.activeScreen() != null || session.isEditingHud()) {
+            return 1;
         }
         int minTicks = 10;
         synchronized (session.activeHudIds()) {
@@ -395,11 +665,16 @@ public final class SessionManager {
         return Math.max(1, minTicks);
     }
 
+    private void savePrefsAsync(PlayerPrefs prefs) {
+        Bukkit.getAsyncScheduler().runNow(plugin, task -> prefsStore.saveSync(prefs));
+    }
+
     private void teardownSession(Player player, PlayerUiSession session) {
         if (session.refreshTask() != null) {
             session.refreshTask().cancel();
             session.setRefreshTask(null);
         }
+        session.clearEditingHud();
         releaseSeat(session);
         if (player != null && session.isBossBarShown()) {
             player.hideBossBar(session.bossBar());
