@@ -1,6 +1,6 @@
 # ==============================================================================
-#  atUI Sample HUD: Scoreboard bên phải màn hình (hỗ trợ 4 Theme & kéo tự do)
-#  Chỉnh vị trí & đổi màu ngay trong game bằng lệnh: /atui hud editor scoreboard
+#  atUI Sample HUD: Scoreboard HiDPI (5 Theme: default, neon, glass, rpg, pixel)
+#  Chỉnh vị trí & đổi phong cách ngay trong game: /atui hud editor scoreboard
 # ==============================================================================
 id: scoreboard
 title: "Bảng thông tin máy chủ"
@@ -14,10 +14,10 @@ canvas:
 
 themes:
   default:
-    card: "#DC0B1220"
-    card_end: "#E8111B2E"
-    border: "#FF1E293B"
-    divider: "#66334155"
+    card: "#DF09111F"
+    card_end: "#EB121E36"
+    border: "#FF38BDF8"
+    divider: "#6638BDF8"
     accent: "#FF38BDF8"
     accent_end: "#FF818CF8"
     title: "#FF7DD3FC"
@@ -25,8 +25,8 @@ themes:
     value: "#FFF8FAFC"
     muted: "#FF64748B"
   neon:
-    card: "#E6060512"
-    card_end: "#EE120726"
+    card: "#E8060414"
+    card_end: "#F015082B"
     border: "#FFFF3DF2"
     divider: "#802EF2FF"
     accent: "#FF2EF2FF"
@@ -34,12 +34,12 @@ themes:
     title: "#FF5FF3FF"
     label: "#FFC4B5FD"
     value: "#FFFFFFFF"
-    muted: "#FF8B5CF6"
+    muted: "#FFA78BFA"
   glass:
-    card: "#DCE2E8F0"
+    card: "#D8E2E8F0"
     card_end: "#E6F8FAFC"
     border: "#FFFFFFFF"
-    divider: "#99CBD5E1"
+    divider: "#9994A3B8"
     accent: "#FF2563EB"
     accent_end: "#FF6366F1"
     title: "#FF1D4ED8"
@@ -57,27 +57,50 @@ themes:
     label: "#FFA7F3D0"
     value: "#FFECFDF5"
     muted: "#FF34D399"
+  rpg:
+    card: "#EC1A120B"
+    card_end: "#F22B1D12"
+    border: "#FFD97706"
+    divider: "#80F59E0B"
+    accent: "#FFF59E0B"
+    accent_end: "#FFFDE047"
+    title: "#FFFDE68A"
+    label: "#FFD6B08C"
+    value: "#FFFFFBEB"
+    muted: "#FFB48A64"
+  pixel:
+    card: "#EA1E1E24"
+    card_end: "#F0141418"
+    border: "#FF64748B"
+    divider: "#80475569"
+    accent: "#FF22C55E"
+    accent_end: "#FF4ADE80"
+    title: "#FF86EFAC"
+    label: "#FFCBD5E1"
+    value: "#FFFFFFFF"
+    muted: "#FF94A3B8"
 
 elements:
   - id: bg_card
     type: panel
-    x: 364
-    y: 66
-    width: 110
-    height: 128
+    x: 358
+    y: 62
+    width: 116
+    height: 132
     z: 1
+    style: GLASS
     color: "@card"
     gradient-end: "@card_end"
     border-color: "@border"
     border-width: 1
-    radius: 6
+    radius: 7
     shadow: true
 
   - id: accent_bar
     type: panel
-    x: 372
-    y: 72
-    width: 94
+    x: 368
+    y: 69
+    width: 96
     height: 2
     z: 2
     color: "@accent"
@@ -86,100 +109,101 @@ elements:
 
   - id: server_title
     type: text
-    x: 364
-    y: 78
-    width: 110
+    x: 358
+    y: 76
+    width: 116
     z: 3
-    text: "✦ atUI SURVIVAL ✦"
-    size: 9
+    text: ":crown: <gradient:#38bdf8:#c084fc>atUI SURVIVAL</gradient>"
+    size: 8
     align: CENTER
     color: "@title"
     bold: true
 
   - id: lbl_player
     type: text
-    x: 372
-    y: 96
+    x: 366
+    y: 94
     z: 3
-    text: "Người chơi"
+    text: ":player: Người chơi"
     size: 7
     color: "@label"
   - id: val_player
     type: text
     x: 466
-    y: 96
+    y: 94
     z: 3
     text: "%player_name%"
     size: 7
     align: RIGHT
     color: "@value"
+    bold: true
 
   - id: lbl_online
     type: text
-    x: 372
-    y: 110
+    x: 366
+    y: 108
     z: 3
-    text: "Trực tuyến"
+    text: ":globe: Trực tuyến"
     size: 7
     color: "@label"
   - id: val_online
     type: text
     x: 466
-    y: 110
+    y: 108
     z: 3
-    text: "%server_online%/%server_max%"
+    text: "<green>%server_online%</green><gray>/%server_max%</gray>"
     size: 7
     align: RIGHT
-    color: "#4ADE80"
+    color: "@value"
 
   - id: lbl_tps
     type: text
-    x: 372
-    y: 124
+    x: 366
+    y: 122
     z: 3
-    text: "Hiệu năng"
+    text: ":bolt: Hiệu năng"
     size: 7
     color: "@label"
   - id: val_tps
     type: text
     x: 466
-    y: 124
+    y: 122
     z: 3
-    text: "%server_tps% TPS"
+    text: "<aqua>%server_tps%</aqua> <gray>TPS</gray>"
     size: 7
     align: RIGHT
     color: "@title"
 
   - id: lbl_ping
     type: text
-    x: 372
-    y: 138
+    x: 366
+    y: 136
     z: 3
-    text: "Độ trễ"
+    text: ":ping: Độ trễ"
     size: 7
     color: "@label"
   - id: val_ping
     type: text
     x: 466
-    y: 138
+    y: 136
     z: 3
-    text: "%player_ping% ms"
+    text: "<gold>%player_ping%</gold> <gray>ms</gray>"
     size: 7
     align: RIGHT
     color: "#FBBF24"
 
   - id: lbl_coords
     type: text
-    x: 372
-    y: 152
+    x: 366
+    y: 150
     z: 3
-    text: "Tọa độ"
+    text: ":compass: Tọa độ"
     size: 7
     color: "@label"
   - id: val_coords
     type: text
     x: 466
-    y: 152
+    y: 150
     z: 3
     text: "%player_x%, %player_y%, %player_z%"
     size: 7
@@ -188,9 +212,9 @@ elements:
 
   - id: divider
     type: panel
-    x: 372
+    x: 366
     y: 168
-    width: 94
+    width: 100
     height: 1
     z: 2
     color: "@divider"
@@ -198,11 +222,11 @@ elements:
 
   - id: footer
     type: text
-    x: 364
+    x: 358
     y: 176
-    width: 110
+    width: 116
     z: 3
-    text: "play.example.vn"
+    text: ":spark: play.example.vn"
     size: 7
     align: CENTER
     color: "@muted"

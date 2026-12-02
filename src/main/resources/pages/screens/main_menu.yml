@@ -1,6 +1,6 @@
 # ==============================================================================
-#  atUI Sample SCREEN: Menu tương tác chuột (/atui open main_menu)
-#  - Xoay chuột: di chuyển con trỏ • Click: bấm nút
+#  atUI Sample SCREEN: Menu tương tác HiDPI Glass (/atui open main_menu)
+#  - Xoay chuột: di chuyển con trỏ HiDPI • Click: bấm nút
 #  - Lăn con lăn chuột: chuyển trang 1/2 • Shift hoặc F: đóng menu
 # ==============================================================================
 id: main_menu
@@ -18,93 +18,97 @@ canvas:
 elements:
   - id: window
     type: panel
-    x: 110
-    y: 34
-    width: 260
-    height: 202
+    x: 106
+    y: 32
+    width: 268
+    height: 206
     z: 1
-    color: "#F00B1220"
-    gradient-end: "#F4131D33"
-    border-color: "#FF334155"
+    style: GLASS
+    color: "#F009101E"
+    gradient-end: "#F5131E36"
+    border-color: "#FF38BDF8"
     border-width: 1
-    radius: 8
+    radius: 9
     shadow: true
 
   - id: header
     type: panel
-    x: 110
-    y: 34
-    width: 260
-    height: 28
+    x: 106
+    y: 32
+    width: 268
+    height: 30
     z: 2
-    color: "#FF162238"
-    gradient-end: "#FF1E293B"
-    border-color: "#FF334155"
+    style: GLASS
+    color: "#F514223D"
+    gradient-end: "#F51D2D4F"
+    border-color: "#FF38BDF8"
     border-width: 1
-    radius: 8
+    radius: 9
 
   - id: header_avatar
     type: player_head
-    x: 118
-    y: 40
+    x: 116
+    y: 39
     size: 16
     z: 4
     hat: true
 
   - id: header_title
     type: text
-    x: 140
+    x: 138
     y: 43
     z: 3
-    text: "✦ TRUNG TÂM ĐIỀU KHIỂN atUI"
+    text: ":spark: <gradient:#38bdf8:#c084fc>TRUNG TÂM ĐIỀU KHIỂN atUI</gradient>"
     size: 9
     color: "#7DD3FC"
     bold: true
 
   - id: btn_close
     type: button
-    x: 344
-    y: 40
+    x: 348
+    y: 39
     width: 18
     height: 16
     z: 4
+    style: GLASS
     label: "✕"
     size: 8
     color: "#CC7F1D1D"
-    hover-color: "#FFDC2626"
-    border-color: "#FF991B1B"
+    hover-color: "#FFEF4444"
+    border-color: "#FFB91C1C"
     hover-border-color: "#FFFCA5A5"
     radius: 4
-    tooltip: "Đóng menu (Shift / F)"
+    tooltip: "<red>Đóng menu</red> <gray>(Shift / F)</gray>"
     on-click:
       - "[close]"
 
   - id: welcome_text
     type: text
-    x: 124
+    x: 120
     y: 70
     z: 3
-    text: "Xin chào %player_name% • Trang %scroll_page%/2 • Ghi chú: %var_note%"
+    text: ":player: Xin chào <aqua>%player_name%</aqua> <gray>• Trang %scroll_page%/2 • Ghi chú:</gray> <yellow>%var_note%</yellow>"
     size: 7
     color: "#CBD5E1"
 
   # ─── Trang 1 (%scroll% == 0) ───────────────────────────────────────────
   - id: btn_spawn
     type: button
-    x: 124
+    x: 120
     y: 88
-    width: 112
+    width: 116
     height: 28
     z: 4
+    style: GLASS
     visible-if: "%scroll% == 0"
-    label: "➜ Về Spawn"
+    label: ":compass: Về Spawn"
     size: 8
-    color: "#E61E293B"
-    hover-color: "#F20284C7"
+    color: "#E816233B"
+    hover-color: "#F50284C7"
     border-color: "#FF334155"
     hover-border-color: "#FF7DD3FC"
-    radius: 5
-    tooltip: "Dịch chuyển về khu vực trung tâm"
+    radius: 6
+    tooltip: ":compass: <aqua>Dịch chuyển về khu vực trung tâm</aqua>"
     on-click:
       - "[close]"
       - "[player] spawn"
@@ -114,38 +118,40 @@ elements:
     type: button
     x: 244
     y: 88
-    width: 112
+    width: 116
     height: 28
     z: 4
+    style: GLASS
     visible-if: "%scroll% == 0"
-    label: "★ Bật/Tắt Scoreboard"
+    label: ":crown: Bật/Tắt Scoreboard"
     size: 8
-    color: "#E61E293B"
-    hover-color: "#F24F46E5"
+    color: "#E816233B"
+    hover-color: "#F54F46E5"
     border-color: "#FF334155"
     hover-border-color: "#FFA5B4FC"
-    radius: 5
-    tooltip: "Ẩn hoặc hiện bảng thông tin bên phải"
+    radius: 6
+    tooltip: ":crown: <gray>Ẩn hoặc hiện bảng thông tin bên phải</gray>"
     on-click:
       - "[toggle_hud] scoreboard"
       - "[message] <green>Đã chuyển đổi trạng thái HUD Scoreboard.</green>"
 
   - id: btn_toggle_status
     type: button
-    x: 124
+    x: 120
     y: 124
-    width: 112
+    width: 116
     height: 28
     z: 4
+    style: GLASS
     visible-if: "%scroll% == 0"
-    label: "♥ Bật/Tắt Status HUD"
+    label: ":heart: Bật/Tắt Status HUD"
     size: 8
-    color: "#E61E293B"
-    hover-color: "#F2059669"
+    color: "#E816233B"
+    hover-color: "#F5059669"
     border-color: "#FF334155"
     hover-border-color: "#FF6EE7B7"
-    radius: 5
-    tooltip: "Ẩn hoặc hiện thanh máu/XP góc trái"
+    radius: 6
+    tooltip: ":heart: <green>Ẩn hoặc hiện thẻ máu/XP góc trái</green>"
     on-click:
       - "[toggle_hud] status_bar"
       - "[message] <green>Đã chuyển đổi trạng thái Status Bar.</green>"
@@ -154,18 +160,19 @@ elements:
     type: button
     x: 244
     y: 124
-    width: 112
+    width: 116
     height: 28
     z: 4
+    style: NEON
     visible-if: "%scroll% == 0"
-    label: "✦ Chỉnh HUD In-Game"
+    label: ":spark: Chỉnh HUD In-Game"
     size: 8
-    color: "#E6162238"
-    hover-color: "#F20284C7"
+    color: "#EB13223D"
+    hover-color: "#F50284C7"
     border-color: "#FF38BDF8"
     hover-border-color: "#FFBAE6FD"
-    radius: 5
-    tooltip: "Kéo vị trí & đổi bộ màu HUD trực tiếp"
+    radius: 6
+    tooltip: ":spark: <aqua>Kéo vị trí & đổi 5 phong cách HUD trực tiếp</aqua>"
     on-click:
       - "[close]"
       - "[player] atui hud editor"
@@ -173,39 +180,41 @@ elements:
   # ─── Trang 2 (%scroll% == 1) ───────────────────────────────────────────
   - id: btn_note_input
     type: button
-    x: 124
+    x: 120
     y: 88
-    width: 232
+    width: 240
     height: 28
     z: 4
+    style: GLASS
     visible-if: "%scroll% == 1"
-    label: "✦ Nhập ghi chú (Paper 26.1 Dialog)"
+    label: ":star: Nhập ghi chú (Paper 26.1 Dialog)"
     size: 8
-    color: "#E61E293B"
-    hover-color: "#F27C3AED"
-    border-color: "#FF6D28D9"
+    color: "#E81A183B"
+    hover-color: "#F57C3AED"
+    border-color: "#FF7C3AED"
     hover-border-color: "#FFC4B5FD"
-    radius: 5
-    tooltip: "Mở hộp thoại nhập văn bản gốc của Minecraft 26.1+"
+    radius: 6
+    tooltip: ":star: <light_purple>Mở hộp thoại nhập chữ gốc Minecraft 26.1+</light_purple>"
     on-click:
       - "[input] note | <aqua><bold>Đặt ghi chú cá nhân</bold></aqua> | <gray>Nhập nội dung hiển thị trên menu:</gray> | %var_note% | [message] <green>Đã cập nhật ghi chú:</green> <white>%var_note%</white>"
 
   - id: btn_resend_pack
     type: button
-    x: 124
+    x: 120
     y: 124
-    width: 232
+    width: 240
     height: 28
     z: 4
+    style: RPG
     visible-if: "%scroll% == 1"
-    label: "⚡ Tải lại Resource Pack"
+    label: ":bolt: Tải lại Resource Pack"
     size: 8
-    color: "#E61E293B"
-    hover-color: "#F2D97706"
-    border-color: "#FF334155"
-    hover-border-color: "#FFFCD34D"
-    radius: 5
-    tooltip: "Gửi lại gói tài nguyên atUI mới nhất"
+    color: "#EB261A0E"
+    hover-color: "#F5D97706"
+    border-color: "#FFF59E0B"
+    hover-border-color: "#FFFDE047"
+    radius: 6
+    tooltip: ":bolt: <gold>Gửi lại gói tài nguyên atUI HiDPI mới nhất</gold>"
     on-click:
       - "[close]"
       - "[player] atui pack send %player_name%"
@@ -213,18 +222,19 @@ elements:
   # ─── Thanh chuyển trang (Scroll Controls) ──────────────────────────────
   - id: btn_prev_page
     type: button
-    x: 124
+    x: 120
     y: 164
-    width: 112
+    width: 116
     height: 22
     z: 4
+    style: GLASS
     label: "← Trang trước"
     size: 7
     color: "#CC1E293B"
     hover-color: "#E6334155"
     border-color: "#FF334155"
     hover-border-color: "#FF94A3B8"
-    radius: 4
+    radius: 5
     on-click:
       - "[scroll] -1"
 
@@ -232,24 +242,25 @@ elements:
     type: button
     x: 244
     y: 164
-    width: 112
+    width: 116
     height: 22
     z: 4
+    style: GLASS
     label: "Trang sau →"
     size: 7
     color: "#CC1E293B"
     hover-color: "#E6334155"
     border-color: "#FF334155"
     hover-border-color: "#FF94A3B8"
-    radius: 4
+    radius: 5
     on-click:
       - "[scroll] +1"
 
   - id: footer_hint
     type: text
-    x: 110
-    y: 214
-    width: 260
+    x: 106
+    y: 216
+    width: 268
     z: 3
     text: "Lăn chuột chuyển trang • Click để chọn • Shift hoặc F để thoát"
     size: 7

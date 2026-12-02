@@ -8,6 +8,7 @@ import dev.atui.model.TextAlign;
 import dev.atui.model.UiColor;
 import dev.atui.model.UiElement;
 import dev.atui.model.UiPage;
+import dev.atui.model.UiStyle;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -66,11 +67,13 @@ public final class PageJsonCodec {
                 obj.addProperty("borderWidth", p.borderWidth());
                 obj.addProperty("cornerRadius", p.cornerRadius());
                 obj.addProperty("shadow", p.shadow());
+                obj.addProperty("style", p.style().name());
             }
             case UiElement.ImageElement img -> {
                 obj.addProperty("type", "image");
                 obj.addProperty("source", img.source());
                 obj.addProperty("cornerRadius", img.cornerRadius());
+                obj.addProperty("slice", img.slice());
             }
             case UiElement.GifElement gif -> {
                 obj.addProperty("type", "gif");
@@ -115,6 +118,7 @@ public final class PageJsonCodec {
                 obj.addProperty("borderColor", b.borderColor() == null ? "" : b.borderColor().toHex());
                 obj.addProperty("cornerRadius", b.cornerRadius());
                 obj.addProperty("steps", b.steps());
+                obj.addProperty("segments", b.segments());
             }
             case UiElement.ButtonElement btn -> {
                 obj.addProperty("type", "button");
@@ -129,6 +133,7 @@ public final class PageJsonCodec {
                 obj.addProperty("hoverBorderColor", btn.hoverBorderColor().toHex());
                 obj.addProperty("borderWidth", btn.borderWidth());
                 obj.addProperty("cornerRadius", btn.cornerRadius());
+                obj.addProperty("style", btn.style().name());
                 obj.addProperty("tooltip", btn.tooltip() == null ? "" : btn.tooltip());
                 obj.addProperty("clickSound", btn.clickSound() == null ? "" : btn.clickSound());
                 JsonArray actions = new JsonArray();
@@ -213,7 +218,8 @@ public final class PageJsonCodec {
                     parseOptionalColor(str(obj, "borderColor", "")),
                     clamp(num(obj, "borderWidth", 1), 0, 16),
                     clamp(num(obj, "cornerRadius", 4), 0, 64),
-                    bool(obj, "shadow", false)
+                    bool(obj, "shadow", false),
+                    UiStyle.parse(str(obj, "style", "MODERN"))
             );
             case "image" -> new UiElement.ImageElement(
                     rawId, x, y,
@@ -221,7 +227,8 @@ public final class PageJsonCodec {
                     clamp(num(obj, "height", 32), 1, 1080),
                     z, visibleIf,
                     str(obj, "source", ""),
-                    clamp(num(obj, "cornerRadius", 0), 0, 64)
+                    clamp(num(obj, "cornerRadius", 0), 0, 64),
+                    clamp(num(obj, "slice", 0), 0, 64)
             );
             case "gif" -> new UiElement.GifElement(
                     rawId, x, y,
@@ -282,7 +289,8 @@ public final class PageJsonCodec {
                     parseOptionalColor(str(obj, "fillEndColor", "")),
                     parseOptionalColor(str(obj, "borderColor", "")),
                     clamp(num(obj, "cornerRadius", 3), 0, 32),
-                    clamp(num(obj, "steps", 20), 4, 40)
+                    clamp(num(obj, "steps", 20), 4, 40),
+                    clamp(num(obj, "segments", 0), 0, 40)
             );
             case "button" -> {
                 List<String> actions = new ArrayList<>();
@@ -312,7 +320,8 @@ public final class PageJsonCodec {
                         clamp(num(obj, "cornerRadius", 4), 0, 64),
                         blankToNull(str(obj, "tooltip", "")),
                         actions,
-                        blankToNull(str(obj, "clickSound", ""))
+                        blankToNull(str(obj, "clickSound", "")),
+                        UiStyle.parse(str(obj, "style", "MODERN"))
                 );
             }
             default -> throw new IllegalArgumentException("Unsupported element type: " + type);

@@ -1,5 +1,5 @@
 # ==============================================================================
-#  atUI Sample HUD: Live Minimap + La bàn + Waypoints góc trên bên phải
+#  atUI Sample HUD: Live Minimap HiDPI + La bàn + Waypoints (5 Theme)
 #  Bật bằng: /atui hud on minimap  |  Thêm điểm đánh dấu: /atui waypoint add home
 # ==============================================================================
 id: minimap
@@ -14,9 +14,9 @@ canvas:
 
 themes:
   default:
-    card: "#E00B1220"
-    card_end: "#EA111B2E"
-    border: "#FF334155"
+    card: "#E209111F"
+    card_end: "#EC121E36"
+    border: "#FF38BDF8"
     title: "#FF7DD3FC"
     text: "#FFE2E8F0"
     muted: "#FF94A3B8"
@@ -28,42 +28,50 @@ themes:
     text: "#FFFFFFFF"
     muted: "#FFC4B5FD"
   glass:
-    card: "#DCE2E8F0"
+    card: "#D8E2E8F0"
     card_end: "#E6F8FAFC"
     border: "#FFFFFFFF"
     title: "#FF1D4ED8"
     text: "#FF0F172A"
     muted: "#FF475569"
-  emerald:
-    card: "#DC061A14"
-    card_end: "#E80A2920"
-    border: "#FF10B981"
-    title: "#FF6EE7B7"
-    text: "#FFECFDF5"
-    muted: "#FFA7F3D0"
+  rpg:
+    card: "#EC1A120B"
+    card_end: "#F22B1D12"
+    border: "#FFD97706"
+    title: "#FFFDE68A"
+    text: "#FFFFFBEB"
+    muted: "#FFD6B08C"
+  pixel:
+    card: "#EA1E1E24"
+    card_end: "#F0141418"
+    border: "#FF64748B"
+    title: "#FF86EFAC"
+    text: "#FFFFFFFF"
+    muted: "#FFCBD5E1"
 
 elements:
   - id: frame
     type: panel
-    x: 400
+    x: 398
     y: 8
-    width: 72
-    height: 92
+    width: 74
+    height: 94
     z: 1
+    style: GLASS
     color: "@card"
     gradient-end: "@card_end"
     border-color: "@border"
     border-width: 1
-    radius: 6
+    radius: 7
     shadow: true
 
   - id: header_dir
     type: text
-    x: 400
+    x: 398
     y: 12
-    width: 72
+    width: 74
     z: 3
-    text: "✦ %player_facing% • %player_biome%"
+    text: ":compass: <aqua>%player_facing%</aqua> <gray>• %player_biome%</gray>"
     size: 6
     align: CENTER
     color: "@title"
@@ -71,8 +79,8 @@ elements:
 
   - id: terrain
     type: minimap
-    x: 406
-    y: 22
+    x: 405
+    y: 23
     size: 60
     grid-size: 20
     blocks-per-cell: 2
@@ -84,9 +92,9 @@ elements:
 
   - id: coords_line
     type: text
-    x: 400
-    y: 86
-    width: 72
+    x: 398
+    y: 88
+    width: 74
     z: 3
     text: "%player_x%, %player_y%, %player_z%"
     size: 6

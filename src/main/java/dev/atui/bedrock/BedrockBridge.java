@@ -3,6 +3,7 @@ package dev.atui.bedrock;
 import dev.atui.config.AtUiConfig;
 import dev.atui.model.UiElement;
 import dev.atui.model.UiPage;
+import dev.atui.render.RichTextParser;
 import dev.atui.text.PlaceholderEngine;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -124,7 +125,7 @@ public final class BedrockBridge {
                     continue;
                 }
                 if (elem instanceof UiElement.TextElement t) {
-                    String line = placeholders.resolve(t.text(), player, vars).trim();
+                    String line = RichTextParser.toPlainDisplay(placeholders.resolve(t.text(), player, vars)).trim();
                     if (!line.isEmpty()) {
                         if (!content.isEmpty()) content.append('\n');
                         content.append(line);
@@ -138,7 +139,7 @@ public final class BedrockBridge {
             Object builder = simpleFormClass.getMethod("builder").invoke(null);
             Class<?> builderClass = builder.getClass();
 
-            String title = placeholders.resolve(page.title(), player, vars);
+            String title = RichTextParser.toPlainDisplay(placeholders.resolve(page.title(), player, vars));
             builderClass.getMethod("title", String.class).invoke(builder, title);
             if (!content.isEmpty()) {
                 builderClass.getMethod("content", String.class).invoke(builder, content.toString());
@@ -146,7 +147,7 @@ public final class BedrockBridge {
 
             Method addButton = builderClass.getMethod("button", String.class);
             for (UiElement.ButtonElement btn : visibleButtons) {
-                String label = placeholders.resolve(btn.label(), player, vars);
+                String label = RichTextParser.toPlainDisplay(placeholders.resolve(btn.label(), player, vars));
                 addButton.invoke(builder, label.isEmpty() ? btn.id() : label);
             }
 
@@ -294,7 +295,7 @@ public final class BedrockBridge {
                 if (parts.size() >= 5) break;
                 if (elem instanceof UiElement.TextElement t
                         && placeholders.evaluateCondition(t.visibleIf(), player, vars)) {
-                    String resolved = placeholders.resolve(t.text(), player, vars).trim();
+                    String resolved = RichTextParser.toPlainDisplay(placeholders.resolve(t.text(), player, vars)).trim();
                     if (!resolved.isEmpty() && resolved.length() <= 36) {
                         parts.add(resolved);
                     }

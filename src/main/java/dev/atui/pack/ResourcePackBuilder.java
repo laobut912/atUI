@@ -120,8 +120,10 @@ public final class ResourcePackBuilder {
         zipEntries.put("assets/minecraft/textures/gui/sprites/boss_bar/" + colorName + "_background.png", emptyBar);
         zipEntries.put("assets/minecraft/textures/gui/sprites/boss_bar/" + colorName + "_progress.png", emptyBar);
 
-        // 3. Binary space advance font
+        // 3. Binary space advance font + shared crisp 16-icon multi-color HiDPI sprite sheet
         zipEntries.put("assets/atui/font/space.json", toUtf8(SpaceGlyphs.buildFontJson()));
+        CachedGraphic iconSheet = resolveCachedGraphic("vector_icons_v1", VectorIconBaker::bakeIconSheet, 24, cacheCounters);
+        zipEntries.put(VectorIconBaker.ICON_TEXTURE_ZIP, iconSheet.pngBytes());
 
         // 4. Collect needed font atlases & exact (font, size, ascent) variants
         Map<String, FontRequest> fontRequests = new LinkedHashMap<>();
@@ -149,6 +151,7 @@ public final class ResourcePackBuilder {
                     CachedGraphic dimGraphic = resolveCachedGraphic(
                             "backdrop|" + page.canvasWidth() + "x" + page.canvasHeight(),
                             () -> baker.bakeDimBackdrop(page.canvasWidth(), page.canvasHeight()),
+                            page.canvasHeight(),
                             cacheCounters
                     );
                     nextCodepoint = registerCachedGraphicGlyph(
@@ -166,7 +169,7 @@ public final class ResourcePackBuilder {
                 switch (elem) {
                     case UiElement.PanelElement panel -> {
                         int ascent = Math.min(panel.height(), anchorY - panel.y());
-                        CachedGraphic panelGfx = resolveCachedGraphic(panelCacheKey(panel), () -> baker.bakePanel(panel), cacheCounters);
+                        CachedGraphic panelGfx = resolveCachedGraphic(panelCacheKey(panel), () -> baker.bakePanel(panel), panel.height(), cacheCounters);
                         nextCodepoint = registerCachedGraphicGlyph(
                                 zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
                                 elementKey(page.id(), panel.id()),
@@ -177,7 +180,7 @@ public final class ResourcePackBuilder {
                         if (hasColorBindings) {
                             for (String theme : extraThemes) {
                                 UiElement.PanelElement themed = (UiElement.PanelElement) page.resolveElementForTheme(panel, theme);
-                                CachedGraphic themedGfx = resolveCachedGraphic(panelCacheKey(themed), () -> baker.bakePanel(themed), cacheCounters);
+                                CachedGraphic themedGfx = resolveCachedGraphic(panelCacheKey(themed), () -> baker.bakePanel(themed), themed.height(), cacheCounters);
                                 nextCodepoint = registerCachedGraphicGlyph(
                                         zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
                                         themedElementKey(page.id(), theme, panel.id()),
@@ -193,6 +196,7 @@ public final class ResourcePackBuilder {
                         CachedGraphic imgGfx = resolveCachedGraphic(
                                 imageCacheKey(dataFolder.resolve("images"), imgElem),
                                 () -> baker.bakeImage(imgElem),
+                                imgElem.height(),
                                 cacheCounters
                         );
                         nextCodepoint = registerCachedGraphicGlyph(
@@ -271,6 +275,7 @@ public final class ResourcePackBuilder {
                             CachedGraphic barGfx = resolveCachedGraphic(
                                     progressCacheKey(bar, st),
                                     () -> baker.bakeProgressBarStep(bar, st, bar.steps()),
+                                    bar.height(),
                                     cacheCounters
                             );
                             nextCodepoint = registerCachedGraphicGlyph(
@@ -289,6 +294,7 @@ public final class ResourcePackBuilder {
                                     CachedGraphic themedBarGfx = resolveCachedGraphic(
                                             progressCacheKey(themed, st),
                                             () -> baker.bakeProgressBarStep(themed, st, themed.steps()),
+                                            themed.height(),
                                             cacheCounters
                                     );
                                     nextCodepoint = registerCachedGraphicGlyph(
@@ -307,11 +313,13 @@ public final class ResourcePackBuilder {
                         CachedGraphic normalGfx = resolveCachedGraphic(
                                 buttonCacheKey(btn, false),
                                 () -> baker.bakeButton(btn, false),
+                                btn.height(),
                                 cacheCounters
                         );
                         CachedGraphic hoverGfx = resolveCachedGraphic(
                                 buttonCacheKey(btn, true),
                                 () -> baker.bakeButton(btn, true),
+                                btn.height(),
                                 cacheCounters
                         );
                         nextCodepoint = registerCachedGraphicGlyph(
@@ -333,8 +341,25 @@ public final class ResourcePackBuilder {
                         registerTextVariant(fontRequests, neededVariants, btn.font(), btn.fontSize(), anchorY, labelY);
 
                         if (btn.tooltip() != null && !btn.tooltip().isBlank()) {
-                            int tooltipY = Math.max(2, btn.y() - 12);
-                            registerTextVariant(fontRequests, neededVariants, defaultFont, 8, anchorY, tooltipY);
+                            int pillH = 14;
+                            int pillY = Math.max(2, btn.y() - (pillH + 3));
+                            String plainTip = dev.atui.render.RichTextParser.toPlainDisplay(btn.tooltip());
+                            int pillW = Math.max(Math.min(btn.width() + 16, 220),
+                                    Math.min(240, Math.max(52, plainTip.length() * 5 + 18)));
+                            CachedGraphic tipPill = resolveCachedGraphic(
+                                    "tooltip_pill|" + pillW + "x" + pillH,
+                                    () -> baker.bakeTooltipPill(pillW, pillH),
+                                    pillH,
+                                    cacheCounters
+                            );
+                            nextCodepoint = registerCachedGraphicGlyph(
+                                    zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                    tooltipKey(page.id(), btn.id()),
+                                    "atui:ui/" + sanitize(page.id()) + "_" + sanitize(btn.id()) + "_tip.png",
+                                    "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(btn.id()) + "_tip.png",
+                                    tipPill, pillH, Math.min(pillH, anchorY - pillY), nextCodepoint, false
+                            );
+                            registerTextVariant(fontRequests, neededVariants, defaultFont, 7, anchorY, pillY + 3);
                         }
                     }
                     case UiElement.TextElement text -> {
@@ -408,20 +433,20 @@ public final class ResourcePackBuilder {
             }
         }
 
-        // 6. Bake smooth multi-Y cursor sprites (normal + hover) sharing 2 tiny 14x14 PNGs
+        // 6. Bake smooth multi-Y HiDPI cursor sprites (normal + hover) sharing 2 crisp 28x28 PNGs at height=14
         Map<Integer, Key> cursorNormalFonts = new LinkedHashMap<>();
         Map<Integer, Key> cursorHoverFonts = new LinkedHashMap<>();
         int cursorAdvance = 15;
 
         if (hasScreenPage) {
-            BufferedImage normalCursor = baker.bakeCursor(false);
-            BufferedImage hoverCursor = baker.bakeCursor(true);
-            cursorAdvance = AssetBaker.computeAdvance(normalCursor);
+            int h = 14;
+            CachedGraphic normalCursor = resolveCachedGraphic("cursor_hi|false", () -> baker.bakeCursor(false), h, cacheCounters);
+            CachedGraphic hoverCursor = resolveCachedGraphic("cursor_hi|true", () -> baker.bakeCursor(true), h, cacheCounters);
+            cursorAdvance = normalCursor.advance();
 
-            zipEntries.put("assets/atui/textures/ui/cursor_normal.png", toPng(normalCursor));
-            zipEntries.put("assets/atui/textures/ui/cursor_hover.png", toPng(hoverCursor));
+            zipEntries.put("assets/atui/textures/ui/cursor_normal.png", normalCursor.pngBytes());
+            zipEntries.put("assets/atui/textures/ui/cursor_hover.png", hoverCursor.pngBytes());
 
-            int h = normalCursor.getHeight();
             for (int cy = 0; cy <= maxScreenHeight; cy += cursorYStep) {
                 int ascent = Math.min(h, anchorY - cy);
 
@@ -525,7 +550,9 @@ public final class ResourcePackBuilder {
         variants.add(new FontAtlasBuilder.FontVariantKey(family, fontSize, ascent));
     }
 
-    private CachedGraphic resolveCachedGraphic(String key, Supplier<BufferedImage> bakerFn, int[] counters) throws IOException {
+    private CachedGraphic resolveCachedGraphic(
+            String key, Supplier<BufferedImage> bakerFn, int displayHeight, int[] counters
+    ) throws IOException {
         CachedGraphic cached = graphicCache.get(key);
         if (cached != null) {
             counters[0]++;
@@ -533,7 +560,7 @@ public final class ResourcePackBuilder {
         }
         counters[1]++;
         BufferedImage img = bakerFn.get();
-        CachedGraphic created = new CachedGraphic(toPng(img), AssetBaker.computeAdvance(img));
+        CachedGraphic created = new CachedGraphic(toPng(img), AssetBaker.computeAdvance(img, displayHeight));
         graphicCache.put(key, created);
         return created;
     }
@@ -541,23 +568,23 @@ public final class ResourcePackBuilder {
     private static String panelCacheKey(UiElement.PanelElement p) {
         return "panel|" + p.width() + "x" + p.height() + "|" + colorKey(p.fillColor()) + "|"
                 + colorKey(p.gradientEndColor()) + "|" + colorKey(p.borderColor()) + "|"
-                + p.borderWidth() + "|" + p.cornerRadius() + "|" + p.shadow();
+                + p.borderWidth() + "|" + p.cornerRadius() + "|" + p.shadow() + "|" + p.style();
     }
 
     private static String imageCacheKey(Path imagesDir, UiElement.ImageElement img) {
         Path file = resolveSafeImagePath(imagesDir, img.source());
         return "image|" + img.source() + "|" + img.width() + "x" + img.height() + "|"
-                + img.cornerRadius() + "|" + fileStamp(file);
+                + img.cornerRadius() + "|" + img.slice() + "|" + fileStamp(file);
     }
 
     private static String progressCacheKey(UiElement.ProgressBarElement b, int step) {
-        return "bar|" + b.width() + "x" + b.height() + "|" + step + "/" + b.steps() + "|"
+        return "bar|" + b.width() + "x" + b.height() + "|" + step + "/" + b.steps() + "|" + b.segments() + "|"
                 + colorKey(b.backgroundColor()) + "|" + colorKey(b.fillColor()) + "|"
                 + colorKey(b.fillEndColor()) + "|" + colorKey(b.borderColor()) + "|" + b.cornerRadius();
     }
 
     private static String buttonCacheKey(UiElement.ButtonElement btn, boolean hovered) {
-        return "btn|" + hovered + "|" + btn.width() + "x" + btn.height() + "|"
+        return "btn|" + hovered + "|" + btn.width() + "x" + btn.height() + "|" + btn.style() + "|"
                 + colorKey(hovered ? btn.hoverFillColor() : btn.fillColor()) + "|"
                 + colorKey(hovered ? btn.hoverBorderColor() : btn.borderColor()) + "|"
                 + btn.borderWidth() + "|" + btn.cornerRadius();
@@ -781,6 +808,10 @@ public final class ResourcePackBuilder {
 
     public static String buttonKey(String pageId, String elementId, boolean hovered) {
         return pageId + "::" + elementId + (hovered ? "::hover" : "::normal");
+    }
+
+    public static String tooltipKey(String pageId, String elementId) {
+        return pageId + "::" + elementId + "::tooltip_pill";
     }
 
     public static String gifFrameKey(String pageId, String elementId, int frameIndex) {

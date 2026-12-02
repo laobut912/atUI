@@ -31,7 +31,8 @@ public sealed interface UiElement permits
     String visibleIf();
 
     /**
-     * Rounded rectangle panel with optional vertical gradient, border stroke, and soft drop shadow.
+     * Rounded rectangle panel with procedural {@link UiStyle}, optional vertical gradient,
+     * border stroke, and soft drop shadow.
      */
     record PanelElement(
             String id,
@@ -46,11 +47,26 @@ public sealed interface UiElement permits
             UiColor borderColor,
             int borderWidth,
             int cornerRadius,
-            boolean shadow
-    ) implements UiElement {}
+            boolean shadow,
+            UiStyle style
+    ) implements UiElement {
+        public PanelElement(
+                String id, int x, int y, int width, int height, int zIndex, String visibleIf,
+                UiColor fillColor, UiColor gradientEndColor, UiColor borderColor,
+                int borderWidth, int cornerRadius, boolean shadow
+        ) {
+            this(id, x, y, width, height, zIndex, visibleIf, fillColor, gradientEndColor,
+                    borderColor, borderWidth, cornerRadius, shadow, UiStyle.MODERN);
+        }
+
+        public PanelElement {
+            style = style == null ? UiStyle.MODERN : style;
+        }
+    }
 
     /**
-     * Custom PNG image loaded from {@code plugins/atUI/images/<source>} and baked into the pack.
+     * Custom PNG image loaded from {@code plugins/atUI/images/<source>} with optional
+     * corner rounding or 9-slice border preservation ({@code slice > 0}).
      */
     record ImageElement(
             String id,
@@ -61,8 +77,16 @@ public sealed interface UiElement permits
             int zIndex,
             String visibleIf,
             String source,
-            int cornerRadius
-    ) implements UiElement {}
+            int cornerRadius,
+            int slice
+    ) implements UiElement {
+        public ImageElement(
+                String id, int x, int y, int width, int height, int zIndex,
+                String visibleIf, String source, int cornerRadius
+        ) {
+            this(id, x, y, width, height, zIndex, visibleIf, source, cornerRadius, 0);
+        }
+    }
 
     /**
      * Animated GIF loaded from {@code plugins/atUI/images/<source>} and decoded into baked frames.
@@ -158,7 +182,8 @@ public sealed interface UiElement permits
     ) implements UiElement {}
 
     /**
-     * Dynamic progress bar baked into discrete fill steps for smooth zero-shader updates.
+     * Dynamic progress bar baked into discrete HiDPI fill steps with glossy sheen
+     * and optional RPG segment dividers ({@code segments > 0}).
      */
     record ProgressBarElement(
             String id,
@@ -175,11 +200,22 @@ public sealed interface UiElement permits
             UiColor fillEndColor,
             UiColor borderColor,
             int cornerRadius,
-            int steps
-    ) implements UiElement {}
+            int steps,
+            int segments
+    ) implements UiElement {
+        public ProgressBarElement(
+                String id, int x, int y, int width, int height, int zIndex, String visibleIf,
+                String valueExpr, String maxExpr, UiColor backgroundColor, UiColor fillColor,
+                UiColor fillEndColor, UiColor borderColor, int cornerRadius, int steps
+        ) {
+            this(id, x, y, width, height, zIndex, visibleIf, valueExpr, maxExpr,
+                    backgroundColor, fillColor, fillEndColor, borderColor, cornerRadius, steps, 0);
+        }
+    }
 
     /**
-     * Interactive clickable button with normal/hover visual states, optional tooltip, and click actions.
+     * Interactive clickable button with normal/hover visual states, procedural {@link UiStyle},
+     * optional styled tooltip pill, and click actions.
      */
     record ButtonElement(
             String id,
@@ -202,8 +238,24 @@ public sealed interface UiElement permits
             int cornerRadius,
             String tooltip,
             List<String> onClick,
-            String clickSound
+            String clickSound,
+            UiStyle style
     ) implements UiElement {
+
+        public ButtonElement(
+                String id, int x, int y, int width, int height, int zIndex, String visibleIf,
+                String label, String font, int fontSize, UiColor labelColor, UiColor hoverLabelColor,
+                UiColor fillColor, UiColor hoverFillColor, UiColor borderColor, UiColor hoverBorderColor,
+                int borderWidth, int cornerRadius, String tooltip, List<String> onClick, String clickSound
+        ) {
+            this(id, x, y, width, height, zIndex, visibleIf, label, font, fontSize,
+                    labelColor, hoverLabelColor, fillColor, hoverFillColor, borderColor, hoverBorderColor,
+                    borderWidth, cornerRadius, tooltip, onClick, clickSound, UiStyle.MODERN);
+        }
+
+        public ButtonElement {
+            style = style == null ? UiStyle.MODERN : style;
+        }
 
         public boolean contains(double cursorX, double cursorY) {
             return cursorX >= x && cursorX <= (x + width)

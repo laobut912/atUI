@@ -1,5 +1,5 @@
 # ==============================================================================
-#  atUI Sample HUD: Thẻ trạng thái nhân vật (Avatar sống 16x16 + 4 Theme)
+#  atUI Sample HUD: Thẻ trạng thái RPG HiDPI (Avatar 16x16 + Thanh chia đốt + 5 Theme)
 # ==============================================================================
 id: status_bar
 title: "Trạng thái nhân vật"
@@ -13,47 +13,55 @@ canvas:
 
 themes:
   default:
-    card: "#DC0F172A"
-    card_end: "#E61E293B"
-    border: "#FF334155"
+    card: "#DF0A1222"
+    card_end: "#EB16233C"
+    border: "#FF38BDF8"
     name: "#FFF8FAFC"
-    level: "#FFA78BFA"
-    bar_bg: "#CC1E293B"
+    level: "#FFC4B5FD"
+    bar_bg: "#D0162033"
   neon:
-    card: "#E6070516"
-    card_end: "#EE1A0933"
+    card: "#E8070516"
+    card_end: "#F01A0933"
     border: "#FF2EF2FF"
     name: "#FFFFFFFF"
     level: "#FFFF4FD8"
     bar_bg: "#CC1E1038"
   glass:
-    card: "#DCE2E8F0"
+    card: "#D8E2E8F0"
     card_end: "#E6F8FAFC"
     border: "#FFFFFFFF"
     name: "#FF0F172A"
     level: "#FF4F46E5"
     bar_bg: "#CC94A3B8"
-  emerald:
-    card: "#DC061A14"
-    card_end: "#E80A2920"
-    border: "#FF10B981"
-    name: "#FFECFDF5"
-    level: "#FF34D399"
-    bar_bg: "#CC064E3B"
+  rpg:
+    card: "#EC1C130C"
+    card_end: "#F22E1E12"
+    border: "#FFD97706"
+    name: "#FFFFFBEB"
+    level: "#FFFDE047"
+    bar_bg: "#D81F150E"
+  pixel:
+    card: "#EA1E1E24"
+    card_end: "#F0131318"
+    border: "#FF64748B"
+    name: "#FFFFFFFF"
+    level: "#FF4ADE80"
+    bar_bg: "#D8111318"
 
 elements:
   - id: card
     type: panel
     x: 8
     y: 8
-    width: 144
-    height: 46
+    width: 152
+    height: 48
     z: 1
+    style: GLASS
     color: "@card"
     gradient-end: "@card_end"
     border-color: "@border"
     border-width: 1
-    radius: 6
+    radius: 7
     shadow: true
 
   # Avatar đầu người chơi sống 16x16 (kèm lớp mũ)
@@ -68,7 +76,7 @@ elements:
   - id: player_name
     type: text
     x: 37
-    y: 14
+    y: 13
     z: 3
     text: "%player_name%"
     size: 8
@@ -77,10 +85,10 @@ elements:
 
   - id: level_badge
     type: text
-    x: 145
-    y: 14
+    x: 152
+    y: 13
     z: 3
-    text: "Lv.%player_level%"
+    text: ":star: <gold>Lv.%player_level%</gold>"
     size: 7
     align: RIGHT
     color: "@level"
@@ -91,47 +99,49 @@ elements:
     x: 37
     y: 26
     z: 3
-    text: "♥"
-    size: 7
-    color: "#FB7185"
+    text: ":heart:"
+    size: 8
+    color: "#FFFFFF"
 
   - id: hp_bar
     type: progress_bar
-    x: 47
-    y: 26
-    width: 98
+    x: 48
+    y: 27
+    width: 104
     height: 7
     z: 2
     value: "%player_health%"
     max: "%player_max_health%"
     background-color: "@bar_bg"
-    fill-color: "#FFEF4444"
-    fill-end-color: "#FFF43F5E"
+    fill-color: "#FFDC2626"
+    fill-end-color: "#FFFB7185"
     border-color: "@border"
     radius: 3
     steps: 20
+    segments: 10
 
   - id: xp_label
     type: text
     x: 37
     y: 38
     z: 3
-    text: "★"
-    size: 7
-    color: "#34D399"
+    text: ":bolt:"
+    size: 8
+    color: "#FFFFFF"
 
   - id: xp_bar
     type: progress_bar
-    x: 47
-    y: 38
-    width: 98
+    x: 48
+    y: 39
+    width: 104
     height: 6
     z: 2
     value: "%player_exp_pct%"
     max: "100"
     background-color: "@bar_bg"
-    fill-color: "#FF10B981"
+    fill-color: "#FF059669"
     fill-end-color: "#FF34D399"
     border-color: "@border"
     radius: 3
     steps: 20
+    segments: 5

@@ -93,12 +93,18 @@ public final class PageSerializer {
                 }
                 map.put("radius", p.cornerRadius());
                 map.put("shadow", p.shadow());
+                if (p.style() != UiStyle.MODERN) {
+                    map.put("style", p.style().name());
+                }
             }
             case UiElement.ImageElement img -> {
                 map.put("type", "image");
                 putGeometry(map, img, true);
                 map.put("source", img.source());
                 map.put("radius", img.cornerRadius());
+                if (img.slice() > 0) {
+                    map.put("slice", img.slice());
+                }
             }
             case UiElement.GifElement gif -> {
                 map.put("type", "gif");
@@ -170,6 +176,9 @@ public final class PageSerializer {
                 }
                 map.put("radius", b.cornerRadius());
                 map.put("steps", b.steps());
+                if (b.segments() > 0) {
+                    map.put("segments", b.segments());
+                }
             }
             case UiElement.ButtonElement btn -> {
                 map.put("type", "button");
@@ -185,6 +194,9 @@ public final class PageSerializer {
                 map.put("hover-border-color", colorOrToken(bindings, "hover-border-color", btn.hoverBorderColor()));
                 map.put("border-width", btn.borderWidth());
                 map.put("radius", btn.cornerRadius());
+                if (btn.style() != UiStyle.MODERN) {
+                    map.put("style", btn.style().name());
+                }
                 if (btn.tooltip() != null && !btn.tooltip().isBlank()) {
                     map.put("tooltip", btn.tooltip());
                 }

@@ -24,11 +24,12 @@ elements:
     width: 180
     height: 228
     z: 1
-    color: "#F20B1220"
+    style: NEON
+    color: "#F2080E1C"
     gradient-end: "#F6141F35"
     border-color: "#FF38BDF8"
     border-width: 1
-    radius: 8
+    radius: 9
     shadow: true
 
   - id: title_lbl
@@ -37,7 +38,7 @@ elements:
     y: 30
     width: 180
     z: 3
-    text: "✦ CỜ CA-RÔ 3×3 (SHARED) ✦"
+    text: ":trophy: <gradient:#38bdf8:#c084fc>CỜ CA-RÔ 3×3</gradient>"
     size: 8
     align: CENTER
     color: "#7DD3FC"
@@ -49,7 +50,7 @@ elements:
     y: 43
     width: 180
     z: 3
-    text: "Người chơi (%shared_count%/2): %shared_players%"
+    text: ":player: <gray>Người chơi (%shared_count%/2):</gray> <white>%shared_players%</white>"
     size: 6
     align: CENTER
     color: "#94A3B8"
@@ -60,7 +61,7 @@ elements:
     y: 53
     width: 180
     z: 3
-    text: "Lượt: %shared_turn% • Ký hiệu của bạn: %shared_symbol%"
+    text: ":spark: <gray>Lượt:</gray> <yellow>%shared_turn%</yellow> <gray>• Bạn:</gray> <aqua>%shared_symbol%</aqua>"
     size: 7
     align: CENTER
     color: "#FDE68A"

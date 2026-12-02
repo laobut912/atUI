@@ -154,7 +154,8 @@ public record UiPage(
                     pick(palette, bindings, "color", p.fillColor()),
                     pick(palette, bindings, "gradient-end", p.gradientEndColor()),
                     pick(palette, bindings, "border-color", p.borderColor()),
-                    p.borderWidth(), p.cornerRadius(), p.shadow()
+                    p.borderWidth(), p.cornerRadius(), p.shadow(),
+                    UiStyle.forTheme(resolvedTheme, p.style())
             );
             case UiElement.TextElement t -> new UiElement.TextElement(
                     t.id(), t.x(), t.y(), t.width(), t.height(), t.zIndex(), t.visibleIf(),
@@ -169,7 +170,7 @@ public record UiPage(
                     pick(palette, bindings, "fill-color", b.fillColor()),
                     pick(palette, bindings, "fill-end-color", b.fillEndColor()),
                     pick(palette, bindings, "border-color", b.borderColor()),
-                    b.cornerRadius(), b.steps()
+                    b.cornerRadius(), b.steps(), b.segments()
             );
             case UiElement.ButtonElement btn -> new UiElement.ButtonElement(
                     btn.id(), btn.x(), btn.y(), btn.width(), btn.height(), btn.zIndex(), btn.visibleIf(),
@@ -180,7 +181,8 @@ public record UiPage(
                     pick(palette, bindings, "hover-color", btn.hoverFillColor()),
                     pick(palette, bindings, "border-color", btn.borderColor()),
                     pick(palette, bindings, "hover-border-color", btn.hoverBorderColor()),
-                    btn.borderWidth(), btn.cornerRadius(), btn.tooltip(), btn.onClick(), btn.clickSound()
+                    btn.borderWidth(), btn.cornerRadius(), btn.tooltip(), btn.onClick(), btn.clickSound(),
+                    UiStyle.forTheme(resolvedTheme, btn.style())
             );
             case UiElement.ImageElement img -> img;
             case UiElement.GifElement gif -> gif;

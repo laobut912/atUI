@@ -78,7 +78,10 @@
   .handle[data-dir="s"]  { left: calc(50% - 3.5px); bottom: -4px; cursor: ns-resize; }
   .handle[data-dir="w"]  { left: -4px; top: calc(50% - 3.5px); cursor: ew-resize; }
   .handle[data-dir="e"]  { right: -4px; top: calc(50% - 3.5px); cursor: ew-resize; }
-  .tooltip-preview { position: absolute; pointer-events: none; color: #fde68a; text-shadow: 0 1px 2px rgba(0,0,0,0.85); white-space: nowrap; z-index: 9998; }
+  .tooltip-preview { position: absolute; pointer-events: none; color: #fde68a; background: rgba(8,15,30,0.94); border: 1px solid #38bdf8; border-radius: 4px; padding: 2px 7px; box-shadow: 0 4px 14px rgba(0,0,0,0.6); text-shadow: 0 1px 2px rgba(0,0,0,0.85); white-space: nowrap; z-index: 9998; }
+  .icon-bar { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+  .icon-chip { padding: 2px 5px; font-size: 11px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-2); cursor: pointer; }
+  .icon-chip:hover { border-color: var(--accent); background: var(--bg-3); }
 
   /* Right Inspector */
   .inspector { background: var(--bg-1); border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
@@ -125,7 +128,7 @@
 <div class="app">
   <div class="topbar">
     <span class="brand">atUI Studio</span>
-    <span id="versionBadge" class="badge">v1.7.0</span>
+    <span id="versionBadge" class="badge">v1.8.0</span>
     <div class="sep"></div>
     <button class="btn sm" onclick="addElement('panel')">+ Panel</button>
     <button class="btn sm" onclick="addElement('text')">+ Text</button>
@@ -518,10 +521,49 @@ function renderCanvas() {
   }
 }
 
+const ICON_PREVIEW = {
+  heart: '❤️', coin: '🪙', sword: '⚔️', shield: '🛡️', crown: '👑', star: '⭐',
+  compass: '🧭', clock: '⏰', ping: '📶', player: '👤', globe: '🌐', bolt: '⚡',
+  fire: '🔥', trophy: '🏆', chest: '🧰', spark: '✨'
+};
+
+function renderRichPreviewHtml(raw) {
+  let s = esc(resolvePreviewText(raw || ''));
+  s = s.replace(/:([a-z0-9_]{2,16}):/g, (m, k) => ICON_PREVIEW[k] || m);
+  // Render simple <gradient:#a:#b>text</gradient> and named/hex tags cleanly in studio preview
+  s = s.replace(/&lt;gradient:(#[0-9a-fA-F]{6}):(#[0-9a-fA-F]{6})&gt;([\s\S]*?)&lt;\/gradient&gt;/g,
+    '<span style="background:linear-gradient(90deg,$1,$2);-webkit-background-clip:text;color:transparent;font-weight:700">$3</span>');
+  const named = { aqua:'#38bdf8', green:'#4ade80', red:'#f87171', gold:'#fbbf24', yellow:'#fde047', gray:'#94a3b8', white:'#ffffff', light_purple:'#c084fc' };
+  s = s.replace(/&lt;([a-z_]+|#[0-9a-fA-F]{6})&gt;([\s\S]*?)&lt;\/\1&gt;/g, (m, col, inner) => {
+    const css = named[col] || (col.startsWith('#') ? col : null);
+    return css ? `<span style="color:${css}">${inner}</span>` : inner;
+  });
+  return s;
+}
+
+function applyBoxStylePreview(div, style, borderHex, shadow, z) {
+  const st = (style || 'MODERN').toUpperCase();
+  const bd = borderHex ? argbToCss(borderHex) : 'rgba(56,189,248,0.85)';
+  const shadows = [];
+  if (shadow) shadows.push(`${2 * z}px ${2 * z}px ${5 * z}px rgba(2,6,23,0.58)`);
+  if (st === 'GLASS') {
+    shadows.push(`inset 0 ${Math.max(1, z)}px 0 rgba(255,255,255,0.45)`);
+  } else if (st === 'NEON') {
+    shadows.push(`0 0 ${6 * z}px ${bd}`, `inset 0 0 ${4 * z}px ${bd}`);
+  } else if (st === 'RPG') {
+    shadows.push(`inset 0 0 0 ${Math.max(2, 2 * z)}px rgba(0,0,0,0.5)`, `0 0 0 ${Math.max(1, z)}px rgba(15,10,6,0.9)`);
+  } else if (st === 'PIXEL') {
+    div.style.borderRadius = '0px';
+    shadows.push(`inset ${z}px ${z}px 0 rgba(255,255,255,0.22)`, `inset ${-z}px ${-z}px 0 rgba(0,0,0,0.4)`);
+  }
+  if (shadows.length) div.style.boxShadow = shadows.join(', ');
+}
+
 function buildCanvasElement(el, z) {
   const div = document.createElement('div');
   div.className = 'el-node' + (el.id === state.selectedElementId ? ' selected' : '');
-  const boxW = el.type === 'text' ? Math.max(el.width || 0, Math.max(24, (resolvePreviewText(el.text).length * (el.fontSize || 8) * 0.6))) : (el.width || 40);
+  const plainLen = resolvePreviewText(el.text || '').replace(/<[^>]+>/g, '').length;
+  const boxW = el.type === 'text' ? Math.max(el.width || 0, Math.max(24, (plainLen * (el.fontSize || 8) * 0.62))) : (el.width || 40);
   const boxH = el.type === 'text' ? Math.max(el.fontSize || 8, 10) : (el.height || 20);
 
   let leftPx = (el.x || 0) * z;
@@ -544,16 +586,18 @@ function buildCanvasElement(el, z) {
     if (el.borderColor && (el.borderWidth || 0) > 0) {
       div.style.border = `${Math.max(1, el.borderWidth * z)}px solid ${argbToCss(el.borderColor)}`;
     }
-    if (el.shadow) div.style.boxShadow = `${2 * z}px ${2 * z}px ${4 * z}px rgba(0,0,0,0.45)`;
+    applyBoxStylePreview(div, el.style, el.borderColor, el.shadow, z);
   } else if (el.type === 'button') {
     const hov = state.hoverPreview;
     const bg = argbToCss(hov ? el.hoverFillColor : el.fillColor);
-    const bd = argbToCss(hov ? el.hoverBorderColor : el.borderColor);
+    const bdHex = hov ? el.hoverBorderColor : el.borderColor;
+    const bd = argbToCss(bdHex);
     div.style.background = bg;
     div.style.borderRadius = ((el.cornerRadius || 0) * z) + 'px';
     if (bd && (el.borderWidth || 0) > 0) {
       div.style.border = `${Math.max(1, el.borderWidth * z)}px solid ${bd}`;
     }
+    applyBoxStylePreview(div, el.style, bdHex, hov, z);
     div.style.display = 'flex';
     div.style.alignItems = 'center';
     div.style.justifyContent = 'center';
@@ -561,16 +605,16 @@ function buildCanvasElement(el, z) {
     div.style.fontSize = ((el.fontSize || 8) * z) + 'px';
     div.style.fontWeight = hov ? '700' : '500';
     div.style.textShadow = '0 1px 2px rgba(0,0,0,0.75)';
-    div.textContent = resolvePreviewText(el.label || '');
+    div.innerHTML = renderRichPreviewHtml(el.label || '');
 
     if (hov && el.tooltip) {
       const tip = document.createElement('div');
       tip.className = 'tooltip-preview';
-      tip.style.fontSize = (8 * z) + 'px';
-      tip.style.top = (-12 * z) + 'px';
+      tip.style.fontSize = (7 * z) + 'px';
+      tip.style.top = (-16 * z) + 'px';
       tip.style.left = '50%';
       tip.style.transform = 'translateX(-50%)';
-      tip.textContent = resolvePreviewText(el.tooltip);
+      tip.innerHTML = renderRichPreviewHtml(el.tooltip);
       div.appendChild(tip);
     }
   } else if (el.type === 'progress_bar') {
@@ -586,8 +630,16 @@ function buildCanvasElement(el, z) {
     fill.style.width = pct + '%';
     const c1 = argbToCss(el.fillColor);
     const c2 = el.fillEndColor ? argbToCss(el.fillEndColor) : c1;
-    fill.style.background = `linear-gradient(90deg, ${c1}, ${c2})`;
+    fill.style.background = `linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 52%), linear-gradient(90deg, ${c1}, ${c2})`;
     div.appendChild(fill);
+    if ((el.segments || 0) > 1) {
+      const segOverlay = document.createElement('div');
+      segOverlay.style.position = 'absolute';
+      segOverlay.style.inset = '0';
+      segOverlay.style.pointerEvents = 'none';
+      segOverlay.style.backgroundImage = `repeating-linear-gradient(90deg, transparent 0, transparent calc(${100 / el.segments}% - 1px), rgba(0,0,0,0.48) calc(${100 / el.segments}% - 1px), rgba(0,0,0,0.48) ${100 / el.segments}%)`;
+      div.appendChild(segOverlay);
+    }
   } else if (el.type === 'text') {
     div.style.display = 'flex';
     div.style.alignItems = 'center';
@@ -597,7 +649,7 @@ function buildCanvasElement(el, z) {
     div.style.fontWeight = el.bold ? '700' : '400';
     div.style.whiteSpace = 'nowrap';
     if (el.shadow) div.style.textShadow = `0 ${z}px ${1.5 * z}px rgba(0,0,0,0.75)`;
-    div.textContent = resolvePreviewText(el.text || '');
+    div.innerHTML = renderRichPreviewHtml(el.text || '');
   } else if (el.type === 'image' || el.type === 'gif') {
     div.style.borderRadius = ((el.cornerRadius || 0) * z) + 'px';
     div.style.overflow = 'hidden';
@@ -798,7 +850,12 @@ function renderInspector() {
   `;
 
   if (el.type === 'panel') {
-    html += `<div class="section-title">Kiểu Panel</div>`
+    html += `<div class="section-title">Kiểu Panel (HiDPI 2x)</div>
+      <div class="field"><label>Phong cách bề mặt (style)</label>
+        <select onchange="updateEl('style', this.value)">
+          ${['MODERN','GLASS','NEON','RPG','PIXEL'].map(s => `<option value="${s}" ${(el.style||'MODERN')===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </div>`
       + colorField('Màu nền (ARGB)', 'fillColor', el.fillColor)
       + colorField('Màu gradient cuối (tùy chọn)', 'gradientEndColor', el.gradientEndColor)
       + colorField('Màu viền (tùy chọn)', 'borderColor', el.borderColor)
@@ -806,10 +863,12 @@ function renderInspector() {
           <div class="field"><label>Độ dày viền</label><input type="number" min="0" max="12" value="${el.borderWidth || 0}" oninput="updateEl('borderWidth', Number(this.value))" /></div>
           <div class="field"><label>Bo góc (radius)</label><input type="number" min="0" max="64" value="${el.cornerRadius || 0}" oninput="updateEl('cornerRadius', Number(this.value))" /></div>
         </div>
-        <div class="check-row"><input type="checkbox" id="chkElShadow" ${el.shadow?'checked':''} onchange="updateEl('shadow', this.checked)" /><label for="chkElShadow">Đổ bóng (drop shadow)</label></div>`;
+        <div class="check-row"><input type="checkbox" id="chkElShadow" ${el.shadow?'checked':''} onchange="updateEl('shadow', this.checked)" /><label for="chkElShadow">Đổ bóng mềm (soft drop shadow)</label></div>`;
   } else if (el.type === 'text') {
-    html += `<div class="section-title">Nội dung &amp; Chữ</div>
-      <div class="field"><label>Văn bản (hỗ trợ Tiếng Việt &amp; %placeholder%)</label><input type="text" value="${esc(el.text || '')}" oninput="updateEl('text', this.value)" /></div>
+    html += `<div class="section-title">Nội dung &amp; Rich Text (MiniMessage + Icon)</div>
+      <div class="field"><label>Văn bản (hỗ trợ Tiếng Việt, &lt;gradient&gt;, :icon:, %placeholder%)</label><input type="text" value="${esc(el.text || '')}" oninput="updateEl('text', this.value)" />
+        ${iconInsertBar('text')}
+      </div>
       <div class="row3">
         <div class="field"><label>Cỡ chữ</label><input type="number" min="6" max="24" value="${el.fontSize || 8}" oninput="updateEl('fontSize', Number(this.value))" /></div>
         <div class="field"><label>Căn lề</label>
@@ -823,11 +882,11 @@ function renderInspector() {
           <select onchange="updateEl('font', this.value)">${state.fonts.map(f => `<option value="${esc(f)}" ${el.font===f?'selected':''}>${esc(f)}</option>`).join('')}</select>
         </div>
       </div>`
-      + colorField('Màu chữ', 'color', el.color)
+      + colorField('Màu chữ mặc định', 'color', el.color)
       + `<div class="check-row"><input type="checkbox" id="chkBold" ${el.bold?'checked':''} onchange="updateEl('bold', this.checked)" /><label for="chkBold">In đậm (Bold)</label></div>
          <div class="check-row"><input type="checkbox" id="chkTShadow" ${el.shadow?'checked':''} onchange="updateEl('shadow', this.checked)" /><label for="chkTShadow">Bóng chữ</label></div>`;
   } else if (el.type === 'progress_bar') {
-    html += `<div class="section-title">Thanh tiến trình</div>
+    html += `<div class="section-title">Thanh tiến trình (Glossy HiDPI)</div>
       <div class="row2">
         <div class="field"><label>Giá trị (Value)</label><input type="text" value="${esc(el.valueExpr || '')}" oninput="updateEl('valueExpr', this.value)" /></div>
         <div class="field"><label>Tối đa (Max)</label><input type="text" value="${esc(el.maxExpr || '')}" oninput="updateEl('maxExpr', this.value)" /></div>
@@ -836,17 +895,21 @@ function renderInspector() {
       + colorField('Màu thanh đầy', 'fillColor', el.fillColor)
       + colorField('Màu gradient cuối', 'fillEndColor', el.fillEndColor)
       + colorField('Màu viền', 'borderColor', el.borderColor)
-      + `<div class="row2">
+      + `<div class="row3">
           <div class="field"><label>Bo góc</label><input type="number" min="0" max="32" value="${el.cornerRadius || 0}" oninput="updateEl('cornerRadius', Number(this.value))" /></div>
-          <div class="field"><label>Số mức bake (4-40)</label><input type="number" min="4" max="40" value="${el.steps || 20}" oninput="updateEl('steps', Number(this.value))" /></div>
+          <div class="field"><label>Mức bake</label><input type="number" min="4" max="40" value="${el.steps || 20}" oninput="updateEl('steps', Number(this.value))" /></div>
+          <div class="field"><label>Vạch chia</label><input type="number" min="0" max="40" title="Số đốt RPG (0 = liền mạch)" value="${el.segments || 0}" oninput="updateEl('segments', Number(this.value))" /></div>
         </div>`;
   } else if (el.type === 'image') {
     const imgOptions = [`<option value="">-- Chọn PNG trong images/ --</option>`]
       .concat(state.images.filter(im => im.endsWith('.png')).map(im => `<option value="${esc(im)}" ${el.source===im?'selected':''}>${esc(im)}</option>`)).join('');
-    html += `<div class="section-title">Hình ảnh PNG</div>
+    html += `<div class="section-title">Hình ảnh PNG (Hỗ trợ 9-Slice)</div>
       <div class="field"><label>Chọn file có sẵn</label><select onchange="updateEl('source', this.value)">${imgOptions}</select></div>
       <div class="field"><label>Hoặc nhập đường dẫn tương đối</label><input type="text" value="${esc(el.source || '')}" oninput="updateEl('source', this.value)" /></div>
-      <div class="field"><label>Bo góc (radius)</label><input type="number" min="0" max="64" value="${el.cornerRadius || 0}" oninput="updateEl('cornerRadius', Number(this.value))" /></div>`;
+      <div class="row2">
+        <div class="field"><label>Bo góc (radius)</label><input type="number" min="0" max="64" value="${el.cornerRadius || 0}" oninput="updateEl('cornerRadius', Number(this.value))" /></div>
+        <div class="field"><label>9-Slice góc (px)</label><input type="number" min="0" max="64" title="0 = co giãn thường, >0 = giữ nguyên góc khung ảnh" value="${el.slice || 0}" oninput="updateEl('slice', Number(this.value))" /></div>
+      </div>`;
   } else if (el.type === 'gif') {
     const gifOptions = [`<option value="">-- Chọn GIF trong images/ --</option>`]
       .concat(state.images.filter(im => im.endsWith('.gif')).map(im => `<option value="${esc(im)}" ${el.source===im?'selected':''}>${esc(im)}</option>`)).join('');
@@ -879,13 +942,20 @@ function renderInspector() {
       <div class="check-row"><input type="checkbox" id="chkMmPly" ${el.showPlayers!==false?'checked':''} onchange="updateEl('showPlayers', this.checked)" /><label for="chkMmPly">Hiện chấm người chơi xung quanh</label></div>
       <div class="check-row"><input type="checkbox" id="chkMmWp" ${el.showWaypoints!==false?'checked':''} onchange="updateEl('showWaypoints', this.checked)" /><label for="chkMmWp">Hiện Waypoints cá nhân &amp; server</label></div>`;
   } else if (el.type === 'button') {
-    html += `<div class="section-title">Nút bấm tương tác</div>
-      <div class="field"><label>Nhãn nút</label><input type="text" value="${esc(el.label || '')}" oninput="updateEl('label', this.value)" /></div>
-      <div class="row2">
+    html += `<div class="section-title">Nút bấm tương tác (HiDPI 2x)</div>
+      <div class="field"><label>Nhãn nút (hỗ trợ :icon: &amp; MiniMessage)</label><input type="text" value="${esc(el.label || '')}" oninput="updateEl('label', this.value)" />
+        ${iconInsertBar('label')}
+      </div>
+      <div class="row3">
+        <div class="field"><label>Style</label>
+          <select onchange="updateEl('style', this.value)">
+            ${['MODERN','GLASS','NEON','RPG','PIXEL'].map(s => `<option value="${s}" ${(el.style||'MODERN')===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+        </div>
         <div class="field"><label>Cỡ chữ</label><input type="number" min="6" max="20" value="${el.fontSize || 8}" oninput="updateEl('fontSize', Number(this.value))" /></div>
         <div class="field"><label>Bo góc</label><input type="number" min="0" max="64" value="${el.cornerRadius || 0}" oninput="updateEl('cornerRadius', Number(this.value))" /></div>
       </div>
-      <div class="field"><label>Tooltip khi di chuột</label><input type="text" value="${esc(el.tooltip || '')}" oninput="updateEl('tooltip', this.value)" /></div>`
+      <div class="field"><label>Tooltip khi di chuột (tự tạo hộp Pill)</label><input type="text" value="${esc(el.tooltip || '')}" oninput="updateEl('tooltip', this.value)" /></div>`
       + colorField('Nền thường', 'fillColor', el.fillColor)
       + colorField('Nền Hover', 'hoverFillColor', el.hoverFillColor)
       + colorField('Viền thường', 'borderColor', el.borderColor)
@@ -898,6 +968,21 @@ function renderInspector() {
   }
 
   body.innerHTML = html;
+}
+
+function iconInsertBar(targetProp) {
+  return `<div class="icon-bar">${Object.entries(ICON_PREVIEW).map(([k, emo]) =>
+    `<span class="icon-chip" title="Chèn :${k}:" onclick="insertIconToken('${targetProp}','${k}')">${emo}</span>`
+  ).join('')}</div>`;
+}
+
+function insertIconToken(prop, iconName) {
+  const el = currentElement();
+  if (!el) return;
+  const cur = el[prop] || '';
+  const sep = cur && !cur.endsWith(' ') ? ' ' : '';
+  updateEl(prop, `:${iconName}: ` + cur);
+  renderInspector();
 }
 
 function colorField(label, prop, hexVal) {
@@ -971,11 +1056,11 @@ function addElement(type) {
   const cy = Math.round(p.canvasHeight / 2) - 16;
 
   const templates = {
-    panel: { id, type: 'panel', x: cx, y: cy, width: 120, height: 64, zIndex: maxZ + 1, visibleIf: '', fillColor: '#DC0F172A', gradientEndColor: '#E61E293B', borderColor: '#FF334155', borderWidth: 1, cornerRadius: 6, shadow: true },
-    text: { id, type: 'text', x: cx, y: cy, width: 120, height: 9, zIndex: maxZ + 1, visibleIf: '', text: 'Văn bản mới', font: state.defaultFont, fontSize: 9, align: 'LEFT', color: '#FFFFFFFF', bold: false, shadow: true },
-    button: { id, type: 'button', x: cx, y: cy, width: 110, height: 24, zIndex: maxZ + 1, visibleIf: '', label: 'Nút bấm', font: state.defaultFont, fontSize: 8, labelColor: '#FFE2E8F0', hoverLabelColor: '#FFFFFFFF', fillColor: '#E61E293B', hoverFillColor: '#F22563EB', borderColor: '#FF334155', hoverBorderColor: '#FF60A5FA', borderWidth: 1, cornerRadius: 5, tooltip: '', clickSound: '', onClick: ['[message] <aqua>Đã bấm nút!</aqua>'] },
-    progress_bar: { id, type: 'progress_bar', x: cx, y: cy, width: 100, height: 8, zIndex: maxZ + 1, visibleIf: '', valueExpr: '%player_health%', maxExpr: '%player_max_health%', backgroundColor: '#CC1E293B', fillColor: '#FF38BDF8', fillEndColor: '#FF818CF8', borderColor: '#FF475569', cornerRadius: 3, steps: 20 },
-    image: { id, type: 'image', x: cx, y: cy, width: 32, height: 32, zIndex: maxZ + 1, visibleIf: '', source: state.images.find(i => i.endsWith('.png')) || '', cornerRadius: 0 },
+    panel: { id, type: 'panel', x: cx, y: cy, width: 120, height: 64, zIndex: maxZ + 1, visibleIf: '', style: 'GLASS', fillColor: '#DC0F172A', gradientEndColor: '#E61E293B', borderColor: '#FF38BDF8', borderWidth: 1, cornerRadius: 7, shadow: true },
+    text: { id, type: 'text', x: cx, y: cy, width: 120, height: 9, zIndex: maxZ + 1, visibleIf: '', text: ':spark: <gradient:#38bdf8:#c084fc>Văn bản mới</gradient>', font: state.defaultFont, fontSize: 9, align: 'LEFT', color: '#FFFFFFFF', bold: false, shadow: true },
+    button: { id, type: 'button', x: cx, y: cy, width: 110, height: 24, zIndex: maxZ + 1, visibleIf: '', style: 'GLASS', label: ':star: Nút bấm', font: state.defaultFont, fontSize: 8, labelColor: '#FFE2E8F0', hoverLabelColor: '#FFFFFFFF', fillColor: '#E61E293B', hoverFillColor: '#F22563EB', borderColor: '#FF334155', hoverBorderColor: '#FF60A5FA', borderWidth: 1, cornerRadius: 5, tooltip: '', clickSound: '', onClick: ['[message] <aqua>Đã bấm nút!</aqua>'] },
+    progress_bar: { id, type: 'progress_bar', x: cx, y: cy, width: 100, height: 8, zIndex: maxZ + 1, visibleIf: '', valueExpr: '%player_health%', maxExpr: '%player_max_health%', backgroundColor: '#CC1E293B', fillColor: '#FF38BDF8', fillEndColor: '#FF818CF8', borderColor: '#FF475569', cornerRadius: 3, steps: 20, segments: 10 },
+    image: { id, type: 'image', x: cx, y: cy, width: 32, height: 32, zIndex: maxZ + 1, visibleIf: '', source: state.images.find(i => i.endsWith('.png')) || '', cornerRadius: 0, slice: 0 },
     gif: { id, type: 'gif', x: cx, y: cy, width: 32, height: 32, zIndex: maxZ + 1, visibleIf: '', source: state.images.find(i => i.endsWith('.gif')) || '', cornerRadius: 0, maxFrames: 32, speed: 1.0 },
     player_head: { id, type: 'player_head', x: cx, y: cy, size: 16, width: 16, height: 16, zIndex: maxZ + 1, visibleIf: '', showHat: true },
     minimap: { id, type: 'minimap', x: cx, y: cy, size: 60, width: 60, height: 60, gridSize: 20, blocksPerCell: 2, zIndex: maxZ + 1, visibleIf: '', rotate: true, showPlayers: true, showWaypoints: true, borderColor: '#FF334155', cornerRadius: 3 }

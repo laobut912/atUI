@@ -188,7 +188,8 @@ public final class PageLoader {
                             : null,
                     Math.max(0, intVal(map, "border-width", 1)),
                     Math.max(0, intVal(map, "radius", 4)),
-                    boolVal(map, "shadow", false)
+                    boolVal(map, "shadow", false),
+                    UiStyle.parse(str(map, "style", "MODERN"))
             );
             case "image", "img", "icon" -> new UiElement.ImageElement(
                     elemId,
@@ -199,7 +200,8 @@ public final class PageLoader {
                     z,
                     visibleIf,
                     str(map, "source", ""),
-                    Math.max(0, intVal(map, "radius", 0))
+                    Math.max(0, intVal(map, "radius", 0)),
+                    clamp(intVal(map, "slice", 0), 0, 64)
             );
             case "gif", "animation", "anim" -> new UiElement.GifElement(
                     elemId,
@@ -286,7 +288,8 @@ public final class PageLoader {
                             ? parseColor(map, "border-color", null, defaultPalette, elemBindings)
                             : null,
                     Math.max(0, intVal(map, "radius", 3)),
-                    clamp(intVal(map, "steps", 20), 4, 40)
+                    clamp(intVal(map, "steps", 20), 4, 40),
+                    clamp(intVal(map, "segments", 0), 0, 40)
             );
             case "button", "btn" -> new UiElement.ButtonElement(
                     elemId,
@@ -309,7 +312,8 @@ public final class PageLoader {
                     Math.max(0, intVal(map, "radius", 4)),
                     blankToNull(str(map, "tooltip", "")),
                     stringList(map, "on-click"),
-                    blankToNull(str(map, "sound", ""))
+                    blankToNull(str(map, "sound", "")),
+                    UiStyle.parse(str(map, "style", "MODERN"))
             );
             default -> {
                 logger.warning("Unknown element type '" + type + "' in page '" + pageId + "' (element #" + index + ")");

@@ -74,6 +74,8 @@ public final class FontAtlasBuilder {
                 char c = text.charAt(i);
                 if (c == ' ') {
                     total += spaceAdvance;
+                } else if (VectorIconBaker.isIconChar(c)) {
+                    total += fontSize + 1;
                 } else {
                     total += charAdvances.getOrDefault(c, Math.max(4, fontSize / 2));
                 }
@@ -102,9 +104,22 @@ public final class FontAtlasBuilder {
             bitmapProvider.addProperty("ascent", clampedAscent);
             bitmapProvider.add("chars", charsArray);
 
+            // Embedded crisp multi-color HiDPI inline vector icons sharing the same ascent & size
+            JsonArray iconChars = new JsonArray();
+            for (String iconRow : VectorIconBaker.bitmapRows()) {
+                iconChars.add(iconRow);
+            }
+            JsonObject iconProvider = new JsonObject();
+            iconProvider.addProperty("type", "bitmap");
+            iconProvider.addProperty("file", VectorIconBaker.ICON_TEXTURE_RES);
+            iconProvider.addProperty("height", fontSize);
+            iconProvider.addProperty("ascent", clampedAscent);
+            iconProvider.add("chars", iconChars);
+
             JsonArray providers = new JsonArray();
             providers.add(spaceProvider);
             providers.add(bitmapProvider);
+            providers.add(iconProvider);
 
             JsonObject root = new JsonObject();
             root.add("providers", providers);
@@ -253,7 +268,7 @@ public final class FontAtlasBuilder {
         StringBuilder sb = new StringBuilder(text.length());
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
-            if (c == ' ' || supportedChars.contains(c)) {
+            if (c == ' ' || supportedChars.contains(c) || VectorIconBaker.isIconChar(c)) {
                 sb.append(c);
             } else if (c == '\t') {
                 sb.append("  ");

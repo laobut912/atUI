@@ -80,18 +80,26 @@ public final class BossBarCanvasRenderer {
             String hoveredId = hoveredButton != null ? hoveredButton.id() : null;
             renderPage(out, player, pack, activeScreen, hoveredId, 0, 0, "default", sessionVars);
 
-            // 3. Render hovered button tooltip above the button
+            // 3. Render styled hovered button Tooltip Pill + rich text above the button
             if (hoveredButton != null && hoveredButton.tooltip() != null && !hoveredButton.tooltip().isBlank()) {
                 String tip = placeholders.resolve(hoveredButton.tooltip(), player, sessionVars);
-                int tooltipY = Math.max(2, hoveredButton.y() - 12);
+                int pillH = 14;
+                int pillY = Math.max(2, hoveredButton.y() - (pillH + 3));
+                BuiltPack.GlyphRef tipPill = pack.glyph(ResourcePackBuilder.tooltipKey(activeScreen.id(), hoveredButton.id()));
+                int pillW = tipPill != null ? Math.max(16, tipPill.advance() - 1) : hoveredButton.width();
+                int pillX = Math.max(2, Math.min(activeScreen.canvasWidth() - pillW - 2,
+                        hoveredButton.x() + (hoveredButton.width() - pillW) / 2));
+                if (tipPill != null) {
+                    emitGlyph(out, tipPill, pillX, activeScreen.canvasWidth());
+                }
                 emitText(
                         out,
                         pack,
                         config.rendering().defaultFont(),
-                        8,
-                        hoveredButton.x(),
-                        tooltipY,
-                        hoveredButton.width(),
+                        7,
+                        pillX,
+                        pillY + 3,
+                        pillW,
                         TextAlign.CENTER,
                         tip,
                         new UiColor(0xFFFDE68A),
@@ -339,21 +347,17 @@ public final class BossBarCanvasRenderer {
             return;
         }
 
-        String filtered = FontAtlasBuilder.filterSupported(rawText, atlas.charAdvances().keySet());
-        if (filtered.isEmpty()) {
+        List<RichTextParser.StyledRun> runs = RichTextParser.parse(
+                rawText,
+                color.toTextColor(),
+                bold,
+                atlas.charAdvances().keySet()
+        );
+        if (runs.isEmpty()) {
             return;
         }
 
-        int measured = atlas.measure(filtered);
-        if (bold) {
-            int nonSpaces = 0;
-            for (int i = 0; i < filtered.length(); i++) {
-                if (filtered.charAt(i) != ' ') {
-                    nonSpaces++;
-                }
-            }
-            measured += nonSpaces;
-        }
+        int measured = RichTextParser.measureRuns(runs, atlas);
 
         int anchorX = switch (align) {
             case LEFT -> x;
@@ -370,12 +374,15 @@ public final class BossBarCanvasRenderer {
         int startOffset = drawX - (canvasWidth / 2);
         out.append(SpaceGlyphs.advance(startOffset));
 
-        Component textComp = Component.text(filtered)
-                .font(fontKey)
-                .color(color.toTextColor())
-                .decoration(TextDecoration.BOLD, bold)
-                .shadowColor(shadow ? ShadowColor.shadowColor(0x80000000) : ShadowColor.none());
-        out.append(textComp);
+        ShadowColor textShadow = shadow ? ShadowColor.shadowColor(0x88000000) : ShadowColor.none();
+        for (RichTextParser.StyledRun run : runs) {
+            Component part = Component.text(run.text())
+                    .font(fontKey)
+                    .color(run.isIcon() ? NamedTextColor.WHITE : run.color())
+                    .decoration(TextDecoration.BOLD, !run.isIcon() && run.bold())
+                    .shadowColor(run.isIcon() ? ShadowColor.none() : textShadow);
+            out.append(part);
+        }
 
         out.append(SpaceGlyphs.advance(-(startOffset + measured)));
     }

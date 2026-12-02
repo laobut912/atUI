@@ -50,13 +50,16 @@ class ThemeAndHudPackTest {
         UiPage scoreboard = loader.loadPage(tempDir.resolve("pages"), sbFile);
 
         assertTrue(scoreboard.movable());
-        assertEquals(List.of("default", "neon", "glass", "emerald"), scoreboard.themeNames());
+        assertEquals(List.of("default", "neon", "glass", "emerald", "rpg", "pixel"), scoreboard.themeNames());
 
         UiElement.PanelElement defaultCard = (UiElement.PanelElement) scoreboard.elements().stream()
                 .filter(e -> e.id().equals("bg_card")).findFirst().orElseThrow();
         UiElement.PanelElement neonCard = (UiElement.PanelElement) scoreboard.resolveElementForTheme(defaultCard, "neon");
+        UiElement.PanelElement rpgCard = (UiElement.PanelElement) scoreboard.resolveElementForTheme(defaultCard, "rpg");
         assertNotEquals(defaultCard.borderColor(), neonCard.borderColor());
         assertEquals(UiColor.parse("#FFFF3DF2", null), neonCard.borderColor());
+        assertEquals(UiStyle.NEON, neonCard.style());
+        assertEquals(UiStyle.RPG, rpgCard.style());
 
         // Round-trip via PageSerializer preserves themes and @token bindings
         String savedYaml = PageSerializer.toYamlString(scoreboard);
