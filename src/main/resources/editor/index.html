@@ -134,6 +134,7 @@
     <button class="btn sm" onclick="addElement('image')">+ Image</button>
     <button class="btn sm" onclick="addElement('gif')">+ GIF</button>
     <button class="btn sm" onclick="addElement('player_head')">+ Head</button>
+    <button class="btn sm" onclick="addElement('minimap')">+ Map</button>
     <div class="sep"></div>
     <button id="btnHoverPreview" class="btn sm" onclick="toggleHoverPreview()">Hover Preview</button>
     <button id="btnMockPreview" class="btn sm active" onclick="toggleMockPreview()">Mock Data</button>
@@ -415,7 +416,7 @@ function renderLayers() {
   const p = currentPage();
   if (!p) return;
   const sorted = [...p.elements].sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
-  const icons = { panel: '■', text: 'T', button: '⬚', progress_bar: '▬', image: '▣', gif: '▶', player_head: '☺' };
+  const icons = { panel: '■', text: 'T', button: '⬚', progress_bar: '▬', image: '▣', gif: '▶', player_head: '☺', minimap: '⌖' };
   for (const el of sorted) {
     const div = document.createElement('div');
     div.className = 'layer-item' + (el.id === state.selectedElementId ? ' selected' : '');
@@ -583,6 +584,21 @@ function buildCanvasElement(el, z) {
     div.style.color = '#0f172a';
     div.style.fontWeight = '700';
     div.textContent = 'HEAD';
+  } else if (el.type === 'minimap') {
+    const s = el.size || 60;
+    div.style.width = (s * z) + 'px';
+    div.style.height = (s * z) + 'px';
+    div.style.background = 'radial-gradient(circle at 35% 35%, #22c55e 0%, #15803d 45%, #1d4ed8 85%)';
+    div.style.border = `1px solid ${argbToCss(el.borderColor || '#FF334155')}`;
+    div.style.borderRadius = ((el.cornerRadius || 0) * z) + 'px';
+    div.style.display = 'flex';
+    div.style.alignItems = 'center';
+    div.style.justifyContent = 'center';
+    div.style.fontSize = Math.max(9, 8 * z) + 'px';
+    div.style.fontWeight = '700';
+    div.style.color = '#fff';
+    div.style.textShadow = '0 1px 2px #000';
+    div.textContent = 'LIVE MAP';
   }
 
   div.onmousedown = (ev) => startDrag(ev, el);
@@ -888,7 +904,8 @@ function addElement(type) {
     progress_bar: { id, type: 'progress_bar', x: cx, y: cy, width: 100, height: 8, zIndex: maxZ + 1, visibleIf: '', valueExpr: '%player_health%', maxExpr: '%player_max_health%', backgroundColor: '#CC1E293B', fillColor: '#FF38BDF8', fillEndColor: '#FF818CF8', borderColor: '#FF475569', cornerRadius: 3, steps: 20 },
     image: { id, type: 'image', x: cx, y: cy, width: 32, height: 32, zIndex: maxZ + 1, visibleIf: '', source: state.images.find(i => i.endsWith('.png')) || '', cornerRadius: 0 },
     gif: { id, type: 'gif', x: cx, y: cy, width: 32, height: 32, zIndex: maxZ + 1, visibleIf: '', source: state.images.find(i => i.endsWith('.gif')) || '', cornerRadius: 0, maxFrames: 32, speed: 1.0 },
-    player_head: { id, type: 'player_head', x: cx, y: cy, size: 16, width: 16, height: 16, zIndex: maxZ + 1, visibleIf: '', showHat: true }
+    player_head: { id, type: 'player_head', x: cx, y: cy, size: 16, width: 16, height: 16, zIndex: maxZ + 1, visibleIf: '', showHat: true },
+    minimap: { id, type: 'minimap', x: cx, y: cy, size: 60, width: 60, height: 60, gridSize: 20, blocksPerCell: 2, zIndex: maxZ + 1, visibleIf: '', rotate: true, showPlayers: true, showWaypoints: true, borderColor: '#FF334155', cornerRadius: 3 }
   };
 
   p.elements.push(templates[type]);

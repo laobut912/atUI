@@ -9,6 +9,9 @@ import dev.atui.command.AtUiCommand;
 import dev.atui.config.AtUiConfig;
 import dev.atui.editor.EditorTokenManager;
 import dev.atui.editor.WebEditorHandler;
+import dev.atui.map.MinimapSampler;
+import dev.atui.map.Waypoint;
+import dev.atui.map.WaypointStore;
 import dev.atui.model.PageLoader;
 import dev.atui.model.PageRegistry;
 import dev.atui.model.UiPage;
@@ -17,6 +20,7 @@ import dev.atui.pack.ExternalPackDetector;
 import dev.atui.pack.PackDistributor;
 import dev.atui.pack.PackHttpServer;
 import dev.atui.pack.ResourcePackBuilder;
+import dev.atui.pack.VelocityPackPusher;
 import dev.atui.render.BossBarCanvasRenderer;
 import dev.atui.render.PlayerSkinCache;
 import dev.atui.session.SessionManager;
@@ -54,6 +58,7 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
     private static final List<String> BUNDLED_PAGES = List.of(
             "pages/hud/scoreboard.yml",
             "pages/hud/status_bar.yml",
+            "pages/hud/minimap.yml",
             "pages/screens/main_menu.yml"
     );
 
@@ -66,10 +71,13 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
     private DialogInputService dialogInputService;
     private ActionExecutor actionExecutor;
     private PlayerSkinCache playerSkinCache;
+    private WaypointStore waypointStore;
+    private MinimapSampler minimapSampler;
     private BossBarCanvasRenderer canvasRenderer;
     private ResourcePackBuilder packBuilder;
     private PackHttpServer packHttpServer;
     private PackDistributor packDistributor;
+    private VelocityPackPusher velocityPackPusher;
     private PlayerPrefsStore playerPrefsStore;
     private SessionManager sessionManager;
     private WorldScreenManager worldScreenManager;
@@ -87,9 +95,12 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
         this.dialogInputService = new DialogInputService(this);
         this.actionExecutor = new ActionExecutor(this, placeholders, dialogInputService);
         this.playerSkinCache = new PlayerSkinCache();
-        this.canvasRenderer = new BossBarCanvasRenderer(placeholders, playerSkinCache);
+        this.waypointStore = new WaypointStore(getLogger(), getDataFolder().toPath().resolve("waypoints"));
+        this.minimapSampler = new MinimapSampler(waypointStore);
+        this.canvasRenderer = new BossBarCanvasRenderer(placeholders, playerSkinCache, minimapSampler);
         this.packBuilder = new ResourcePackBuilder(getLogger(), getDataFolder().toPath());
         this.packHttpServer = new PackHttpServer(getLogger());
+        this.velocityPackPusher = new VelocityPackPusher(getLogger());
         this.webEditorHandler = new WebEditorHandler(
                 getLogger(),
                 getDataFolder().toPath(),
@@ -183,6 +194,7 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
             Files.createDirectories(root.resolve("pack"));
             Files.createDirectories(root.resolve("merge-packs"));
             Files.createDirectories(root.resolve("userdata"));
+            Files.createDirectories(root.resolve("waypoints"));
         } catch (IOException ex) {
             getLogger().warning("Could not create plugin folders: " + ex.getMessage());
         }
@@ -258,6 +270,9 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
             BuiltPack built = packBuilder.build(cfg, pageRegistry.all());
             packRef.set(built);
             packHttpServer.startOrRebind(cfg.pack().selfHost(), built);
+            if (cfg.velocity().enabled()) {
+                Bukkit.getAsyncScheduler().runNow(this, task -> velocityPackPusher.pushSync(cfg.velocity(), built));
+            }
             return built;
         } catch (IOException ex) {
             getLogger().severe("Failed to build atUI resource pack: " + ex.getMessage());
@@ -333,6 +348,25 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
 
     public WorldScreenManager worldScreens() {
         return worldScreenManager;
+    }
+
+    public WaypointStore waypoints() {
+        return waypointStore;
+    }
+
+    public MinimapSampler minimapSampler() {
+        return minimapSampler;
+    }
+
+    public void syncToVelocityAsync(Consumer<Boolean> callback) {
+        AtUiConfig cfg = configRef.get();
+        BuiltPack pack = packRef.get();
+        Bukkit.getAsyncScheduler().runNow(this, task -> {
+            boolean ok = velocityPackPusher.pushSync(cfg.velocity(), pack);
+            if (callback != null) {
+                Bukkit.getGlobalRegionScheduler().run(this, main -> callback.accept(ok));
+            }
+        });
     }
 
     public List<ExternalPackDetector.DetectedPack> detectExternalPacks() {
@@ -451,5 +485,21 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
     @Override
     public Collection<WorldScreen> getWorldScreens() {
         return worldScreenManager.all();
+    }
+
+    @Override
+    public void addPersonalWaypoint(Player player, Waypoint waypoint) {
+        waypointStore.addPersonalWaypoint(player.getUniqueId(), waypoint);
+        minimapSampler.invalidatePlayer(player.getUniqueId());
+    }
+
+    @Override
+    public void addServerWaypoint(Waypoint waypoint) {
+        waypointStore.addServerWaypoint(waypoint);
+    }
+
+    @Override
+    public List<Waypoint> getWaypoints(Player player) {
+        return waypointStore.listAllForPlayer(player.getUniqueId());
     }
 }

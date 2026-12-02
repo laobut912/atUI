@@ -1,0 +1,8 @@
+{
+  "id": "atui",
+  "name": "atUI",
+  "version": "${version}",
+  "description": "atUI Velocity Proxy Pack Sync: merges resource packs uploaded by backend servers into one unified network pack.",
+  "authors": ["atUI"],
+  "main": "dev.atui.velocity.AtUiVelocityPlugin"
+}

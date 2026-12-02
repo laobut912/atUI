@@ -103,6 +103,10 @@ public record BuiltPack(
         return glyph(ResourcePackBuilder.headRowKey(pageId, elementId, row), offsetY);
     }
 
+    public GlyphRef minimapRowGlyph(String pageId, String elementId, int row, int offsetY) {
+        return glyph(ResourcePackBuilder.minimapRowKey(pageId, elementId, row), offsetY);
+    }
+
     public int snapHudOffsetY(int rawOffsetY) {
         if (hudYRange <= 0 || hudYStep <= 0) {
             return 0;

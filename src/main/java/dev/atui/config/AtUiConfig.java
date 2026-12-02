@@ -16,7 +16,8 @@ public record AtUiConfig(
         DebugConfig debug,
         EditorConfig editor,
         PackMergeConfig packMerge,
-        WorldScreenConfig worldScreens
+        WorldScreenConfig worldScreens,
+        VelocityConfig velocity
 ) {
 
     public AtUiConfig(
@@ -26,7 +27,20 @@ public record AtUiConfig(
             DebugConfig debug,
             EditorConfig editor
     ) {
-        this(pack, rendering, cursor, debug, editor, PackMergeConfig.DEFAULT, WorldScreenConfig.DEFAULT);
+        this(pack, rendering, cursor, debug, editor,
+                PackMergeConfig.DEFAULT, WorldScreenConfig.DEFAULT, VelocityConfig.DEFAULT);
+    }
+
+    public AtUiConfig(
+            PackConfig pack,
+            RenderingConfig rendering,
+            CursorConfig cursor,
+            DebugConfig debug,
+            EditorConfig editor,
+            PackMergeConfig packMerge,
+            WorldScreenConfig worldScreens
+    ) {
+        this(pack, rendering, cursor, debug, editor, packMerge, worldScreens, VelocityConfig.DEFAULT);
     }
 
     public record PackConfig(
@@ -103,6 +117,21 @@ public record AtUiConfig(
         public static final WorldScreenConfig DEFAULT = new WorldScreenConfig(20, 1.0f);
     }
 
+    public record VelocityConfig(
+            boolean enabled,
+            String proxyUrl,
+            String secret,
+            String serverName
+    ) {
+        public static final VelocityConfig DEFAULT = new VelocityConfig(false, "http://127.0.0.1:8195", "", "backend");
+
+        public String normalizedProxyUrl() {
+            if (proxyUrl == null) return "";
+            String t = proxyUrl.trim();
+            return t.endsWith("/") ? t.substring(0, t.length() - 1) : t;
+        }
+    }
+
     public static AtUiConfig from(FileConfiguration cfg) {
         SelfHostConfig selfHost = new SelfHostConfig(
                 cfg.getBoolean("resource-pack.self-host.enabled", true),
@@ -165,7 +194,14 @@ public record AtUiConfig(
                 (float) clampDouble(cfg.getDouble("world-screens.view-range", 1.0), 0.25, 4.0)
         );
 
-        return new AtUiConfig(pack, rendering, cursor, debug, editor, packMerge, worldScreens);
+        VelocityConfig velocity = new VelocityConfig(
+                cfg.getBoolean("velocity.enabled", false),
+                cfg.getString("velocity.proxy-url", "http://127.0.0.1:8195"),
+                cfg.getString("velocity.secret", ""),
+                cfg.getString("velocity.server-name", "survival")
+        );
+
+        return new AtUiConfig(pack, rendering, cursor, debug, editor, packMerge, worldScreens, velocity);
     }
 
     private static BossBar.Color parseBossBarColor(String raw) {

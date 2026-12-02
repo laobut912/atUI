@@ -85,3 +85,13 @@ world-screens:
   refresh-ticks: 20
   # Khoảng cách hiển thị mặc định (hệ số view-range của Minecraft Display entity)
   view-range: 1.0
+
+velocity:
+  # Bật đồng bộ resource pack lên Velocity proxy (thả chung file atUI.jar lên Velocity)
+  enabled: false
+  # Địa chỉ HTTP nhận pack trên Velocity proxy (khớp receive.port trong velocity-config.yml)
+  proxy-url: "http://127.0.0.1:8195"
+  # Khóa bí mật dùng chung giữa backend và Velocity proxy (nhớ đổi khi đưa lên production)
+  secret: "change-me-atui-secret"
+  # Tên định danh của server backend này trên mạng Velocity
+  server-name: "survival"

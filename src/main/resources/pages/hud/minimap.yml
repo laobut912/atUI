@@ -1,0 +1,94 @@
+# ==============================================================================
+#  atUI Sample HUD: Live Minimap + La bàn + Waypoints góc trên bên phải
+#  Bật bằng: /atui hud on minimap  |  Thêm điểm đánh dấu: /atui waypoint add home
+# ==============================================================================
+id: minimap
+title: "Bản đồ thu nhỏ (Live Minimap)"
+mode: HUD
+auto-open: false
+movable: true
+refresh-ticks: 10
+canvas:
+  width: 480
+  height: 270
+
+themes:
+  default:
+    card: "#E00B1220"
+    card_end: "#EA111B2E"
+    border: "#FF334155"
+    title: "#FF7DD3FC"
+    text: "#FFE2E8F0"
+    muted: "#FF94A3B8"
+  neon:
+    card: "#E8070514"
+    card_end: "#F0140A2B"
+    border: "#FFFF3DF2"
+    title: "#FF2EF2FF"
+    text: "#FFFFFFFF"
+    muted: "#FFC4B5FD"
+  glass:
+    card: "#DCE2E8F0"
+    card_end: "#E6F8FAFC"
+    border: "#FFFFFFFF"
+    title: "#FF1D4ED8"
+    text: "#FF0F172A"
+    muted: "#FF475569"
+  emerald:
+    card: "#DC061A14"
+    card_end: "#E80A2920"
+    border: "#FF10B981"
+    title: "#FF6EE7B7"
+    text: "#FFECFDF5"
+    muted: "#FFA7F3D0"
+
+elements:
+  - id: frame
+    type: panel
+    x: 400
+    y: 8
+    width: 72
+    height: 92
+    z: 1
+    color: "@card"
+    gradient-end: "@card_end"
+    border-color: "@border"
+    border-width: 1
+    radius: 6
+    shadow: true
+
+  - id: header_dir
+    type: text
+    x: 400
+    y: 12
+    width: 72
+    z: 3
+    text: "✦ %player_facing% • %player_biome%"
+    size: 6
+    align: CENTER
+    color: "@title"
+    bold: true
+
+  - id: terrain
+    type: minimap
+    x: 406
+    y: 22
+    size: 60
+    grid-size: 20
+    blocks-per-cell: 2
+    z: 2
+    rotate: true
+    show-players: true
+    show-waypoints: true
+    border-color: "@border"
+
+  - id: coords_line
+    type: text
+    x: 400
+    y: 86
+    width: 72
+    z: 3
+    text: "%player_x%, %player_y%, %player_z%"
+    size: 6
+    align: CENTER
+    color: "@text"

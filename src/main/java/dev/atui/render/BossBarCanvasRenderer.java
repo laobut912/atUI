@@ -1,6 +1,7 @@
 package dev.atui.render;
 
 import dev.atui.config.AtUiConfig;
+import dev.atui.map.MinimapSampler;
 import dev.atui.model.PageMode;
 import dev.atui.model.TextAlign;
 import dev.atui.model.UiColor;
@@ -33,10 +34,12 @@ public final class BossBarCanvasRenderer {
 
     private final PlaceholderEngine placeholders;
     private final PlayerSkinCache skinCache;
+    private final MinimapSampler minimapSampler;
 
-    public BossBarCanvasRenderer(PlaceholderEngine placeholders, PlayerSkinCache skinCache) {
+    public BossBarCanvasRenderer(PlaceholderEngine placeholders, PlayerSkinCache skinCache, MinimapSampler minimapSampler) {
         this.placeholders = placeholders;
         this.skinCache = skinCache;
+        this.minimapSampler = minimapSampler;
     }
 
     public Component renderComposite(
@@ -167,6 +170,9 @@ public final class BossBarCanvasRenderer {
                 case UiElement.PlayerHeadElement head -> emitPlayerHead(
                         out, player, pack, page.id(), head, offsetX, offsetY, canvasW
                 );
+                case UiElement.MinimapElement mm -> emitMinimap(
+                        out, player, pack, page.id(), mm, offsetX, offsetY, canvasW
+                );
                 case UiElement.ProgressBarElement bar -> {
                     double value = placeholders.evaluateNumber(bar.valueExpr(), player, sessionVars, 0.0);
                     double max = Math.max(0.0001, placeholders.evaluateNumber(bar.maxExpr(), player, sessionVars, 100.0));
@@ -265,6 +271,46 @@ public final class BossBarCanvasRenderer {
                         .color(TextColor.color(rgb))
                         .shadowColor(ShadowColor.none()));
                 if (col < 7) {
+                    out.append(SpaceGlyphs.advance(-1));
+                }
+            }
+            out.append(SpaceGlyphs.advance(-(startOffset + rowTotalAdvance)));
+        }
+    }
+
+    private void emitMinimap(
+            TextComponent.Builder out,
+            Player player,
+            BuiltPack pack,
+            String pageId,
+            UiElement.MinimapElement mm,
+            int offsetX,
+            int offsetY,
+            int canvasWidth
+    ) {
+        if (minimapSampler == null) {
+            return;
+        }
+        int grid = mm.gridSize();
+        int cell = Math.max(2, mm.size() / grid);
+        int[] pixels = minimapSampler.sample(player, mm);
+        int startOffset = (mm.x() + offsetX) - (canvasWidth / 2);
+        int rowTotalAdvance = (grid * cell) + 1;
+
+        for (int row = 0; row < grid; row++) {
+            BuiltPack.GlyphRef rowGlyph = pack.minimapRowGlyph(pageId, mm.id(), row, offsetY);
+            if (rowGlyph == null) {
+                continue;
+            }
+            out.append(SpaceGlyphs.advance(startOffset));
+            int rowBase = row * grid;
+            for (int col = 0; col < grid; col++) {
+                int rgb = pixels[rowBase + col];
+                out.append(Component.text(rowGlyph.codepoint())
+                        .font(rowGlyph.fontKey())
+                        .color(TextColor.color(rgb))
+                        .shadowColor(ShadowColor.none()));
+                if (col < grid - 1) {
                     out.append(SpaceGlyphs.advance(-1));
                 }
             }

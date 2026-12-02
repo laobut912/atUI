@@ -1,7 +1,9 @@
 package dev.atui.command;
 
 import dev.atui.AtUiPlugin;
+import dev.atui.map.Waypoint;
 import dev.atui.model.PageMode;
+import dev.atui.model.UiColor;
 import dev.atui.model.UiPage;
 import dev.atui.pack.BuiltPack;
 import dev.atui.pack.ExternalPackDetector;
@@ -52,6 +54,7 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
             case "list" -> handleList(sender);
             case "pack" -> handlePack(sender, args);
             case "screen" -> handleScreen(sender, args);
+            case "waypoint", "wp" -> handleWaypoint(sender, args);
             case "reload" -> handleReload(sender);
             case "editor" -> handleEditor(sender, args);
             case "sensitivity", "sens" -> handleSensitivity(sender, args);
@@ -308,6 +311,16 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
                     msg(sender, "<green>Đã gửi resource pack cho " + sent + " người chơi đang online.</green>");
                 }
             }
+            case "sync" -> {
+                if (!plugin.atUiConfig().velocity().enabled()) {
+                    msg(sender, "<yellow>Đồng bộ Velocity đang tắt (velocity.enabled: false trong config.yml).</yellow>");
+                    return;
+                }
+                msg(sender, "<gray>Đang đồng bộ pack lên Velocity proxy...</gray>");
+                plugin.syncToVelocityAsync(ok -> msg(sender, ok
+                        ? "<green>Đã đồng bộ pack lên Velocity proxy thành công!</green>"
+                        : "<red>Không thể kết nối Velocity proxy (kiểm tra proxy-url & secret).</red>"));
+            }
             case "plugins" -> {
                 List<ExternalPackDetector.DetectedPack> detected = plugin.detectExternalPacks();
                 if (detected.isEmpty()) {
@@ -432,6 +445,90 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private void handleWaypoint(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            msg(sender, "<red>Lệnh waypoint chỉ dành cho người chơi trong game.</red>");
+            return;
+        }
+        if (!player.hasPermission("atui.command.waypoint")) {
+            msg(player, "<red>Bạn không có quyền sử dụng waypoints.</red>");
+            return;
+        }
+        String action = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "list";
+        switch (action) {
+            case "add" -> {
+                if (args.length < 3) {
+                    msg(player, "<yellow>Cách dùng:</yellow> <white>/atui waypoint add <tên> [#màu] [server]</white>");
+                    return;
+                }
+                String name = args[2];
+                UiColor color = new UiColor(0xFFEF4444);
+                boolean isServer = false;
+                for (int i = 3; i < args.length; i++) {
+                    if (args[i].equalsIgnoreCase("server")) {
+                        isServer = true;
+                    } else {
+                        color = UiColor.parse(args[i], color);
+                    }
+                }
+                if (isServer && !player.hasPermission("atui.command.waypoint.server")) {
+                    msg(player, "<red>Bạn không có quyền tạo server waypoint.</red>");
+                    return;
+                }
+                Location loc = player.getLocation();
+                Waypoint wp = new Waypoint(name, loc.getWorld().getName(),
+                        loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), color, isServer);
+                if (isServer) {
+                    plugin.addServerWaypoint(wp);
+                    msg(player, "<green>Đã thêm server waypoint</green> <aqua>" + wp.name() + "</aqua> <gray>tại ("
+                            + wp.x() + ", " + wp.y() + ", " + wp.z() + ").</gray>");
+                } else {
+                    plugin.addPersonalWaypoint(player, wp);
+                    msg(player, "<green>Đã thêm waypoint cá nhân</green> <aqua>" + wp.name() + "</aqua> <gray>tại ("
+                            + wp.x() + ", " + wp.y() + ", " + wp.z() + ").</gray>");
+                }
+            }
+            case "remove", "delete" -> {
+                if (args.length < 3) {
+                    msg(player, "<yellow>Cách dùng:</yellow> <white>/atui waypoint remove <tên> [server]</white>");
+                    return;
+                }
+                boolean isServer = args.length >= 4 && args[3].equalsIgnoreCase("server");
+                if (isServer) {
+                    if (!player.hasPermission("atui.command.waypoint.server")) {
+                        msg(player, "<red>Bạn không có quyền xóa server waypoint.</red>");
+                        return;
+                    }
+                    boolean ok = plugin.waypoints().removeServerWaypoint(args[2]);
+                    msg(player, ok ? "<green>Đã xóa server waypoint</green> <aqua>" + args[2] + "</aqua>."
+                            : "<red>Không tìm thấy server waypoint:</red> <white>" + args[2] + "</white>");
+                } else {
+                    boolean ok = plugin.waypoints().removePersonalWaypoint(player.getUniqueId(), args[2]);
+                    plugin.minimapSampler().invalidatePlayer(player.getUniqueId());
+                    msg(player, ok ? "<green>Đã xóa waypoint</green> <aqua>" + args[2] + "</aqua>."
+                            : "<red>Không tìm thấy waypoint cá nhân:</red> <white>" + args[2] + "</white>");
+                }
+            }
+            default -> {
+                List<Waypoint> all = plugin.waypoints().listAllForPlayer(player.getUniqueId());
+                if (all.isEmpty()) {
+                    msg(player, "<gray>Chưa có waypoint nào. Dùng /atui waypoint add <tên> để đánh dấu vị trí hiện tại.</gray>");
+                    return;
+                }
+                Location loc = player.getLocation();
+                msg(player, "<aqua>Danh sách Waypoints (" + all.size() + "):</aqua>");
+                for (Waypoint wp : all) {
+                    String tag = wp.serverWide() ? "<gold>[SERVER]</gold>" : "<aqua>[CÁ NHÂN]</aqua>";
+                    String dist = wp.worldName().equalsIgnoreCase(loc.getWorld().getName())
+                            ? wp.distance2D(loc.getBlockX(), loc.getBlockZ()) + "m"
+                            : wp.worldName();
+                    player.sendMessage(MINI.deserialize("  " + tag + " <white>" + wp.name() + "</white> <gray>("
+                            + wp.x() + ", " + wp.y() + ", " + wp.z() + " • " + dist + ")</gray>"));
+                }
+            }
+        }
+    }
+
     private void handleReload(CommandSender sender) {
         if (!sender.hasPermission("atui.command.reload")) {
             msg(sender, "<red>Bạn không có quyền reload plugin.</red>");
@@ -519,8 +616,9 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(MINI.deserialize("  <white>/atui hud <editor|on|off|toggle|theme|move|reset|list> [id]</white> <gray>- Tùy chỉnh HUD cá nhân</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui sensitivity <0.2-3.0></white> <gray>- Chỉnh độ nhạy con trỏ chuột</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui list</white> <gray>- Xem danh sách trang đã nạp</gray>"));
-        sender.sendMessage(MINI.deserialize("  <white>/atui pack <info|rebuild|send|check|plugins></white> <gray>- Quản lý & gộp resource pack</gray>"));
+        sender.sendMessage(MINI.deserialize("  <white>/atui pack <info|rebuild|send|check|plugins|sync></white> <gray>- Quản lý & gộp resource pack</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui screen <place|remove|list|reload></white> <gray>- Đặt màn hình 3D trên tường</gray>"));
+        sender.sendMessage(MINI.deserialize("  <white>/atui waypoint <add|remove|list></white> <gray>- Đánh dấu điểm trên Live Minimap</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui editor [open|status|revoke]</white> <gray>- Mở Web Visual Editor tự host</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui reload</white> <gray>- Tải lại config, pages và pack</gray>"));
     }
@@ -532,16 +630,17 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return filter(List.of("open", "close", "hud", "screen", "editor", "list", "pack", "reload", "sensitivity", "help"), args[0]);
+            return filter(List.of("open", "close", "hud", "waypoint", "screen", "editor", "list", "pack", "reload", "sensitivity", "help"), args[0]);
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (args.length == 2) {
             return switch (sub) {
                 case "open", "close" -> filter(plugin.pageRegistry().all().stream().map(UiPage::id).toList(), args[1]);
                 case "hud" -> filter(List.of("editor", "on", "off", "toggle", "theme", "move", "reset", "list"), args[1]);
+                case "waypoint", "wp" -> filter(List.of("add", "remove", "list"), args[1]);
                 case "screen" -> filter(List.of("place", "remove", "list", "reload"), args[1]);
                 case "editor" -> filter(List.of("open", "status", "revoke"), args[1]);
-                case "pack" -> filter(List.of("info", "rebuild", "send", "check", "plugins"), args[1]);
+                case "pack" -> filter(List.of("info", "rebuild", "send", "check", "plugins", "sync"), args[1]);
                 case "sensitivity", "sens" -> filter(List.of("0.5", "1.0", "1.5", "2.0"), args[1]);
                 default -> List.of();
             };

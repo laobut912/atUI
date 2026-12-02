@@ -6,6 +6,7 @@ group = "dev.atui"
 version = providers.gradleProperty("pluginVersion").get()
 
 val paperApiVersion = providers.gradleProperty("paperApiVersion").get()
+val velocityApiVersion = providers.gradleProperty("velocityApiVersion").get()
 
 java {
     toolchain {
@@ -23,8 +24,10 @@ repositories {
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:$paperApiVersion")
+    compileOnly("com.velocitypowered:velocity-api:$velocityApiVersion")
 
     testImplementation("io.papermc.paper:paper-api:$paperApiVersion")
+    testImplementation("com.velocitypowered:velocity-api:$velocityApiVersion")
     testImplementation(platform("org.junit:junit-bom:5.11.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -40,7 +43,7 @@ tasks.processResources {
     filteringCharset = "UTF-8"
     val props = mapOf("version" to version.toString())
     inputs.properties(props)
-    filesMatching("plugin.yml") {
+    filesMatching(listOf("plugin.yml", "velocity-plugin.json")) {
         expand(props)
     }
 }

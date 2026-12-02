@@ -162,6 +162,11 @@ public record UiPage(
             case UiElement.ImageElement img -> img;
             case UiElement.GifElement gif -> gif;
             case UiElement.PlayerHeadElement head -> head;
+            case UiElement.MinimapElement mm -> new UiElement.MinimapElement(
+                    mm.id(), mm.x(), mm.y(), mm.size(), mm.gridSize(), mm.blocksPerCell(),
+                    mm.zIndex(), mm.visibleIf(), mm.rotate(), mm.showPlayers(), mm.showWaypoints(),
+                    pick(palette, bindings, "border-color", mm.borderColor()), mm.cornerRadius()
+            );
         };
     }
 

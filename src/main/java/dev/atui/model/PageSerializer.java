@@ -115,6 +115,23 @@ public final class PageSerializer {
                 }
                 map.put("hat", head.showHat());
             }
+            case UiElement.MinimapElement mm -> {
+                map.put("type", "minimap");
+                map.put("x", mm.x());
+                map.put("y", mm.y());
+                map.put("size", mm.size());
+                map.put("grid-size", mm.gridSize());
+                map.put("blocks-per-cell", mm.blocksPerCell());
+                map.put("z", mm.zIndex());
+                if (mm.visibleIf() != null && !mm.visibleIf().isBlank()) {
+                    map.put("visible-if", mm.visibleIf());
+                }
+                map.put("rotate", mm.rotate());
+                map.put("show-players", mm.showPlayers());
+                map.put("show-waypoints", mm.showWaypoints());
+                map.put("border-color", colorOrToken(bindings, "border-color", mm.borderColor()));
+                map.put("radius", mm.cornerRadius());
+            }
             case UiElement.TextElement t -> {
                 map.put("type", "text");
                 map.put("x", t.x());

@@ -32,6 +32,8 @@ permissions:
       atui.command.reload: true
       atui.command.editor: true
       atui.command.screen: true
+      atui.command.waypoint: true
+      atui.command.waypoint.server: true
       atui.command.hud: true
       atui.command.sensitivity: true
   atui.command.open:
@@ -66,4 +68,10 @@ permissions:
     default: op
   atui.command.screen:
     description: Place, remove, and manage 3D World Screens (/atui screen)
+    default: op
+  atui.command.waypoint:
+    description: Manage your personal minimap waypoints (/atui waypoint)
+    default: true
+  atui.command.waypoint.server:
+    description: Manage server-wide minimap waypoints visible to all players
     default: op

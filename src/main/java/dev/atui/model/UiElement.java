@@ -10,6 +10,7 @@ public sealed interface UiElement permits
         UiElement.ImageElement,
         UiElement.GifElement,
         UiElement.PlayerHeadElement,
+        UiElement.MinimapElement,
         UiElement.TextElement,
         UiElement.ProgressBarElement,
         UiElement.ButtonElement {
@@ -92,6 +93,37 @@ public sealed interface UiElement permits
             int zIndex,
             String visibleIf,
             boolean showHat
+    ) implements UiElement {
+
+        @Override
+        public int width() {
+            return size;
+        }
+
+        @Override
+        public int height() {
+            return size;
+        }
+    }
+
+    /**
+     * Live top-down terrain minimap with optional player-heading rotation, nearby player dots,
+     * and edge-clamped personal/server waypoints rendered using shared single-pixel glyphs.
+     */
+    record MinimapElement(
+            String id,
+            int x,
+            int y,
+            int size,
+            int gridSize,
+            int blocksPerCell,
+            int zIndex,
+            String visibleIf,
+            boolean rotate,
+            boolean showPlayers,
+            boolean showWaypoints,
+            UiColor borderColor,
+            int cornerRadius
     ) implements UiElement {
 
         @Override

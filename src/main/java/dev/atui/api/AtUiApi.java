@@ -1,5 +1,6 @@
 package dev.atui.api;
 
+import dev.atui.map.Waypoint;
 import dev.atui.model.UiPage;
 import dev.atui.world.WallFacing;
 import dev.atui.world.WorldScreen;
@@ -8,6 +9,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -64,4 +66,10 @@ public interface AtUiApi {
     boolean removeWorldScreen(String screenId);
 
     Collection<WorldScreen> getWorldScreens();
+
+    void addPersonalWaypoint(Player player, Waypoint waypoint);
+
+    void addServerWaypoint(Waypoint waypoint);
+
+    List<Waypoint> getWaypoints(Player player);
 }

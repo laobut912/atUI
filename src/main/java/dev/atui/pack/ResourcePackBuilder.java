@@ -203,6 +203,24 @@ public final class ResourcePackBuilder {
                             );
                         }
                     }
+                    case UiElement.MinimapElement mm -> {
+                        if (!sharedPixelWritten) {
+                            zipEntries.put("assets/atui/textures/ui/pixel.png", toPng(bakeSolidWhitePixel()));
+                            sharedPixelWritten = true;
+                        }
+                        int grid = mm.gridSize();
+                        int cell = Math.max(2, mm.size() / grid);
+                        for (int row = 0; row < grid; row++) {
+                            int rowY = mm.y() + (row * cell);
+                            int rowAscent = anchorY - rowY;
+                            nextCodepoint = registerSharedTextureGlyph(
+                                    uiFontProviders, graphicGlyphs, movableSpecs,
+                                    minimapRowKey(page.id(), mm.id(), row),
+                                    "atui:ui/pixel.png",
+                                    cell, rowAscent, cell + 1, nextCodepoint, movableHud
+                            );
+                        }
+                    }
                     case UiElement.ProgressBarElement bar -> {
                         int ascent = Math.min(bar.height(), anchorY - bar.y());
                         for (int step = 0; step <= bar.steps(); step++) {
@@ -583,6 +601,10 @@ public final class ResourcePackBuilder {
 
     public static String headRowKey(String pageId, String elementId, int row) {
         return pageId + "::" + elementId + "::head_r" + row;
+    }
+
+    public static String minimapRowKey(String pageId, String elementId, int row) {
+        return pageId + "::" + elementId + "::mm_r" + row;
     }
 
     private static String sanitize(String raw) {

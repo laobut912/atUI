@@ -223,6 +223,27 @@ public final class PageLoader {
                         boolVal(map, "hat", true)
                 );
             }
+            case "minimap", "map" -> {
+                int grid = clamp(intVal(map, "grid-size", 20), 8, 32);
+                int rawSize = clamp(intVal(map, "size", intVal(map, "width", grid * 3)), grid * 2, 160);
+                yield new UiElement.MinimapElement(
+                        elemId,
+                        x,
+                        y,
+                        rawSize,
+                        grid,
+                        clamp(intVal(map, "blocks-per-cell", 2), 1, 8),
+                        z,
+                        visibleIf,
+                        boolVal(map, "rotate", true),
+                        boolVal(map, "show-players", true),
+                        boolVal(map, "show-waypoints", true),
+                        map.containsKey("border-color")
+                                ? parseColor(map, "border-color", new UiColor(0xFF334155), defaultPalette, elemBindings)
+                                : new UiColor(0xFF334155),
+                        clamp(intVal(map, "radius", 3), 0, 12)
+                );
+            }
             case "text", "label" -> {
                 int fontSize = clamp(intVal(map, "size", 8), 6, 24);
                 yield new UiElement.TextElement(

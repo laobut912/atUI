@@ -82,6 +82,17 @@ public final class PageJsonCodec {
                 obj.addProperty("size", head.size());
                 obj.addProperty("showHat", head.showHat());
             }
+            case UiElement.MinimapElement mm -> {
+                obj.addProperty("type", "minimap");
+                obj.addProperty("size", mm.size());
+                obj.addProperty("gridSize", mm.gridSize());
+                obj.addProperty("blocksPerCell", mm.blocksPerCell());
+                obj.addProperty("rotate", mm.rotate());
+                obj.addProperty("showPlayers", mm.showPlayers());
+                obj.addProperty("showWaypoints", mm.showWaypoints());
+                obj.addProperty("borderColor", mm.borderColor() == null ? "" : mm.borderColor().toHex());
+                obj.addProperty("cornerRadius", mm.cornerRadius());
+            }
             case UiElement.TextElement t -> {
                 obj.addProperty("type", "text");
                 obj.addProperty("text", t.text());
@@ -221,6 +232,20 @@ public final class PageJsonCodec {
                 int snappedSize = Math.max(8, Math.min(48, (rawSize / 8) * 8));
                 yield new UiElement.PlayerHeadElement(
                         rawId, x, y, snappedSize, z, visibleIf, bool(obj, "showHat", true)
+                );
+            }
+            case "minimap" -> {
+                int grid = clamp(num(obj, "gridSize", 20), 8, 32);
+                int size = clamp(num(obj, "size", num(obj, "width", grid * 3)), grid * 2, 160);
+                yield new UiElement.MinimapElement(
+                        rawId, x, y, size, grid,
+                        clamp(num(obj, "blocksPerCell", 2), 1, 8),
+                        z, visibleIf,
+                        bool(obj, "rotate", true),
+                        bool(obj, "showPlayers", true),
+                        bool(obj, "showWaypoints", true),
+                        UiColor.parse(str(obj, "borderColor", "#FF334155"), new UiColor(0xFF334155)),
+                        clamp(num(obj, "cornerRadius", 3), 0, 12)
                 );
             }
             case "text" -> {

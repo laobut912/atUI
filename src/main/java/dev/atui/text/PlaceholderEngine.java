@@ -191,6 +191,7 @@ public final class PlaceholderEngine {
             case "player_biome" -> loc.getWorld() != null
                     ? formatBiome(loc.getBlock().getBiome().key().value())
                     : "Unknown";
+            case "player_facing" -> cardinalFacing(loc.getYaw());
             case "player_gamemode" -> player.getGameMode().name();
             default -> null;
         };
@@ -223,6 +224,13 @@ public final class PlaceholderEngine {
             return s.substring(1, s.length() - 1);
         }
         return s;
+    }
+
+    private static String cardinalFacing(float yaw) {
+        float norm = ((yaw % 360f) + 360f) % 360f;
+        String[] dirs = { "S", "SW", "W", "NW", "N", "NE", "E", "SE" };
+        int idx = Math.round(norm / 45f) % 8;
+        return dirs[idx];
     }
 
     private static String formatBiome(String key) {
