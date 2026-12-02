@@ -69,5 +69,19 @@ web-editor:
   enabled: true
   # Thời gian hiệu lực của đường dẫn phiên chỉnh sửa (phút)
   token-ttl-minutes: 30
-  # Cho phép upload ảnh PNG từ trình duyệt vào plugins/atUI/images/
+  # Cho phép upload ảnh PNG/GIF từ trình duyệt vào plugins/atUI/images/
   allow-image-upload: true
+
+pack-merge:
+  # Tự động gộp các file .zip trong plugins/atUI/merge-packs/ vào atui-pack.zip
+  enabled: true
+  # Tự phát hiện và gộp pack đầu ra của Nexo, ItemsAdder, Oraxen, CraftEngine nếu có cài
+  auto-detect-plugins: true
+  # Danh sách đường dẫn file .zip bổ sung cần gộp (tương đối theo thư mục gốc server hoặc tuyệt đối)
+  extra-zips: []
+
+world-screens:
+  # Chu kỳ cập nhật nội dung màn hình 3D trên tường (tick, mặc định 20 ticks = 1 giây)
+  refresh-ticks: 20
+  # Khoảng cách hiển thị mặc định (hệ số view-range của Minecraft Display entity)
+  view-range: 1.0

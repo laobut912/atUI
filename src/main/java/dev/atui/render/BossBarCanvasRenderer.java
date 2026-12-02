@@ -114,6 +114,19 @@ public final class BossBarCanvasRenderer {
         return out.build();
     }
 
+    /**
+     * Renders a single {@link UiPage} cleanly for a 3D {@code TextDisplay} wall screen
+     * (no backdrop dimming, no mouse cursor, using server-level placeholder context).
+     */
+    public Component renderWorldPage(UiPage page, BuiltPack pack, String theme) {
+        if (page == null || pack == null) {
+            return Component.empty();
+        }
+        TextComponent.Builder out = Component.text();
+        renderPage(out, null, pack, page, null, 0, 0, page.normalizeTheme(theme), Map.of());
+        return out.build();
+    }
+
     private void renderPage(
             TextComponent.Builder out,
             Player player,

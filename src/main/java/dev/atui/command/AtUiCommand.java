@@ -4,9 +4,14 @@ import dev.atui.AtUiPlugin;
 import dev.atui.model.PageMode;
 import dev.atui.model.UiPage;
 import dev.atui.pack.BuiltPack;
+import dev.atui.pack.ExternalPackDetector;
+import dev.atui.pack.PackMerger;
 import dev.atui.session.PlayerUiSession;
+import dev.atui.world.WallFacing;
+import dev.atui.world.WorldScreen;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -46,6 +51,7 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
             case "hud" -> handleHud(sender, args);
             case "list" -> handleList(sender);
             case "pack" -> handlePack(sender, args);
+            case "screen" -> handleScreen(sender, args);
             case "reload" -> handleReload(sender);
             case "editor" -> handleEditor(sender, args);
             case "sensitivity", "sens" -> handleSensitivity(sender, args);
@@ -302,6 +308,39 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
                     msg(sender, "<green>Đã gửi resource pack cho " + sent + " người chơi đang online.</green>");
                 }
             }
+            case "plugins" -> {
+                List<ExternalPackDetector.DetectedPack> detected = plugin.detectExternalPacks();
+                if (detected.isEmpty()) {
+                    msg(sender, "<gray>Không phát hiện pack ngoài nào (Nexo/ItemsAdder/Oraxen/CraftEngine hoặc merge-packs/*.zip).</gray>");
+                    return;
+                }
+                msg(sender, "<aqua>Các nguồn Resource Pack phát hiện được (" + detected.size() + "):</aqua>");
+                for (ExternalPackDetector.DetectedPack dp : detected) {
+                    String st = dp.zipExists() ? "<green>[SẴN SÀNG]</green>" : "<yellow>[CHƯA CÓ ZIP]</yellow>";
+                    sender.sendMessage(MINI.deserialize("  " + st + " <white>" + dp.source() + "</white> <gray>(" + dp.zipPath().getFileName() + ")</gray>"));
+                }
+            }
+            case "check" -> {
+                BuiltPack pack = plugin.currentPack();
+                if (pack == null) {
+                    msg(sender, "<red>Resource pack chưa được build.</red>");
+                    return;
+                }
+                PackMerger.MergeReport report = pack.mergeReport();
+                msg(sender, "<aqua>Báo cáo hợp nhất Resource Pack:</aqua>");
+                sender.sendMessage(MINI.deserialize("  <gray>Chế độ Pack Merge:</gray> "
+                        + (plugin.atUiConfig().packMerge().enabled() ? "<green>ĐANG BẬT</green>" : "<yellow>ĐANG TẮT</yellow>")));
+                sender.sendMessage(MINI.deserialize("  <gray>Nguồn đã gộp:</gray> <white>"
+                        + (report.mergedSources().isEmpty() ? "(không có)" : String.join(", ", report.mergedSources())) + "</white>"));
+                sender.sendMessage(MINI.deserialize("  <gray>Số file gộp vào:</gray> <white>" + report.importedEntries()
+                        + "</white> <gray>| JSON nối thông minh:</gray> <aqua>" + report.mergedJsonFiles() + "</aqua>"));
+                if (!report.warnings().isEmpty()) {
+                    sender.sendMessage(MINI.deserialize("  <yellow>Cảnh báo (" + report.warnings().size() + "):</yellow>"));
+                    for (String w : report.warnings()) {
+                        sender.sendMessage(MINI.deserialize("    <yellow>• " + w + "</yellow>"));
+                    }
+                }
+            }
             default -> {
                 BuiltPack pack = plugin.currentPack();
                 if (pack == null) {
@@ -318,6 +357,77 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(MINI.deserialize("  <gray>HTTP Self-Host:</gray> "
                         + (plugin.packHttpServer().isRunning() ? "<green>Đang chạy</green>" : "<yellow>Đang tắt</yellow>")));
                 sender.sendMessage(MINI.deserialize("  <gray>URL tải:</gray> <white>" + (url != null ? url : "(chưa cấu hình)") + "</white>"));
+            }
+        }
+    }
+
+    private void handleScreen(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("atui.command.screen")) {
+            msg(sender, "<red>Bạn không có quyền quản lý màn hình 3D.</red>");
+            return;
+        }
+        String action = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "list";
+        switch (action) {
+            case "place" -> {
+                if (!(sender instanceof Player player)) {
+                    msg(sender, "<red>Lệnh đặt màn hình 3D chỉ dùng được trong game.</red>");
+                    return;
+                }
+                if (args.length < 3) {
+                    msg(sender, "<yellow>Cách dùng:</yellow> <white>/atui screen place <page_id> [scale] [theme]</white>");
+                    return;
+                }
+                Optional<UiPage> pageOpt = plugin.pageRegistry().get(args[2]);
+                if (pageOpt.isEmpty()) {
+                    msg(sender, "<red>Không tìm thấy trang UI:</red> <white>" + args[2] + "</white>");
+                    return;
+                }
+                float scale = 1.0f;
+                if (args.length >= 4) {
+                    try {
+                        scale = Float.parseFloat(args[3].replace(',', '.'));
+                    } catch (NumberFormatException ignored) {
+                        msg(sender, "<red>Scale không hợp lệ (ví dụ: 0.5, 1.0, 2.0).</red>");
+                        return;
+                    }
+                }
+                String theme = args.length >= 5 ? args[4] : "default";
+                WallFacing facing = WallFacing.facingPlayer(player.getLocation().getYaw());
+                // Place 2 blocks in front of the player at eye level
+                Location loc = player.getEyeLocation().clone()
+                        .add(-facing.normalX() * 2.0, 0.0, -facing.normalZ() * 2.0);
+
+                WorldScreen placed = plugin.worldScreens().placeScreen(pageOpt.get().id(), loc, facing, scale, theme);
+                msg(player, "<green>Đã đặt màn hình 3D</green> <aqua>" + placed.id() + "</aqua> <gray>(trang "
+                        + placed.pageId() + ", hướng " + placed.facing() + ", scale " + placed.scale() + ").</gray>");
+            }
+            case "remove", "delete" -> {
+                if (args.length < 3) {
+                    msg(sender, "<yellow>Cách dùng:</yellow> <white>/atui screen remove <screen_id></white>");
+                    return;
+                }
+                if (plugin.worldScreens().removeScreen(args[2])) {
+                    msg(sender, "<green>Đã gỡ màn hình 3D</green> <aqua>" + args[2] + "</aqua>.");
+                } else {
+                    msg(sender, "<red>Không tìm thấy màn hình 3D:</red> <white>" + args[2] + "</white>");
+                }
+            }
+            case "reload" -> {
+                plugin.worldScreens().reloadAll();
+                msg(sender, "<green>Đã dựng lại " + plugin.worldScreens().all().size() + " màn hình 3D.</green>");
+            }
+            default -> {
+                var all = plugin.worldScreens().all();
+                if (all.isEmpty()) {
+                    msg(sender, "<gray>Chưa có màn hình 3D nào được đặt. Dùng /atui screen place <page> [scale].</gray>");
+                    return;
+                }
+                msg(sender, "<aqua>Danh sách màn hình 3D (" + all.size() + "):</aqua>");
+                for (WorldScreen ws : all) {
+                    sender.sendMessage(MINI.deserialize(String.format(Locale.US,
+                            "  <white>%s</white> <gray>→ page:</gray> <aqua>%s</aqua> <gray>@ %s (%.1f, %.1f, %.1f) [%s, x%.2f]</gray>",
+                            ws.id(), ws.pageId(), ws.worldName(), ws.x(), ws.y(), ws.z(), ws.facing(), ws.scale())));
+                }
             }
         }
     }
@@ -409,7 +519,8 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(MINI.deserialize("  <white>/atui hud <editor|on|off|toggle|theme|move|reset|list> [id]</white> <gray>- Tùy chỉnh HUD cá nhân</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui sensitivity <0.2-3.0></white> <gray>- Chỉnh độ nhạy con trỏ chuột</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui list</white> <gray>- Xem danh sách trang đã nạp</gray>"));
-        sender.sendMessage(MINI.deserialize("  <white>/atui pack <info|rebuild|send></white> <gray>- Quản lý resource pack</gray>"));
+        sender.sendMessage(MINI.deserialize("  <white>/atui pack <info|rebuild|send|check|plugins></white> <gray>- Quản lý & gộp resource pack</gray>"));
+        sender.sendMessage(MINI.deserialize("  <white>/atui screen <place|remove|list|reload></white> <gray>- Đặt màn hình 3D trên tường</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui editor [open|status|revoke]</white> <gray>- Mở Web Visual Editor tự host</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui reload</white> <gray>- Tải lại config, pages và pack</gray>"));
     }
@@ -421,15 +532,16 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return filter(List.of("open", "close", "hud", "editor", "list", "pack", "reload", "sensitivity", "help"), args[0]);
+            return filter(List.of("open", "close", "hud", "screen", "editor", "list", "pack", "reload", "sensitivity", "help"), args[0]);
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (args.length == 2) {
             return switch (sub) {
                 case "open", "close" -> filter(plugin.pageRegistry().all().stream().map(UiPage::id).toList(), args[1]);
                 case "hud" -> filter(List.of("editor", "on", "off", "toggle", "theme", "move", "reset", "list"), args[1]);
+                case "screen" -> filter(List.of("place", "remove", "list", "reload"), args[1]);
                 case "editor" -> filter(List.of("open", "status", "revoke"), args[1]);
-                case "pack" -> filter(List.of("info", "rebuild", "send"), args[1]);
+                case "pack" -> filter(List.of("info", "rebuild", "send", "check", "plugins"), args[1]);
                 case "sensitivity", "sens" -> filter(List.of("0.5", "1.0", "1.5", "2.0"), args[1]);
                 default -> List.of();
             };
@@ -438,9 +550,17 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
             return switch (sub) {
                 case "open", "close" -> filter(onlineNames(), args[2]);
                 case "hud" -> filter(plugin.pageRegistry().byMode(PageMode.HUD).stream().map(UiPage::id).toList(), args[2]);
+                case "screen" -> switch (args[1].toLowerCase(Locale.ROOT)) {
+                    case "place" -> filter(plugin.pageRegistry().all().stream().map(UiPage::id).toList(), args[2]);
+                    case "remove", "delete" -> filter(plugin.worldScreens().all().stream().map(WorldScreen::id).toList(), args[2]);
+                    default -> List.of();
+                };
                 case "pack" -> args[1].equalsIgnoreCase("send") ? filter(onlineNames(), args[2]) : List.of();
                 default -> List.of();
             };
+        }
+        if (args.length == 4 && sub.equals("screen") && args[1].equalsIgnoreCase("place")) {
+            return filter(List.of("0.5", "1.0", "1.5", "2.0"), args[3]);
         }
         if (args.length == 4 && sub.equals("hud") && (args[1].equalsIgnoreCase("theme") || args[1].equalsIgnoreCase("look"))) {
             return plugin.pageRegistry().get(args[2])

@@ -7,6 +7,10 @@ authors: [ atUI ]
 description: Lightweight BossBar HUD & clickable Screen UI engine with built-in Resource Pack baker for Paper 26.1-26.3 (Java 25).
 softdepend:
   - PlaceholderAPI
+  - Nexo
+  - ItemsAdder
+  - Oraxen
+  - CraftEngine
 
 commands:
   atui:
@@ -27,6 +31,7 @@ permissions:
       atui.command.pack: true
       atui.command.reload: true
       atui.command.editor: true
+      atui.command.screen: true
       atui.command.hud: true
       atui.command.sensitivity: true
   atui.command.open:
@@ -58,4 +63,7 @@ permissions:
     default: op
   atui.command.editor:
     description: Open the self-hosted atUI Web Visual Editor (/atui editor)
+    default: op
+  atui.command.screen:
+    description: Place, remove, and manage 3D World Screens (/atui screen)
     default: op

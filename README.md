@@ -10,6 +10,8 @@ Plugin Minecraft mã nguồn mở, nhẹ và không phụ thuộc NMS, cho phép
 - **Web Visual Editor tự host (`/atui editor`):** Trình thiết kế giao diện kéo-thả trực tiếp trên trình duyệt (chạy ngay trên HTTP server nhúng của plugin, không phụ thuộc dịch vụ ngoài), hỗ trợ resize 8 góc, snap lưới, Undo/Redo, xem trước Hover/Tooltip/Placeholder, upload PNG và bấm **Save & Publish Live**.
 - **In-Game HUD Editor & Đa bộ màu (`themes`):** Người chơi tự chạy `/atui hud editor` để kéo vị trí HUD trực tiếp bằng chuột, đổi bộ màu (`default`, `neon`, `glass`, `emerald`...) và tự động lưu bền vững vào `plugins/atUI/userdata/<uuid>.yml`.
 - **Ảnh động GIF, Avatar đầu người chơi sống, Scroll & Native Text Input:** Giải mã GIF đa khung hình bằng JDK thuần (`type: gif`), render avatar khuôn mặt + lớp mũ 8×8 sống (`type: player_head`), cuộn trang bằng con lăn chuột (`max-scroll` / `%scroll%` / `[scroll]`) và hộp thoại nhập văn bản gốc của Minecraft 26.1+ (`[input]` dùng Paper Dialogs API).
+- **Hợp nhất Resource Pack thông minh (`PackMerger`):** Tự động phát hiện và gộp pack của **Nexo, ItemsAdder, Oraxen, CraftEngine** cùng mọi file `.zip` trong `plugins/atUI/merge-packs/` (gộp nối mảng `providers` JSON & `overlays` trong `pack.mcmeta`, không ghi đè mất tài nguyên).
+- **Màn hình 3D tương tác trên tường (`/atui screen`):** Đặt bảng UI tương tác trực tiếp trong thế giới 3D bằng `TextDisplay` + `Interaction` entity (hỗ trợ 4 hướng tường, chỉnh tỷ lệ, click trực tiếp từng nút & tự lưu vào `screens.yml`).
 - **Menu tương tác con trỏ mượt (SCREEN mode):** Khóa di chuyển bằng `ArmorStand` ẩn chỉ hiển thị riêng cho người chơi, xoay chuột để di chuyển con trỏ mượt không giật, hỗ trợ hover state, tooltip, âm thanh và click actions.
 - **Tích hợp sẵn Placeholder + PlaceholderAPI:** Hỗ trợ sẵn `%player_*%`, `%server_*%`, `%var_*%`, điều kiện `visible-if`, và tự móc nối với `PlaceholderAPI` nếu server có cài.
 
@@ -55,7 +57,8 @@ File plugin hoàn chỉnh sẽ nằm tại `build/libs/atUI-1.0.0.jar`.
 | `/atui hud <editor\|on\|off\|toggle\|theme\|move\|reset\|list> [id]` | Tùy chỉnh vị trí, theme và bật/tắt HUD cá nhân | `atui.command.hud` |
 | `/atui sensitivity <0.2-3.0>` | Chỉnh độ nhạy con trỏ UI | `atui.command.sensitivity` |
 | `/atui list` | Liệt kê các trang đã tải | `atui.command.list` |
-| `/atui pack <info\|rebuild\|send>` | Xem/đóng gói lại/gửi resource pack | `atui.command.pack` |
+| `/atui pack <info\|rebuild\|send\|check\|plugins>` | Quản lý, kiểm tra & hợp nhất resource pack | `atui.command.pack` |
+| `/atui screen <place\|remove\|list\|reload>` | Đặt và quản lý màn hình 3D trên tường | `atui.command.screen` |
 | `/atui editor [open\|status\|revoke]` | Mở Web Visual Editor tự host | `atui.command.editor` |
 | `/atui reload` | Reload config, pages & rebuild pack | `atui.command.reload` |
 

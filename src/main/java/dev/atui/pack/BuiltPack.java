@@ -28,7 +28,8 @@ public record BuiltPack(
         int cursorYStep,
         int hudYStep,
         int hudYRange,
-        int anchorYOffset
+        int anchorYOffset,
+        PackMerger.MergeReport mergeReport
 ) {
 
     public record GlyphRef(Key fontKey, char codepoint, int advance) {

@@ -350,19 +350,33 @@ public final class ResourcePackBuilder {
             }
         }
 
-        // 7. Pack all entries deterministically into ZIP
-        byte[] zipBytes = writeZipBytes(zipEntries);
+        // 7. Merge external packs (Nexo, ItemsAdder, Oraxen, CraftEngine, merge-packs/*.zip) if enabled
+        PackMerger.MergeReport mergeReport = PackMerger.MergeReport.EMPTY;
+        Map<String, byte[]> finalEntries = zipEntries;
+        if (config.packMerge().enabled()) {
+            List<ExternalPackDetector.DetectedPack> detected = ExternalPackDetector.detectAll(dataFolder, config.packMerge());
+            PackMerger.MergeResult merged = PackMerger.merge(zipEntries, detected, logger);
+            finalEntries = merged.entries();
+            mergeReport = merged.report();
+        }
+
+        // 8. Pack all entries deterministically into ZIP
+        byte[] zipBytes = writeZipBytes(finalEntries);
         Files.write(zipPath, zipBytes);
 
         String sha1 = sha1Hex(zipBytes);
         UUID packUuid = UUID.nameUUIDFromBytes(("atui-pack-" + sha1).getBytes(StandardCharsets.UTF_8));
 
         if (config.debug().logPackStats()) {
+            String mergeNote = mergeReport.mergedSources().isEmpty()
+                    ? ""
+                    : ", mergedPacks=" + mergeReport.mergedSources().size()
+                    + " (+" + mergeReport.importedEntries() + " files, " + mergeReport.mergedJsonFiles() + " JSONs merged)";
             logger.info("Built atUI resource pack (" + (zipBytes.length / 1024) + " KB, "
                     + graphicGlyphs.size() + " graphic glyphs, "
                     + hudOffsetUiFonts.size() + " HUD Y-offset layers, "
                     + bakedAtlases.size() + " font atlases, "
-                    + variantFonts.size() + " text rows, sha1=" + sha1.substring(0, 10) + ")");
+                    + variantFonts.size() + " text rows" + mergeNote + ", sha1=" + sha1.substring(0, 10) + ")");
         }
 
         return new BuiltPack(
@@ -381,7 +395,8 @@ public final class ResourcePackBuilder {
                 cursorYStep,
                 hudYStep,
                 hudYRange,
-                anchorY
+                anchorY,
+                mergeReport
         );
     }
 

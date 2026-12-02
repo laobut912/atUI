@@ -3,6 +3,7 @@ package dev.atui.config;
 import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.configuration.file.FileConfiguration;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -13,8 +14,20 @@ public record AtUiConfig(
         RenderingConfig rendering,
         CursorConfig cursor,
         DebugConfig debug,
-        EditorConfig editor
+        EditorConfig editor,
+        PackMergeConfig packMerge,
+        WorldScreenConfig worldScreens
 ) {
+
+    public AtUiConfig(
+            PackConfig pack,
+            RenderingConfig rendering,
+            CursorConfig cursor,
+            DebugConfig debug,
+            EditorConfig editor
+    ) {
+        this(pack, rendering, cursor, debug, editor, PackMergeConfig.DEFAULT, WorldScreenConfig.DEFAULT);
+    }
 
     public record PackConfig(
             boolean autoBuild,
@@ -75,6 +88,21 @@ public record AtUiConfig(
             boolean allowImageUpload
     ) {}
 
+    public record PackMergeConfig(
+            boolean enabled,
+            boolean autoDetectPlugins,
+            List<String> extraZips
+    ) {
+        public static final PackMergeConfig DEFAULT = new PackMergeConfig(true, true, List.of());
+    }
+
+    public record WorldScreenConfig(
+            int refreshTicks,
+            float viewRange
+    ) {
+        public static final WorldScreenConfig DEFAULT = new WorldScreenConfig(20, 1.0f);
+    }
+
     public static AtUiConfig from(FileConfiguration cfg) {
         SelfHostConfig selfHost = new SelfHostConfig(
                 cfg.getBoolean("resource-pack.self-host.enabled", true),
@@ -126,7 +154,18 @@ public record AtUiConfig(
                 cfg.getBoolean("web-editor.allow-image-upload", true)
         );
 
-        return new AtUiConfig(pack, rendering, cursor, debug, editor);
+        PackMergeConfig packMerge = new PackMergeConfig(
+                cfg.getBoolean("pack-merge.enabled", true),
+                cfg.getBoolean("pack-merge.auto-detect-plugins", true),
+                List.copyOf(cfg.getStringList("pack-merge.extra-zips"))
+        );
+
+        WorldScreenConfig worldScreens = new WorldScreenConfig(
+                clamp(cfg.getInt("world-screens.refresh-ticks", 20), 2, 200),
+                (float) clampDouble(cfg.getDouble("world-screens.view-range", 1.0), 0.25, 4.0)
+        );
+
+        return new AtUiConfig(pack, rendering, cursor, debug, editor, packMerge, worldScreens);
     }
 
     private static BossBar.Color parseBossBarColor(String raw) {

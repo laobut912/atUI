@@ -1,7 +1,10 @@
 package dev.atui.api;
 
 import dev.atui.model.UiPage;
+import dev.atui.world.WallFacing;
+import dev.atui.world.WorldScreen;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
 import java.util.Collection;
@@ -55,4 +58,10 @@ public interface AtUiApi {
     void rebuildPackAsync(boolean resendToOnlinePlayers);
 
     boolean sendPack(Player player);
+
+    WorldScreen placeWorldScreen(String pageId, Location center, WallFacing facing, float scale, String theme);
+
+    boolean removeWorldScreen(String screenId);
+
+    Collection<WorldScreen> getWorldScreens();
 }

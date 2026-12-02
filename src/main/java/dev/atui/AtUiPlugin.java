@@ -13,6 +13,7 @@ import dev.atui.model.PageLoader;
 import dev.atui.model.PageRegistry;
 import dev.atui.model.UiPage;
 import dev.atui.pack.BuiltPack;
+import dev.atui.pack.ExternalPackDetector;
 import dev.atui.pack.PackDistributor;
 import dev.atui.pack.PackHttpServer;
 import dev.atui.pack.ResourcePackBuilder;
@@ -22,7 +23,13 @@ import dev.atui.session.SessionManager;
 import dev.atui.session.UiInteractionListener;
 import dev.atui.text.PlaceholderEngine;
 import dev.atui.user.PlayerPrefsStore;
+import dev.atui.world.WallFacing;
+import dev.atui.world.WorldScreen;
+import dev.atui.world.WorldScreenListener;
+import dev.atui.world.WorldScreenManager;
+import dev.atui.world.WorldScreenStore;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.ServicePriority;
@@ -65,6 +72,7 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
     private PackDistributor packDistributor;
     private PlayerPrefsStore playerPrefsStore;
     private SessionManager sessionManager;
+    private WorldScreenManager worldScreenManager;
     private WebEditorHandler webEditorHandler;
 
     @Override
@@ -106,6 +114,17 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
         );
         this.actionExecutor.attachSessionManager(sessionManager);
 
+        WorldScreenStore screenStore = new WorldScreenStore(getLogger(), getDataFolder().toPath().resolve("screens.yml"));
+        this.worldScreenManager = new WorldScreenManager(
+                this,
+                pageRegistry,
+                canvasRenderer,
+                actionExecutor,
+                screenStore,
+                configRef::get,
+                packRef::get
+        );
+
         loadPagesSync();
         if (initialConfig.pack().autoBuild()) {
             buildPackSync(initialConfig);
@@ -117,6 +136,8 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
                 new UiInteractionListener(this, sessionManager, packDistributor, configRef::get, packRef::get),
                 this
         );
+        getServer().getPluginManager().registerEvents(new WorldScreenListener(worldScreenManager), this);
+        worldScreenManager.loadAndSpawnAll();
 
         PluginCommand cmd = getCommand("atui");
         if (cmd != null) {
@@ -142,6 +163,9 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
         if (sessionManager != null) {
             sessionManager.shutdownAll();
         }
+        if (worldScreenManager != null) {
+            worldScreenManager.shutdown();
+        }
         if (packHttpServer != null) {
             packHttpServer.stop();
         }
@@ -157,6 +181,7 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
             Files.createDirectories(root.resolve("images"));
             Files.createDirectories(root.resolve("fonts"));
             Files.createDirectories(root.resolve("pack"));
+            Files.createDirectories(root.resolve("merge-packs"));
             Files.createDirectories(root.resolve("userdata"));
         } catch (IOException ex) {
             getLogger().warning("Could not create plugin folders: " + ex.getMessage());
@@ -194,6 +219,9 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
             }
             Bukkit.getGlobalRegionScheduler().run(this, mainTask -> {
                 sessionManager.refreshAllOnlineAfterReload();
+                if (worldScreenManager != null) {
+                    worldScreenManager.reloadAll();
+                }
                 for (Player player : Bukkit.getOnlinePlayers()) {
                     sendPack(player);
                 }
@@ -247,6 +275,9 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
             BuiltPack built = refreshed.pack().autoBuild() ? buildPackSync(refreshed) : packRef.get();
             Bukkit.getGlobalRegionScheduler().run(this, mainTask -> {
                 sessionManager.refreshAllOnlineAfterReload();
+                if (worldScreenManager != null) {
+                    worldScreenManager.reloadAll();
+                }
                 if (built != null) {
                     for (Player player : Bukkit.getOnlinePlayers()) {
                         sendPack(player);
@@ -298,6 +329,14 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
 
     public PackHttpServer packHttpServer() {
         return packHttpServer;
+    }
+
+    public WorldScreenManager worldScreens() {
+        return worldScreenManager;
+    }
+
+    public List<ExternalPackDetector.DetectedPack> detectExternalPacks() {
+        return ExternalPackDetector.detectAll(getDataFolder().toPath(), configRef.get().packMerge());
     }
 
     // -------------------------------------------------------------------------
@@ -397,5 +436,20 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
     @Override
     public boolean sendPack(Player player) {
         return packDistributor.sendTo(player, configRef.get(), packRef.get());
+    }
+
+    @Override
+    public WorldScreen placeWorldScreen(String pageId, Location center, WallFacing facing, float scale, String theme) {
+        return worldScreenManager.placeScreen(pageId, center, facing, scale, theme);
+    }
+
+    @Override
+    public boolean removeWorldScreen(String screenId) {
+        return worldScreenManager.removeScreen(screenId);
+    }
+
+    @Override
+    public Collection<WorldScreen> getWorldScreens() {
+        return worldScreenManager.all();
     }
 }
