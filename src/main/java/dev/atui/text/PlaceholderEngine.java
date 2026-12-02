@@ -77,6 +77,12 @@ public final class PlaceholderEngine {
         return result;
     }
 
+    /**
+     * Evaluates declarative {@code visible-if} and {@code [if]} / {@code [stop_if]} expressions.
+     * Supports compound boolean operators ({@code ||}, {@code &&}, unary {@code !}, parentheses
+     * {@code (...)}) and atomic comparisons ({@code ==}, {@code !=}, {@code >=}, {@code <=},
+     * {@code >}, {@code <}, {@code contains}).
+     */
     public boolean evaluateCondition(String condition, Player player, Map<String, String> sessionVars) {
         if (condition == null || condition.isBlank()) {
             return true;
@@ -85,18 +91,155 @@ public final class PlaceholderEngine {
         if (resolved.isEmpty()) {
             return false;
         }
+        return evalOr(resolved);
+    }
 
+    private static boolean evalOr(String expr) {
+        String s = unwrapOuterParens(expr.trim());
+        int split = findTopLevelOperator(s, "||");
+        if (split >= 0) {
+            return evalOr(s.substring(0, split)) || evalOr(s.substring(split + 2));
+        }
+        return evalAnd(s);
+    }
+
+    private static boolean evalAnd(String expr) {
+        String s = unwrapOuterParens(expr.trim());
+        int split = findTopLevelOperator(s, "&&");
+        if (split >= 0) {
+            return evalAnd(s.substring(0, split)) && evalAnd(s.substring(split + 2));
+        }
+        return evalUnaryOrAtom(s);
+    }
+
+    private static boolean evalUnaryOrAtom(String expr) {
+        String s = unwrapOuterParens(expr.trim());
+        if (s.isEmpty()) {
+            return false;
+        }
+        // Unary negation: starts with '!' and NOT '!='
+        if (s.startsWith("!") && !s.startsWith("!=")) {
+            return !evalUnaryOrAtom(s.substring(1));
+        }
+        return evalAtom(s);
+    }
+
+    private static boolean evalAtom(String s) {
         String[] ops = { "==", "!=", ">=", "<=", ">", "<" };
         for (String op : ops) {
-            int idx = resolved.indexOf(op);
-            if (idx > 0) {
-                String left = stripQuotes(resolved.substring(0, idx).trim());
-                String right = stripQuotes(resolved.substring(idx + op.length()).trim());
+            int idx = findTopLevelOperator(s, op);
+            if (idx >= 0) {
+                String left = stripQuotes(s.substring(0, idx).trim());
+                String right = stripQuotes(s.substring(idx + op.length()).trim());
                 return compare(left, right, op);
             }
         }
+        int containsIdx = findTopLevelWordOperator(s, "contains");
+        if (containsIdx >= 0) {
+            String left = stripQuotes(s.substring(0, containsIdx).trim());
+            String right = stripQuotes(s.substring(containsIdx + 8).trim());
+            return left.toLowerCase(Locale.ROOT).contains(right.toLowerCase(Locale.ROOT));
+        }
+        String unquoted = stripQuotes(s);
+        return !unquoted.isEmpty() && !unquoted.equalsIgnoreCase("false") && !unquoted.equals("0");
+    }
 
-        return !resolved.equalsIgnoreCase("false") && !resolved.equals("0");
+    private static String unwrapOuterParens(String s) {
+        String cur = s.trim();
+        while (cur.length() >= 2 && cur.startsWith("(") && cur.endsWith(")")) {
+            int depth = 0;
+            char quote = 0;
+            boolean wrapsEntire = true;
+            for (int i = 0; i < cur.length(); i++) {
+                char c = cur.charAt(i);
+                if (quote != 0) {
+                    if (c == quote) quote = 0;
+                    continue;
+                }
+                if (c == '\'' || c == '"') {
+                    quote = c;
+                } else if (c == '(') {
+                    depth++;
+                } else if (c == ')') {
+                    depth--;
+                    if (depth == 0 && i < cur.length() - 1) {
+                        wrapsEntire = false;
+                        break;
+                    }
+                }
+            }
+            if (!wrapsEntire || depth != 0) {
+                break;
+            }
+            cur = cur.substring(1, cur.length() - 1).trim();
+        }
+        return cur;
+    }
+
+    private static int findTopLevelOperator(String s, String op) {
+        int depth = 0;
+        char quote = 0;
+        int opLen = op.length();
+        for (int i = 0; i <= s.length() - opLen; i++) {
+            char c = s.charAt(i);
+            if (quote != 0) {
+                if (c == quote) quote = 0;
+                continue;
+            }
+            if (c == '\'' || c == '"') {
+                quote = c;
+                continue;
+            }
+            if (c == '(') {
+                depth++;
+                continue;
+            }
+            if (c == ')') {
+                depth = Math.max(0, depth - 1);
+                continue;
+            }
+            if (depth == 0 && s.regionMatches(i, op, 0, opLen)) {
+                // Prevent '>' or '<' from matching inside '>=' / '<='
+                if (opLen == 1 && (c == '>' || c == '<') && i + 1 < s.length() && s.charAt(i + 1) == '=') {
+                    continue;
+                }
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static int findTopLevelWordOperator(String s, String word) {
+        int depth = 0;
+        char quote = 0;
+        int wLen = word.length();
+        for (int i = 0; i <= s.length() - wLen; i++) {
+            char c = s.charAt(i);
+            if (quote != 0) {
+                if (c == quote) quote = 0;
+                continue;
+            }
+            if (c == '\'' || c == '"') {
+                quote = c;
+                continue;
+            }
+            if (c == '(') {
+                depth++;
+                continue;
+            }
+            if (c == ')') {
+                depth = Math.max(0, depth - 1);
+                continue;
+            }
+            if (depth == 0 && s.regionMatches(true, i, word, 0, wLen)) {
+                boolean leftWs = i > 0 && Character.isWhitespace(s.charAt(i - 1));
+                boolean rightWs = (i + wLen < s.length()) && Character.isWhitespace(s.charAt(i + wLen));
+                if (leftWs && rightWs) {
+                    return i;
+                }
+            }
+        }
+        return -1;
     }
 
     public double evaluateNumber(String expr, Player player, Map<String, String> sessionVars, double fallback) {

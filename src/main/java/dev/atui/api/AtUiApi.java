@@ -44,6 +44,8 @@ public interface AtUiApi {
 
     void promptTextInput(Player player, String title, String label, String initialValue, Consumer<String> onSubmit);
 
+    void promptConfirm(Player player, String title, String content, String yesLabel, String noLabel, Runnable onConfirm);
+
     Optional<UiPage> getPage(String pageId);
 
     Collection<UiPage> getPages();

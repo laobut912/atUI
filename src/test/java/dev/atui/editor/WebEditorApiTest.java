@@ -100,7 +100,7 @@ class WebEditorApiTest {
             assertTrue(stateJson.get("ok").getAsBoolean());
             assertEquals("TestAdmin", stateJson.get("actor").getAsString());
 
-            // 4. Save a new page via API
+            // 4. Save a new page via API (including v1.6 shared/maxPlayers/maxScroll fields)
             String pageBody = """
                     {
                       "id": "welcome_hud",
@@ -110,6 +110,9 @@ class WebEditorApiTest {
                       "refreshTicks": 10,
                       "canvasWidth": 480,
                       "canvasHeight": 270,
+                      "maxScroll": 3,
+                      "shared": true,
+                      "maxPlayers": 4,
                       "elements": [
                         { "id": "lbl", "type": "text", "x": 10, "y": 10, "zIndex": 1, "text": "Xin chào!", "fontSize": 9, "align": "LEFT", "color": "#FFFFFFFF" }
                       ]
@@ -125,7 +128,22 @@ class WebEditorApiTest {
             );
             assertEquals(200, saveRes.statusCode());
             assertTrue(registry.get("welcome_hud").isPresent());
+            assertEquals(3, registry.get("welcome_hud").get().maxScroll());
+            assertTrue(registry.get("welcome_hud").get().shared());
+            assertEquals(4, registry.get("welcome_hud").get().maxPlayers());
             assertTrue(Files.isRegularFile(tempDir.resolve("pages/hud/welcome_hud.yml")));
+
+            // 4b. List curated OFL fonts via Web Editor API
+            HttpResponse<String> fontsRes = client.send(
+                    HttpRequest.newBuilder(URI.create(base + "/api/editor/fonts"))
+                            .header("X-AtUi-Token", token)
+                            .GET().build(),
+                    HttpResponse.BodyHandlers.ofString()
+            );
+            assertEquals(200, fontsRes.statusCode());
+            JsonObject fontsJson = JsonParser.parseString(fontsRes.body()).getAsJsonObject();
+            assertTrue(fontsJson.get("ok").getAsBoolean());
+            assertTrue(fontsJson.getAsJsonArray("presets").size() >= 6);
 
             // 5. Reject invalid (non-PNG) image upload, then accept valid PNG
             String fakeUpload = "{\"filename\":\"bad.png\",\"dataBase64\":\""

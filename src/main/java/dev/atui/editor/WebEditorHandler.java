@@ -11,6 +11,7 @@ import dev.atui.config.AtUiConfig;
 import dev.atui.model.PageRegistry;
 import dev.atui.model.PageSerializer;
 import dev.atui.model.UiPage;
+import dev.atui.pack.FontDownloader;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -55,6 +56,7 @@ public final class WebEditorHandler {
     private final EditorTokenManager tokens;
     private final Supplier<AtUiConfig> configSupplier;
     private final PublishCallback publishCallback;
+    private final FontDownloader fontDownloader;
     private final byte[] editorHtmlBytes;
 
     public WebEditorHandler(
@@ -73,6 +75,7 @@ public final class WebEditorHandler {
         this.tokens = tokens;
         this.configSupplier = configSupplier;
         this.publishCallback = publishCallback;
+        this.fontDownloader = new FontDownloader(logger, dataFolder.resolve("fonts"));
         this.editorHtmlBytes = loadEditorHtml();
     }
 
@@ -128,6 +131,10 @@ public final class WebEditorHandler {
                 } else if (path.startsWith("/api/editor/images/") && method.equals("GET")) {
                     String rel = path.substring("/api/editor/images/".length());
                     handleServeImage(exchange, rel);
+                } else if (path.equals("/api/editor/fonts") && method.equals("GET")) {
+                    handleListFonts(exchange);
+                } else if (path.equals("/api/editor/fonts/download") && method.equals("POST")) {
+                    handleDownloadFont(exchange, session);
                 } else {
                     sendError(exchange, 404, "Unknown endpoint: " + method + " " + path);
                 }
@@ -303,6 +310,61 @@ public final class WebEditorHandler {
         out.addProperty("ok", true);
         out.addProperty("filename", rawName);
         sendJson(exchange, 200, out);
+    }
+
+    private void handleListFonts(HttpExchange exchange) throws IOException {
+        JsonObject out = new JsonObject();
+        out.addProperty("ok", true);
+
+        JsonArray presetsArr = new JsonArray();
+        for (FontDownloader.FontPreset p : FontDownloader.presets()) {
+            JsonObject item = new JsonObject();
+            item.addProperty("id", p.id());
+            item.addProperty("displayName", p.displayName());
+            item.addProperty("license", p.license());
+            item.addProperty("description", p.description());
+            item.addProperty("fileName", p.fileName());
+            item.addProperty("installed", fontDownloader.isInstalled(p));
+            presetsArr.add(item);
+        }
+        out.add("presets", presetsArr);
+        out.add("fonts", buildFontsJsonArray(configSupplier.get().rendering().defaultFont()));
+        sendJson(exchange, 200, out);
+    }
+
+    private void handleDownloadFont(HttpExchange exchange, EditorTokenManager.EditorSession session) throws IOException {
+        JsonObject body = readJsonBody(exchange);
+        String presetId = body.has("presetId") ? body.get("presetId").getAsString().trim() : "";
+        Optional<FontDownloader.FontPreset> opt = FontDownloader.findPreset(presetId);
+        if (opt.isEmpty()) {
+            throw new IllegalArgumentException("Unknown font preset: " + presetId);
+        }
+        FontDownloader.FontPreset preset = opt.get();
+        FontDownloader.DownloadResult res = fontDownloader.downloadPreset(preset);
+        if (!res.ok()) {
+            sendError(exchange, 502, res.message());
+            return;
+        }
+        logger.info("[WebEditor] " + session.actorName() + " downloaded font preset '" + preset.id() + "'");
+        JsonObject out = new JsonObject();
+        out.addProperty("ok", true);
+        out.addProperty("fontId", preset.id());
+        out.addProperty("fileName", preset.fileName());
+        out.addProperty("sizeKb", res.sizeBytes() / 1024);
+        out.addProperty("message", res.message());
+        out.add("fonts", buildFontsJsonArray(configSupplier.get().rendering().defaultFont()));
+        sendJson(exchange, 200, out);
+    }
+
+    private JsonArray buildFontsJsonArray(String defaultFont) {
+        JsonArray fontsArr = new JsonArray();
+        fontsArr.add(defaultFont);
+        listFontNames(dataFolder.resolve("fonts")).forEach(f -> {
+            if (!f.equalsIgnoreCase(defaultFont)) {
+                fontsArr.add(f);
+            }
+        });
+        return fontsArr;
     }
 
     private void handleServeImage(HttpExchange exchange, String relPath) throws IOException {

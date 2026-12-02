@@ -5,6 +5,7 @@ import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.DialogBase;
 import io.papermc.paper.registry.data.dialog.action.DialogAction;
+import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 import net.kyori.adventure.text.Component;
@@ -82,6 +83,51 @@ public final class DialogInputService {
                                         .build()))
                                 .build(),
                         ActionButton.builder(MINI.deserialize("<gray>Hủy</gray>"))
+                                .width(120)
+                                .build()
+                ))
+        );
+
+        player.showDialog(dialog);
+    }
+
+    public void promptConfirm(
+            Player player,
+            String title,
+            String content,
+            String yesLabel,
+            String noLabel,
+            Runnable onConfirm
+    ) {
+        if (bedrockBridge != null && bedrockBridge.isBedrockPlayer(player.getUniqueId())
+                && bedrockBridge.openConfirmForm(player, title, content, yesLabel, noLabel, onConfirm)) {
+            return;
+        }
+        Component titleComp = MINI.deserialize(title == null || title.isBlank() ? "<aqua>Xác nhận</aqua>" : title);
+        Component bodyComp = MINI.deserialize(content == null || content.isBlank() ? "<gray>Bạn có chắc chắn muốn thực hiện?</gray>" : content);
+        Component yesComp = MINI.deserialize(yesLabel == null || yesLabel.isBlank() ? "<green><bold>Đồng ý</bold></green>" : yesLabel);
+        Component noComp = MINI.deserialize(noLabel == null || noLabel.isBlank() ? "<gray>Hủy</gray>" : noLabel);
+
+        Dialog dialog = Dialog.create(factory -> factory.empty()
+                .base(DialogBase.builder(titleComp)
+                        .canCloseWithEscape(true)
+                        .pause(false)
+                        .afterAction(DialogBase.DialogAfterAction.CLOSE)
+                        .body(List.of(DialogBody.plainMessage(bodyComp)))
+                        .build())
+                .type(DialogType.confirmation(
+                        ActionButton.builder(yesComp)
+                                .width(120)
+                                .action(DialogAction.customClick((view, audience) -> player.getScheduler().run(plugin, task -> {
+                                    if (player.isOnline() && onConfirm != null) {
+                                        onConfirm.run();
+                                    }
+                                }, null), ClickCallback.Options.builder()
+                                        .uses(1)
+                                        .lifetime(Duration.ofMinutes(5))
+                                        .build()))
+                                .build(),
+                        ActionButton.builder(noComp)
                                 .width(120)
                                 .build()
                 ))

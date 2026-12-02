@@ -11,6 +11,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -56,21 +57,33 @@ public final class ActionExecutor {
         if (actions == null || actions.isEmpty()) {
             return;
         }
+        Map<String, String> currentVars = vars;
         for (String raw : actions) {
             if (raw == null || raw.isBlank()) {
                 continue;
             }
-            executeOne(player, page, raw.trim(), vars);
+            if (sessionManager != null && player != null) {
+                currentVars = sessionManager.currentEffectiveVars(player);
+            }
+            boolean shouldStop = executeOne(player, page, raw.trim(), currentVars);
+            if (shouldStop) {
+                break;
+            }
         }
     }
 
-    private void executeOne(Player player, UiPage page, String raw, Map<String, String> vars) {
+    /**
+     * Executes a single action line.
+     *
+     * @return {@code true} if a {@code [stop_if]} guard triggered and halted remaining actions.
+     */
+    private boolean executeOne(Player player, UiPage page, String raw, Map<String, String> vars) {
         String tag;
         String arg;
         if (raw.startsWith("[")) {
             int close = raw.indexOf(']');
             if (close <= 1) {
-                return;
+                return false;
             }
             tag = raw.substring(1, close).trim().toLowerCase(Locale.ROOT);
             arg = raw.substring(close + 1).trim();
@@ -79,12 +92,28 @@ public final class ActionExecutor {
             arg = raw;
         }
 
+        // Control-flow & deferred dialog actions parse raw args first so nested actions resolve fresh vars
+        if (tag.equals("if")) {
+            return handleIfAction(player, page, arg, vars);
+        }
+        if (tag.equals("stop_if")) {
+            return handleStopIfAction(player, page, arg, vars);
+        }
+        if (tag.equals("input")) {
+            handleInputAction(player, page, arg, vars);
+            return false;
+        }
+        if (tag.equals("confirm")) {
+            handleConfirmAction(player, page, arg, vars);
+            return false;
+        }
+
         String resolved = placeholders.resolve(arg, player, vars);
 
         UiActionHandler custom = customHandlers.get(tag);
         if (custom != null) {
             custom.execute(player, page, resolved);
-            return;
+            return false;
         }
 
         switch (tag) {
@@ -156,7 +185,6 @@ public final class ActionExecutor {
                 }
             }
             case "scroll" -> handleScrollAction(player, resolved);
-            case "input" -> handleInputAction(player, page, resolved, vars);
             case "message", "msg" -> {
                 if (!resolved.isEmpty()) {
                     player.sendMessage(MINI.deserialize(resolved));
@@ -165,6 +193,93 @@ public final class ActionExecutor {
             case "sound" -> playSoundArg(player, resolved);
             default -> logger.warning("Unknown atUI action tag '[" + tag + "]' in page '" + page.id() + "'");
         }
+        return false;
+    }
+
+    /**
+     * Syntax: {@code [if] <condition> | <thenAction> [| <elseAction>]}
+     * Note: splits on single {@code |} (not {@code ||}) so logical OR works inside conditions!
+     */
+    private boolean handleIfAction(Player player, UiPage page, String rawArg, Map<String, String> vars) {
+        List<String> parts = splitSinglePipe(rawArg, 3);
+        if (parts.size() < 2) {
+            return false;
+        }
+        String condition = parts.get(0).trim();
+        boolean matched = placeholders.evaluateCondition(condition, player, vars);
+        String chosen = matched ? parts.get(1).trim() : (parts.size() >= 3 ? parts.get(2).trim() : "");
+        if (!chosen.isEmpty()) {
+            return executeOne(player, page, chosen, vars);
+        }
+        return false;
+    }
+
+    /**
+     * Syntax: {@code [stop_if] <condition> [| <actionOnStop>]}
+     */
+    private boolean handleStopIfAction(Player player, UiPage page, String rawArg, Map<String, String> vars) {
+        List<String> parts = splitSinglePipe(rawArg, 2);
+        if (parts.isEmpty()) {
+            return false;
+        }
+        String condition = parts.get(0).trim();
+        if (!placeholders.evaluateCondition(condition, player, vars)) {
+            return false;
+        }
+        if (parts.size() >= 2 && !parts.get(1).trim().isEmpty()) {
+            executeOne(player, page, parts.get(1).trim(), vars);
+        }
+        return true;
+    }
+
+    /**
+     * Syntax: {@code [confirm] <title> | <content> | <yesLabel> | <noLabel> | <yesAction>}
+     */
+    private void handleConfirmAction(Player player, UiPage page, String rawArg, Map<String, String> vars) {
+        if (dialogInputs == null || rawArg.isBlank()) {
+            return;
+        }
+        List<String> parts = splitSinglePipe(rawArg, 5);
+        String title = placeholders.resolve(parts.get(0).trim(), player, vars);
+        String content = parts.size() >= 2 ? placeholders.resolve(parts.get(1).trim(), player, vars) : "";
+        String yesLabel = parts.size() >= 3 ? placeholders.resolve(parts.get(2).trim(), player, vars) : "<green><bold>Đồng ý</bold></green>";
+        String noLabel = parts.size() >= 4 ? placeholders.resolve(parts.get(3).trim(), player, vars) : "<gray>Hủy</gray>";
+        String yesAction = parts.size() >= 5 ? parts.get(4).trim() : "";
+
+        dialogInputs.promptConfirm(player, title, content, yesLabel, noLabel, () -> {
+            if (!yesAction.isEmpty()) {
+                Map<String, String> freshVars = sessionManager != null
+                        ? sessionManager.currentEffectiveVars(player)
+                        : vars;
+                executeOne(player, page, yesAction, freshVars);
+            }
+        });
+    }
+
+    /**
+     * Splits {@code raw} on single {@code |} separators while leaving {@code ||} logical OR operators intact.
+     */
+    public static List<String> splitSinglePipe(String raw, int maxParts) {
+        List<String> result = new ArrayList<>();
+        if (raw == null || raw.isEmpty()) {
+            return result;
+        }
+        int start = 0;
+        for (int i = 0; i < raw.length(); i++) {
+            if (result.size() >= maxParts - 1) {
+                break;
+            }
+            if (raw.charAt(i) == '|') {
+                boolean prevPipe = i > 0 && raw.charAt(i - 1) == '|';
+                boolean nextPipe = i + 1 < raw.length() && raw.charAt(i + 1) == '|';
+                if (!prevPipe && !nextPipe) {
+                    result.add(raw.substring(start, i));
+                    start = i + 1;
+                }
+            }
+        }
+        result.add(raw.substring(start));
+        return result;
     }
 
     private void handleScrollAction(Player player, String arg) {
@@ -188,28 +303,29 @@ public final class ActionExecutor {
     /**
      * Syntax: {@code [input] <varName> | <title> | <label> | [initial] | [followUpAction]}
      */
-    private void handleInputAction(Player player, UiPage page, String arg, Map<String, String> vars) {
-        if (dialogInputs == null || arg.isBlank()) {
+    private void handleInputAction(Player player, UiPage page, String rawArg, Map<String, String> vars) {
+        if (dialogInputs == null || rawArg.isBlank()) {
             return;
         }
-        String[] parts = arg.split("\\|", 5);
-        String varName = parts[0].trim();
+        List<String> parts = splitSinglePipe(rawArg, 5);
+        String varName = placeholders.resolve(parts.get(0).trim(), player, vars);
         if (varName.isEmpty()) {
             return;
         }
-        String title = parts.length >= 2 ? parts[1].trim() : "<aqua>Nhập giá trị</aqua>";
-        String label = parts.length >= 3 ? parts[2].trim() : "<gray>" + varName + ":</gray>";
-        String initial = parts.length >= 4 ? parts[3].trim() : "";
-        String followUp = parts.length >= 5 ? parts[4].trim() : "";
+        String title = parts.size() >= 2 ? placeholders.resolve(parts.get(1).trim(), player, vars) : "<aqua>Nhập giá trị</aqua>";
+        String label = parts.size() >= 3 ? placeholders.resolve(parts.get(2).trim(), player, vars) : "<gray>" + varName + ":</gray>";
+        String initial = parts.size() >= 4 ? placeholders.resolve(parts.get(3).trim(), player, vars) : "";
+        String followUp = parts.size() >= 5 ? parts.get(4).trim() : "";
 
         dialogInputs.promptTextInput(player, title, label, initial, submitted -> {
             if (sessionManager != null) {
                 sessionManager.setVariable(player, varName, submitted);
             }
             if (!followUp.isEmpty()) {
-                executeOne(player, page, followUp, sessionManager != null
-                        ? sessionManager.getOrCreate(player).variables()
-                        : vars);
+                Map<String, String> freshVars = sessionManager != null
+                        ? sessionManager.currentEffectiveVars(player)
+                        : vars;
+                executeOne(player, page, followUp, freshVars);
             }
         });
     }

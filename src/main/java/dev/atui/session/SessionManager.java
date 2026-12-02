@@ -145,7 +145,16 @@ public final class SessionManager {
             if (bedrockBridge != null && bedrockBridge.isBedrockPlayer(player.getUniqueId())) {
                 Map<String, String> effVars = effectiveVars(player, session);
                 if (bedrockBridge.openScreenAsForm(player, page, effVars, (p, btn) -> {
-                    actions.executeAll(p, page, btn.onClick(), effectiveVars(p, getOrCreate(p)));
+                    actions.executeAll(p, page, btn.onClick(), currentEffectiveVars(p));
+                    // Re-open shared Bedrock SimpleForm smoothly unless the button explicitly closes or switches dialogs
+                    if (page.shared() && !exitsOrSwitchesForm(btn.onClick())
+                            && sharedSessions.getForPlayer(p.getUniqueId()).isPresent()) {
+                        p.getScheduler().runDelayed(plugin, t -> {
+                            if (p.isOnline() && sharedSessions.getForPlayer(p.getUniqueId()).isPresent()) {
+                                openPage(p, page.id(), true);
+                            }
+                        }, null, 2L);
+                    }
                 })) {
                     return true;
                 }
@@ -533,6 +542,23 @@ public final class SessionManager {
         }
     }
 
+    public Map<String, String> currentEffectiveVars(Player player) {
+        return effectiveVars(player, getOrCreate(player));
+    }
+
+    private static boolean exitsOrSwitchesForm(List<String> clickActions) {
+        if (clickActions == null) return false;
+        for (String a : clickActions) {
+            if (a == null) continue;
+            String low = a.trim().toLowerCase(Locale.ROOT);
+            if (low.startsWith("[close]") || low.startsWith("[open]")
+                    || low.startsWith("[input]") || low.startsWith("[confirm]")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public Map<String, String> effectiveVars(Player player, PlayerUiSession session) {
         Optional<SharedSession> shared = sharedSessions.getForPlayer(player.getUniqueId());
         if (shared.isPresent()) {
@@ -645,6 +671,7 @@ public final class SessionManager {
             player.getScheduler().run(plugin, task -> {
                 PlayerUiSession session = getOrCreate(player);
                 session.setBossBarColor(cfg.rendering().bossBarColor());
+                session.invalidateLastFrame();
 
                 session.activeHudIds().removeIf(id -> registry.get(id).isEmpty());
                 if (session.activeScreen() != null) {
@@ -735,7 +762,7 @@ public final class SessionManager {
                 vars
         );
 
-        session.bossBar().name(frame);
+        session.updateBossBarIfChanged(frame);
         if (!session.isBossBarShown()) {
             player.showBossBar(session.bossBar());
             session.setBossBarShown(true);

@@ -7,7 +7,8 @@ Plugin Minecraft mã nguồn mở, nhẹ và không phụ thuộc NMS, cho phép
 - **Không cần Core Shader dễ xung đột:** Định vị pixel chính xác bằng font `space` nhị phân + multi-ascent bitmap atlas và `ShadowColor.none()`, tương thích cả khi người chơi bật shaderpacks (Iris / Sodium / OptiFine).
 - **Hỗ trợ đầy đủ Tiếng Việt UTF-8:** Tự bake bitmap atlas ASCII + toàn bộ dấu tiếng Việt + biểu tượng UI từ font hệ thống hoặc file `.ttf`/`.otf` đặt trong `plugins/atUI/fonts/`.
 - **Resource Pack tự động & đa phiên bản:** Tự sinh `pack.mcmeta` (`min_format: 84`, `max_format: 120`), ẩn duy nhất kênh BossBar được cấu hình (`WHITE` mặc định), kèm **HTTP server nhúng (JDK 25 Virtual Threads)** để tự phát pack cho người chơi.
-- **Web Visual Editor tự host (`/atui editor`):** Trình thiết kế giao diện kéo-thả trực tiếp trên trình duyệt (chạy ngay trên HTTP server nhúng của plugin, không phụ thuộc dịch vụ ngoài), hỗ trợ resize 8 góc, snap lưới, Undo/Redo, xem trước Hover/Tooltip/Placeholder, upload PNG và bấm **Save & Publish Live**.
+- **Web Visual Editor tự host (`/atui editor`):** Trình thiết kế giao diện kéo-thả trực tiếp trên trình duyệt (chạy ngay trên HTTP server nhúng của plugin, không phụ thuộc dịch vụ ngoài), hỗ trợ đủ 8 loại phần tử (kể cả `gif`, `player_head`, `minimap`), căn lề nhanh theo Canvas, tạo trang từ mẫu có sẵn, tải font Tiếng Việt SIL OFL ngay trên web, upload PNG/GIF và bấm **Save & Publish Live**.
+- **Hiệu năng cao (BossBar Frame Diffing & Incremental Pack Cache):** Tự bỏ qua gói tin cập nhật BossBar khi khung hình không đổi, và cache thông minh các ảnh PNG / Font Atlas chưa sửa đổi khi reload hoặc publish.
 - **In-Game HUD Editor & Đa bộ màu (`themes`):** Người chơi tự chạy `/atui hud editor` để kéo vị trí HUD trực tiếp bằng chuột, đổi bộ màu (`default`, `neon`, `glass`, `emerald`...) và tự động lưu bền vững vào `plugins/atUI/userdata/<uuid>.yml`.
 - **Ảnh động GIF, Avatar đầu người chơi sống, Scroll & Native Text Input:** Giải mã GIF đa khung hình bằng JDK thuần (`type: gif`), render avatar khuôn mặt + lớp mũ 8×8 sống (`type: player_head`), cuộn trang bằng con lăn chuột (`max-scroll` / `%scroll%` / `[scroll]`) và hộp thoại nhập văn bản gốc của Minecraft 26.1+ (`[input]` dùng Paper Dialogs API).
 - **Hợp nhất Resource Pack thông minh (`PackMerger`):** Tự động phát hiện và gộp pack của **Nexo, ItemsAdder, Oraxen, CraftEngine** cùng mọi file `.zip` trong `plugins/atUI/merge-packs/` (gộp nối mảng `providers` JSON & `overlays` trong `pack.mcmeta`, không ghi đè mất tài nguyên).
@@ -33,12 +34,12 @@ Dự án đã kèm sẵn **Gradle Wrapper (`9.9.3`)**, bạn chỉ cần có **J
 cd d:\__WS_atUI__\atUI
 .\gradlew.bat clean build
 ```
-File plugin hoàn chỉnh sẽ nằm tại `build/libs/atUI-1.6.0.jar`.
+File plugin hoàn chỉnh sẽ nằm tại `build/libs/atUI-1.7.0.jar`.
 
 ---
 
 ## Cài đặt nhanh lên Server
-1. Chép `atUI-1.6.0.jar` vào thư mục `plugins/` của server Paper `26.1–26.3` (hoặc Velocity `4.x` cho chế độ mạng proxy).
+1. Chép `atUI-1.7.0.jar` vào thư mục `plugins/` của server Paper `26.1–26.3` (hoặc Velocity `4.x` cho chế độ mạng proxy).
 2. Khởi động server để plugin tự tạo `plugins/atUI/config.yml` và các trang mẫu:
    - `plugins/atUI/pages/hud/scoreboard.yml`
    - `plugins/atUI/pages/hud/status_bar.yml`
@@ -85,7 +86,7 @@ Mỗi trang dùng hệ tọa độ canvas chuẩn `480×270` (`x=0, y=0` ở gó
   - `text`: `x, y, width, text, font, size, align (LEFT|CENTER|RIGHT), color, bold, shadow`
   - `progress_bar`: `x, y, width, height, value, max, background-color, fill-color, fill-end-color, border-color, radius, steps`
   - `button`: `x, y, width, height, label, size, color, hover-color, border-color, hover-border-color, radius, tooltip, sound, on-click`
-- **Điều kiện hiển thị (`visible-if`):** Hỗ trợ `==`, `!=`, `>=`, `<=`, `>`, `<` (ví dụ: `"%var_tab% == shop"` hoặc `"%player_level% >= 10"`).
+- **Điều kiện hiển thị (`visible-if`):** Hỗ trợ biểu thức ghép `&&`, `||`, `!`, ngoặc `(...)`, `contains`, và so sánh `==`, `!=`, `>=`, `<=`, `>`, `<` (ví dụ: `"%var_tab% == shop && %player_level% >= 10"`).
 - **Hành động `on-click`:**
   - `[player] <command>` — chạy lệnh dưới quyền người chơi
   - `[console] <command>` — chạy lệnh dưới quyền console
@@ -93,6 +94,9 @@ Mỗi trang dùng hệ tọa độ canvas chuẩn `480×270` (`x=0, y=0` ở gó
   - `[close]` — đóng màn hình hiện tại
   - `[toggle_hud] <hud_id>` — bật/tắt HUD
   - `[set_var] <key> <value>` — đặt biến phiên (`%var_<key>%`)
+  - `[if] <condition> | <thenAction> [| <elseAction>]` — rẽ nhánh hành động theo điều kiện ghép
+  - `[stop_if] <condition> [| <actionOnStop>]` — dừng chuỗi hành động nếu điều kiện đúng
+  - `[confirm] <title> | <content> | <yesLabel> | <noLabel> | <yesAction>` — mở hộp thoại xác nhận (Paper Dialog trên Java, Cumulus `ModalForm` trên Bedrock)
   - `[shared_var] <key> <value>` — đặt biến dùng chung của phiên nhiều người (`%shared_var_<key>%`)
   - `[inc_var] <key> [delta]` — tăng/giảm biến số (cá nhân hoặc phiên chung)
   - `[next_turn]` — chuyển lượt sang người chơi kế tiếp trong phiên chung (`%shared_turn%`, `%shared_is_turn%`, `%shared_symbol%`)

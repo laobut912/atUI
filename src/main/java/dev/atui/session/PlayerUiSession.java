@@ -28,6 +28,9 @@ public final class PlayerUiSession {
 
     private final BossBar bossBar;
     private boolean bossBarShown;
+    private Component lastRenderedFrame;
+    private long renderedFrames;
+    private long skippedFrames;
     private ScheduledTask refreshTask;
     private int tickCounter;
 
@@ -75,6 +78,7 @@ public final class PlayerUiSession {
 
     public void setBossBarColor(BossBar.Color color) {
         this.bossBar.color(color);
+        this.lastRenderedFrame = null;
     }
 
     public boolean isBossBarShown() {
@@ -83,6 +87,39 @@ public final class PlayerUiSession {
 
     public void setBossBarShown(boolean bossBarShown) {
         this.bossBarShown = bossBarShown;
+        if (!bossBarShown) {
+            this.lastRenderedFrame = null;
+        }
+    }
+
+    /**
+     * Frame-diffing guard: only updates the underlying Adventure {@link BossBar}
+     * (and triggers a network packet) when the composed frame actually differs from
+     * the previous rendered frame.
+     *
+     * @return {@code true} if the BossBar title was updated, {@code false} if skipped as identical.
+     */
+    public boolean updateBossBarIfChanged(Component frame) {
+        if (bossBarShown && frame.equals(lastRenderedFrame)) {
+            skippedFrames++;
+            return false;
+        }
+        lastRenderedFrame = frame;
+        renderedFrames++;
+        bossBar.name(frame);
+        return true;
+    }
+
+    public void invalidateLastFrame() {
+        this.lastRenderedFrame = null;
+    }
+
+    public long renderedFrames() {
+        return renderedFrames;
+    }
+
+    public long skippedFrames() {
+        return skippedFrames;
     }
 
     public ScheduledTask refreshTask() {

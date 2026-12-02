@@ -231,6 +231,59 @@ public final class BedrockBridge {
     }
 
     /**
+     * Translates a {@code [confirm]} prompt into a native Bedrock Cumulus {@code ModalForm}.
+     */
+    public boolean openConfirmForm(
+            Player player,
+            String title,
+            String content,
+            String yesLabel,
+            String noLabel,
+            Runnable onConfirm
+    ) {
+        if (!isFloodgateHooked() || sendFormMethod == null) {
+            return false;
+        }
+        try {
+            Class<?> modalFormClass = Class.forName("org.geysermc.cumulus.form.ModalForm");
+            Object builder = modalFormClass.getMethod("builder").invoke(null);
+            Class<?> builderClass = builder.getClass();
+
+            builderClass.getMethod("title", String.class).invoke(builder, stripMiniMessage(title, "Xác nhận"));
+            builderClass.getMethod("content", String.class).invoke(builder, stripMiniMessage(content, "Bạn có chắc chắn muốn thực hiện?"));
+            builderClass.getMethod("button1", String.class).invoke(builder, stripMiniMessage(yesLabel, "Đồng ý"));
+            builderClass.getMethod("button2", String.class).invoke(builder, stripMiniMessage(noLabel, "Hủy"));
+
+            Consumer<Object> handler = response -> {
+                try {
+                    boolean clickedYes = Boolean.TRUE.equals(response.getClass().getMethod("clickedFirst").invoke(response));
+                    if (clickedYes && onConfirm != null) {
+                        if (plugin != null) {
+                            player.getScheduler().run(plugin, task -> {
+                                if (player.isOnline()) {
+                                    onConfirm.run();
+                                }
+                            }, null);
+                        } else {
+                            onConfirm.run();
+                        }
+                    }
+                } catch (Throwable ex) {
+                    logger.warning("Bedrock ModalForm response error: " + ex.getMessage());
+                }
+            };
+
+            builderClass.getMethod("validResultHandler", Consumer.class).invoke(builder, handler);
+            Object form = builderClass.getMethod("build").invoke(builder);
+            sendFormMethod.invoke(floodgateApi, player.getUniqueId(), form);
+            return true;
+        } catch (Throwable ex) {
+            logger.warning("Failed to open Bedrock ModalForm: " + ex.getMessage());
+            return false;
+        }
+    }
+
+    /**
      * Builds a clean single-line ActionBar summary for active HUDs on Bedrock clients
      * so they receive live values without broken Java PUA bitmap characters.
      */

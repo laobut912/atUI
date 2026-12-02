@@ -456,6 +456,11 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
     }
 
     @Override
+    public void promptConfirm(Player player, String title, String content, String yesLabel, String noLabel, Runnable onConfirm) {
+        dialogInputService.promptConfirm(player, title, content, yesLabel, noLabel, onConfirm);
+    }
+
+    @Override
     public Optional<UiPage> getPage(String pageId) {
         return pageRegistry.get(pageId);
     }

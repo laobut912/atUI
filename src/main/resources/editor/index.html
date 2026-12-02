@@ -125,7 +125,7 @@
 <div class="app">
   <div class="topbar">
     <span class="brand">atUI Studio</span>
-    <span id="versionBadge" class="badge">v1.1.0</span>
+    <span id="versionBadge" class="badge">v1.7.0</span>
     <div class="sep"></div>
     <button class="btn sm" onclick="addElement('panel')">+ Panel</button>
     <button class="btn sm" onclick="addElement('text')">+ Text</button>
@@ -140,6 +140,7 @@
     <button id="btnMockPreview" class="btn sm active" onclick="toggleMockPreview()">Mock Data</button>
     <button id="btnGrid" class="btn sm active" onclick="toggleGrid()">Grid</button>
     <button id="btnUploadPng" class="btn sm" onclick="triggerUpload()">Upload PNG/GIF</button>
+    <button class="btn sm" onclick="openFontsModal()">Fonts OFL</button>
     <input id="filePng" type="file" accept="image/png,image/gif" style="display:none" onchange="handlePngSelected(event)" />
     <div class="spacer"></div>
     <button class="btn sm" onclick="openYamlModal()">YAML</button>
@@ -220,6 +221,44 @@
   </div>
 </div>
 
+<!-- Fonts OFL Downloader Modal -->
+<div id="fontsModal" class="modal-bg" onclick="if(event.target===this) closeFontsModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <span>Kho Font Tiếng Việt SIL OFL (Tải theo nhu cầu)</span>
+      <button class="btn sm" onclick="closeFontsModal()">Đóng</button>
+    </div>
+    <div class="modal-body" id="fontsModalBody"><p style="color:var(--text-dim)">Đang tải danh sách font...</p></div>
+  </div>
+</div>
+
+<!-- New Page Template Modal -->
+<div id="newPageModal" class="modal-bg" onclick="if(event.target===this) closeNewPageModal()">
+  <div class="modal" style="width:min(480px,92vw)">
+    <div class="modal-head">
+      <span>Tạo trang UI mới</span>
+      <button class="btn sm" onclick="closeNewPageModal()">Đóng</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Page ID (chữ thường, số, _ hoặc -)</label>
+        <input id="newPageIdInput" type="text" value="custom_ui" />
+      </div>
+      <div class="field">
+        <label>Chọn mẫu khởi tạo (Template)</label>
+        <select id="newPageTplSelect">
+          <option value="blank_hud">HUD trống (HUD)</option>
+          <option value="blank_screen">Menu tương tác trống (SCREEN)</option>
+          <option value="hud_scoreboard">Mẫu Scoreboard HUD hiện đại</option>
+          <option value="screen_menu">Mẫu Menu 3 nút tương tác</option>
+          <option value="shared_game">Mẫu Minigame 2 người (Shared SCREEN)</option>
+        </select>
+      </div>
+      <button class="btn primary" style="width:100%;justify-content:center;margin-top:8px" onclick="confirmCreateNewPage()">✦ Tạo trang</button>
+    </div>
+  </div>
+</div>
+
 <!-- Auth Error Wall -->
 <div id="authWall" class="auth-wall">
   <div class="auth-card">
@@ -239,8 +278,10 @@
 const MOCK_VARS = {
   player_name: 'Steve', player_ping: '18', player_health: '16.5', player_max_health: '20.0',
   player_food: '19', player_level: '34', player_exp_pct: '68', player_x: '124', player_y: '72',
-  player_z: '-310', player_world: 'world', player_biome: 'Cherry Grove', player_gamemode: 'SURVIVAL',
-  server_online: '42', server_max: '100', server_tps: '20.0', server_mspt: '9.4'
+  player_z: '-310', player_world: 'world', player_biome: 'Cherry Grove', player_facing: 'N',
+  player_gamemode: 'SURVIVAL', server_online: '42', server_max: '100', server_tps: '20.0', server_mspt: '9.4',
+  scroll: '0', scroll_page: '1', shared_host: 'Steve', shared_players: 'Steve, Alex',
+  shared_count: '2', shared_turn: 'Steve', shared_is_turn: 'true', shared_symbol: 'X'
 };
 
 const state = {
@@ -666,6 +707,12 @@ function startResize(ev, el, dir) {
       el.y = oy + (oh - nh);
       el.height = nh;
     }
+    if (el.type === 'minimap' || el.type === 'player_head') {
+      const side = Math.max(el.width || 16, el.height || 16);
+      el.size = side;
+      el.width = side;
+      el.height = side;
+    }
     renderCanvas();
     renderInspector();
   };
@@ -701,8 +748,12 @@ function renderInspector() {
         <div class="field"><label>Canvas Height</label><input type="number" min="90" max="1080" value="${p.canvasHeight}" oninput="updatePageField('canvasHeight', Number(this.value))" /></div>
       </div>
       <div class="field"><label>Permission (để trống = tất cả)</label><input type="text" value="${esc(p.permission || '')}" oninput="updatePageField('permission', this.value)" /></div>
-      <div class="field"><label>Max Scroll (số bước cuộn con lăn chuột cho SCREEN)</label><input type="number" min="0" max="100" value="${p.maxScroll || 0}" oninput="updatePageField('maxScroll', Number(this.value))" /></div>
+      <div class="row2">
+        <div class="field"><label>Max Scroll (cuộn chuột)</label><input type="number" min="0" max="100" value="${p.maxScroll || 0}" oninput="updatePageField('maxScroll', Number(this.value))" /></div>
+        <div class="field"><label>Max Players (Shared)</label><input type="number" min="1" max="16" value="${p.maxPlayers || 2}" oninput="updatePageField('maxPlayers', Number(this.value))" /></div>
+      </div>
       <div class="check-row"><input type="checkbox" id="chkAutoOpen" ${p.autoOpen?'checked':''} onchange="updatePageField('autoOpen', this.checked)" /><label for="chkAutoOpen">Tự động mở khi vào server (HUD)</label></div>
+      <div class="check-row"><input type="checkbox" id="chkShared" ${p.shared?'checked':''} onchange="updatePageField('shared', this.checked)" /><label for="chkShared">Phiên nhiều người chơi (shared: true)</label></div>
       <div class="check-row"><input type="checkbox" id="chkDim" ${p.dimBackground?'checked':''} onchange="updatePageField('dimBackground', this.checked)" /><label for="chkDim">Làm tối nền phía sau (SCREEN)</label></div>
       <div class="check-row"><input type="checkbox" id="chkSneak" ${p.closeOnSneak?'checked':''} onchange="updatePageField('closeOnSneak', this.checked)" /><label for="chkSneak">Nhấn Shift để đóng (SCREEN)</label></div>
       <div class="section-title">Quản lý trang</div>
@@ -733,7 +784,17 @@ function renderInspector() {
       <div class="field"><label>Width</label><input type="number" min="0" value="${el.width || 0}" oninput="updateEl('width', Number(this.value))" /></div>
       <div class="field"><label>Height</label><input type="number" min="1" value="${el.height || 8}" oninput="updateEl('height', Number(this.value))" ${el.type==='text'?'disabled':''} /></div>
     </div>
-    <div class="field"><label>Điều kiện hiển thị (visible-if)</label><input type="text" placeholder="VD: %player_level% >= 10" value="${esc(el.visibleIf || '')}" oninput="updateEl('visibleIf', this.value)" /></div>
+    <div class="field">
+      <label>Căn lề nhanh theo Canvas</label>
+      <div style="display:flex;gap:4px;flex-wrap:wrap">
+        <button class="btn sm" title="Sát trái" onclick="alignSelected('left')">⇤ Trái</button>
+        <button class="btn sm" title="Giữa ngang" onclick="alignSelected('centerX')">⇔ Giữa X</button>
+        <button class="btn sm" title="Sát phải" onclick="alignSelected('right')">⇥ Phải</button>
+        <button class="btn sm" title="Giữa dọc" onclick="alignSelected('centerY')">⇕ Giữa Y</button>
+        <button class="btn sm" title="Chính giữa Canvas" onclick="alignSelected('center')">⊕ Tâm</button>
+      </div>
+    </div>
+    <div class="field"><label>Điều kiện hiển thị (visible-if: hỗ trợ &amp;&amp;, ||, !, contains)</label><input type="text" placeholder="VD: %player_level% >= 10 && %var_tab% == shop" value="${esc(el.visibleIf || '')}" oninput="updateEl('visibleIf', this.value)" /></div>
   `;
 
   if (el.type === 'panel') {
@@ -805,6 +866,18 @@ function renderInspector() {
         </select>
       </div>
       <div class="check-row"><input type="checkbox" id="chkHat" ${el.showHat!==false?'checked':''} onchange="updateEl('showHat', this.checked)" /><label for="chkHat">Hiển thị lớp mũ (Hat Layer)</label></div>`;
+  } else if (el.type === 'minimap') {
+    html += `<div class="section-title">Live Minimap (Bản đồ địa hình sống)</div>
+      <div class="row3">
+        <div class="field"><label>Kích thước (px)</label><input type="number" min="24" max="160" value="${el.size || 60}" oninput="const v=Number(this.value); updateEl('size', v); updateEl('width', v); updateEl('height', v);" /></div>
+        <div class="field"><label>Lưới (8-32)</label><input type="number" min="8" max="32" value="${el.gridSize || 20}" oninput="updateEl('gridSize', Number(this.value))" /></div>
+        <div class="field"><label>Blocks/ô</label><input type="number" min="1" max="8" value="${el.blocksPerCell || 2}" oninput="updateEl('blocksPerCell', Number(this.value))" /></div>
+      </div>`
+      + colorField('Màu viền Minimap', 'borderColor', el.borderColor || '#FF334155')
+      + `<div class="field"><label>Bo góc (0-12)</label><input type="number" min="0" max="12" value="${el.cornerRadius || 0}" oninput="updateEl('cornerRadius', Number(this.value))" /></div>
+      <div class="check-row"><input type="checkbox" id="chkMmRot" ${el.rotate!==false?'checked':''} onchange="updateEl('rotate', this.checked)" /><label for="chkMmRot">Xoay theo hướng nhìn người chơi</label></div>
+      <div class="check-row"><input type="checkbox" id="chkMmPly" ${el.showPlayers!==false?'checked':''} onchange="updateEl('showPlayers', this.checked)" /><label for="chkMmPly">Hiện chấm người chơi xung quanh</label></div>
+      <div class="check-row"><input type="checkbox" id="chkMmWp" ${el.showWaypoints!==false?'checked':''} onchange="updateEl('showWaypoints', this.checked)" /><label for="chkMmWp">Hiện Waypoints cá nhân &amp; server</label></div>`;
   } else if (el.type === 'button') {
     html += `<div class="section-title">Nút bấm tương tác</div>
       <div class="field"><label>Nhãn nút</label><input type="text" value="${esc(el.label || '')}" oninput="updateEl('label', this.value)" /></div>
@@ -944,21 +1017,127 @@ function deleteSelected() {
   renderPagesList();
 }
 
+function alignSelected(mode) {
+  const p = currentPage(), el = currentElement();
+  if (!p || !el) return;
+  pushUndo();
+  const cw = p.canvasWidth || 480;
+  const ch = p.canvasHeight || 270;
+  const ew = el.type === 'minimap' || el.type === 'player_head' ? (el.size || el.width || 16) : (el.width || 0);
+  const eh = el.type === 'minimap' || el.type === 'player_head' ? (el.size || el.height || 16) : (el.height || el.fontSize || 10);
+  if (mode === 'left') el.x = 8;
+  else if (mode === 'right') el.x = Math.max(0, cw - ew - 8);
+  else if (mode === 'centerX') el.x = Math.round((cw - ew) / 2);
+  else if (mode === 'centerY') el.y = Math.round((ch - eh) / 2);
+  else if (mode === 'center') {
+    el.x = Math.round((cw - ew) / 2);
+    el.y = Math.round((ch - eh) / 2);
+  }
+  state.dirtyPages.add(p.id);
+  renderCanvas();
+  renderInspector();
+  renderPagesList();
+}
+
 function createNewPage() {
-  const raw = prompt('Nhập ID trang mới (chữ thường, số, _ hoặc -):', 'custom_ui');
-  if (!raw) return;
+  document.getElementById('newPageIdInput').value = 'custom_ui_' + (state.pages.length + 1);
+  document.getElementById('newPageModal').classList.add('open');
+}
+
+function closeNewPageModal() {
+  document.getElementById('newPageModal').classList.remove('open');
+}
+
+function confirmCreateNewPage() {
+  const raw = document.getElementById('newPageIdInput').value || '';
+  const tpl = document.getElementById('newPageTplSelect').value || 'blank_hud';
   const id = raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
   if (!id || state.pages.some(p => p.id === id)) return toast('ID không hợp lệ hoặc đã tồn tại.', true);
-  const mode = confirm('Bấm OK để tạo menu tương tác (SCREEN), bấm Cancel để tạo HUD.') ? 'SCREEN' : 'HUD';
+
+  const isScreen = tpl !== 'blank_hud' && tpl !== 'hud_scoreboard';
+  const isShared = tpl === 'shared_game';
+  const df = state.defaultFont;
+  let elements = [];
+
+  if (tpl === 'hud_scoreboard') {
+    elements = [
+      { id: 'bg', type: 'panel', x: 356, y: 12, width: 116, height: 84, zIndex: 1, visibleIf: '', fillColor: '#DC0F172A', gradientEndColor: '#E61E293B', borderColor: '#FF38BDF8', borderWidth: 1, cornerRadius: 6, shadow: true },
+      { id: 'title', type: 'text', x: 356, y: 20, width: 116, height: 8, zIndex: 2, visibleIf: '', text: '✦ SERVER HUD ✦', font: df, fontSize: 8, align: 'CENTER', color: '#FF7DD3FC', bold: true, shadow: true },
+      { id: 'ply', type: 'text', x: 364, y: 36, width: 100, height: 7, zIndex: 2, visibleIf: '', text: 'Người chơi: %player_name%', font: df, fontSize: 7, align: 'LEFT', color: '#FFF1F5F9', bold: false, shadow: true },
+      { id: 'online', type: 'text', x: 364, y: 50, width: 100, height: 7, zIndex: 2, visibleIf: '', text: 'Online: %server_online%/%server_max%', font: df, fontSize: 7, align: 'LEFT', color: '#FFCBD5E1', bold: false, shadow: true },
+      { id: 'hp_bar', type: 'progress_bar', x: 364, y: 70, width: 100, height: 8, zIndex: 2, visibleIf: '', valueExpr: '%player_health%', maxExpr: '%player_max_health%', backgroundColor: '#CC1E293B', fillColor: '#FF22C55E', fillEndColor: '#FF4ADE80', borderColor: '#FF334155', cornerRadius: 3, steps: 20 }
+    ];
+  } else if (tpl === 'screen_menu') {
+    elements = [
+      { id: 'card', type: 'panel', x: 140, y: 40, width: 200, height: 184, zIndex: 1, visibleIf: '', fillColor: '#F00B1220', gradientEndColor: '#F5141F35', borderColor: '#FF38BDF8', borderWidth: 1, cornerRadius: 8, shadow: true },
+      { id: 'hdr', type: 'text', x: 140, y: 52, width: 200, height: 9, zIndex: 2, visibleIf: '', text: '✦ MENU CHÍNH ✦', font: df, fontSize: 9, align: 'CENTER', color: '#FF7DD3FC', bold: true, shadow: true },
+      { id: 'btn_1', type: 'button', x: 165, y: 78, width: 150, height: 26, zIndex: 3, visibleIf: '', label: '⚔ Vào đấu trường', font: df, fontSize: 8, labelColor: '#FFE2E8F0', hoverLabelColor: '#FFFFFFFF', fillColor: '#E61E293B', hoverFillColor: '#F22563EB', borderColor: '#FF334155', hoverBorderColor: '#FF60A5FA', borderWidth: 1, cornerRadius: 5, tooltip: 'Dịch chuyển tới Arena', clickSound: '', onClick: ['[player] warp arena', '[close]'] },
+      { id: 'btn_2', type: 'button', x: 165, y: 112, width: 150, height: 26, zIndex: 3, visibleIf: '', label: '★ Cửa hàng vật phẩm', font: df, fontSize: 8, labelColor: '#FFE2E8F0', hoverLabelColor: '#FFFFFFFF', fillColor: '#E61E293B', hoverFillColor: '#F2059669', borderColor: '#FF334155', hoverBorderColor: '#FF34D399', borderWidth: 1, cornerRadius: 5, tooltip: 'Mở cửa hàng', clickSound: '', onClick: ['[message] <green>Đang mở Shop!</green>'] },
+      { id: 'btn_close', type: 'button', x: 190, y: 184, width: 100, height: 22, zIndex: 3, visibleIf: '', label: '✕ Đóng', font: df, fontSize: 8, labelColor: '#FFFECACA', hoverLabelColor: '#FFFFFFFF', fillColor: '#CC7F1D1D', hoverFillColor: '#FFDC2626', borderColor: '#FF991B1B', hoverBorderColor: '#FFFCA5A5', borderWidth: 1, cornerRadius: 4, tooltip: '', clickSound: '', onClick: ['[close]'] }
+    ];
+  } else if (tpl === 'shared_game') {
+    elements = [
+      { id: 'board', type: 'panel', x: 140, y: 40, width: 200, height: 170, zIndex: 1, visibleIf: '', fillColor: '#F00B1220', gradientEndColor: '#F5141F35', borderColor: '#FF818CF8', borderWidth: 1, cornerRadius: 8, shadow: true },
+      { id: 'hdr', type: 'text', x: 140, y: 50, width: 200, height: 8, zIndex: 2, visibleIf: '', text: '✦ PHIÊN CHƠI CHUNG (%shared_count%/2) ✦', font: df, fontSize: 8, align: 'CENTER', color: '#FFA5B4FC', bold: true, shadow: true },
+      { id: 'turn', type: 'text', x: 140, y: 66, width: 200, height: 7, zIndex: 2, visibleIf: '', text: 'Lượt: %shared_turn% | Điểm: %shared_var_score%', font: df, fontSize: 7, align: 'CENTER', color: '#FFFDE68A', bold: false, shadow: true },
+      { id: 'btn_act', type: 'button', x: 170, y: 98, width: 140, height: 30, zIndex: 3, visibleIf: '', label: '+1 Điểm & Đổi lượt', font: df, fontSize: 8, labelColor: '#FFFFFFFF', hoverLabelColor: '#FFFFFFFF', fillColor: '#E62563EB', hoverFillColor: '#FF3B82F6', borderColor: '#FF60A5FA', hoverBorderColor: '#FF93C5FD', borderWidth: 1, cornerRadius: 5, tooltip: '', clickSound: '', onClick: ['[stop_if] %shared_is_turn% != true | [message] <yellow>Chưa tới lượt bạn!</yellow>', '[inc_var] score 1', '[next_turn]'] },
+      { id: 'btn_exit', type: 'button', x: 195, y: 172, width: 90, height: 22, zIndex: 3, visibleIf: '', label: '✕ Thoát', font: df, fontSize: 7, labelColor: '#FFFECACA', hoverLabelColor: '#FFFFFFFF', fillColor: '#CC7F1D1D', hoverFillColor: '#FFDC2626', borderColor: '#FF991B1B', hoverBorderColor: '#FFFCA5A5', borderWidth: 1, cornerRadius: 4, tooltip: '', clickSound: '', onClick: ['[close]'] }
+    ];
+  }
+
   const page = {
-    id, title: id, mode, autoOpen: mode === 'HUD', permission: '',
-    refreshTicks: mode === 'SCREEN' ? 1 : 10, canvasWidth: 480, canvasHeight: 270,
-    closeOnSneak: true, dimBackground: mode === 'SCREEN', elements: []
+    id, title: id, mode: isScreen ? 'SCREEN' : 'HUD', autoOpen: !isScreen, permission: '',
+    refreshTicks: isScreen ? 1 : 10, canvasWidth: 480, canvasHeight: 270,
+    closeOnSneak: true, dimBackground: isScreen, maxScroll: 0, shared: isShared, maxPlayers: 2,
+    elements
   };
   state.pages.push(page);
   state.dirtyPages.add(id);
+  closeNewPageModal();
   selectPage(id);
   switchTab('page');
+  toast(`Đã tạo trang '${id}'!`);
+}
+
+async function openFontsModal() {
+  document.getElementById('fontsModal').classList.add('open');
+  const body = document.getElementById('fontsModalBody');
+  body.innerHTML = '<p style="color:var(--text-dim)">Đang tải danh sách font SIL OFL...</p>';
+  try {
+    const res = await api('/api/editor/fonts', 'GET');
+    if (res.fonts) state.fonts = res.fonts;
+    body.innerHTML = (res.presets || []).map(f => `
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:7px;margin-bottom:7px;background:var(--bg-0)">
+        <div style="flex:1">
+          <div style="font-weight:700;color:var(--text)">${esc(f.displayName)} <span class="badge">${esc(f.id)}</span></div>
+          <div style="font-size:11px;color:var(--text-dim);margin-top:2px">${esc(f.description)} (${esc(f.license)})</div>
+        </div>
+        ${f.installed
+          ? '<span style="color:var(--green);font-weight:700;font-size:11px">✓ Đã cài</span>'
+          : `<button class="btn primary sm" onclick="downloadFontPreset('${esc(f.id)}', this)">↓ Tải ngay</button>`}
+      </div>
+    `).join('');
+  } catch (e) {
+    body.innerHTML = `<p style="color:var(--red)">Lỗi tải danh sách font: ${esc(e.message)}</p>`;
+  }
+}
+
+function closeFontsModal() {
+  document.getElementById('fontsModal').classList.remove('open');
+}
+
+async function downloadFontPreset(presetId, btnEl) {
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Đang tải...'; }
+  try {
+    const res = await api('/api/editor/fonts/download', 'POST', { presetId });
+    if (res.fonts) state.fonts = res.fonts;
+    toast(`✓ ${res.message} — Chọn font '${presetId}' rồi bấm Publish Live!`);
+    await openFontsModal();
+    renderInspector();
+  } catch (e) {
+    toast(e.message, true);
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = '↓ Tải ngay'; }
+  }
 }
 
 function duplicatePage() {
