@@ -98,6 +98,14 @@ public final class PageJsonCodec {
                 obj.addProperty("borderColor", mm.borderColor() == null ? "" : mm.borderColor().toHex());
                 obj.addProperty("cornerRadius", mm.cornerRadius());
             }
+            case UiElement.ItemIconElement item -> {
+                obj.addProperty("type", "item_icon");
+                obj.addProperty("size", item.size());
+                obj.addProperty("material", item.material());
+                obj.addProperty("glint", item.glint());
+                obj.addProperty("slotFrame", item.slotFrame());
+                obj.addProperty("customTexture", item.customTexture() == null ? "" : item.customTexture());
+            }
             case UiElement.TextElement t -> {
                 obj.addProperty("type", "text");
                 obj.addProperty("text", t.text());
@@ -119,6 +127,7 @@ public final class PageJsonCodec {
                 obj.addProperty("cornerRadius", b.cornerRadius());
                 obj.addProperty("steps", b.steps());
                 obj.addProperty("segments", b.segments());
+                obj.addProperty("trailing", b.trailing());
             }
             case UiElement.ButtonElement btn -> {
                 obj.addProperty("type", "button");
@@ -261,6 +270,16 @@ public final class PageJsonCodec {
                         clamp(num(obj, "cornerRadius", 3), 0, 12)
                 );
             }
+            case "item_icon", "item" -> {
+                int size = clamp(num(obj, "size", num(obj, "width", 20)), 8, 48);
+                yield new UiElement.ItemIconElement(
+                        rawId, x, y, size, z, visibleIf,
+                        nonBlank(str(obj, "material", "diamond_sword"), "diamond_sword").toLowerCase(Locale.ROOT),
+                        bool(obj, "glint", false),
+                        bool(obj, "slotFrame", true),
+                        blankToNull(str(obj, "customTexture", ""))
+                );
+            }
             case "text" -> {
                 int fontSize = clamp(num(obj, "fontSize", 8), 6, 24);
                 yield new UiElement.TextElement(
@@ -290,7 +309,8 @@ public final class PageJsonCodec {
                     parseOptionalColor(str(obj, "borderColor", "")),
                     clamp(num(obj, "cornerRadius", 3), 0, 32),
                     clamp(num(obj, "steps", 20), 4, 40),
-                    clamp(num(obj, "segments", 0), 0, 40)
+                    clamp(num(obj, "segments", 0), 0, 40),
+                    bool(obj, "trailing", true)
             );
             case "button" -> {
                 List<String> actions = new ArrayList<>();

@@ -80,6 +80,23 @@ public record BuiltPack(
         return glyph(ResourcePackBuilder.elementKey(pageId, elementId), offsetY);
     }
 
+    public GlyphRef progressTrackGlyphForTheme(String pageId, String theme, String elementId, int offsetY) {
+        if (theme != null && !theme.isBlank() && !"default".equalsIgnoreCase(theme)) {
+            GlyphRef themed = glyph(ResourcePackBuilder.themedProgressTrackKey(pageId, theme, elementId), offsetY);
+            if (themed != null) {
+                return themed;
+            }
+        }
+        return glyph(ResourcePackBuilder.progressTrackKey(pageId, elementId), offsetY);
+    }
+
+    public GlyphRef progressTrailGlyph(String pageId, String elementId, int step, int offsetY) {
+        if (step <= 0) {
+            return null;
+        }
+        return glyph(ResourcePackBuilder.progressTrailKey(pageId, elementId, step), offsetY);
+    }
+
     public GlyphRef progressGlyphForTheme(String pageId, String theme, String elementId, int step, int offsetY) {
         if (theme != null && !theme.isBlank() && !"default".equalsIgnoreCase(theme)) {
             GlyphRef themed = glyph(ResourcePackBuilder.themedProgressKey(pageId, theme, elementId, step), offsetY);
@@ -88,6 +105,23 @@ public record BuiltPack(
             }
         }
         return glyph(ResourcePackBuilder.progressKey(pageId, elementId, step), offsetY);
+    }
+
+    public GlyphRef buttonHoverShimmerGlyph(String pageId, String elementId, long nowMillis) {
+        int frame = (int) Math.floorMod(nowMillis / 95L, AssetBaker.SHIMMER_FRAMES);
+        GlyphRef shimmer = glyph(ResourcePackBuilder.buttonHoverShimmerKey(pageId, elementId, frame));
+        return shimmer != null ? shimmer : glyph(ResourcePackBuilder.buttonKey(pageId, elementId, true));
+    }
+
+    public GlyphRef itemIconGlyph(String pageId, String elementId, boolean glint, long nowMillis, int offsetY) {
+        if (glint) {
+            int frame = (int) Math.floorMod(nowMillis / 160L, ItemIconBaker.GLINT_FRAMES);
+            GlyphRef g = glyph(ResourcePackBuilder.itemGlintKey(pageId, elementId, frame), offsetY);
+            if (g != null) {
+                return g;
+            }
+        }
+        return glyph(ResourcePackBuilder.elementKey(pageId, elementId), offsetY);
     }
 
     public GlyphRef gifFrameGlyph(String pageId, String elementId, long nowMillis, int offsetY) {

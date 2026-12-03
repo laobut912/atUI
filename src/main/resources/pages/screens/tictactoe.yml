@@ -24,12 +24,11 @@ elements:
     width: 180
     height: 228
     z: 1
-    style: NEON
-    color: "#F2080E1C"
-    gradient-end: "#F6141F35"
+    color: "#EB081020"
+    gradient-end: "#F414223D"
     border-color: "#FF38BDF8"
     border-width: 1
-    radius: 9
+    radius: 10
     shadow: true
 
   - id: title_lbl

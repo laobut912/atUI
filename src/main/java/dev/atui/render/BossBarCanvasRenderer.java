@@ -54,21 +54,40 @@ public final class BossBarCanvasRenderer {
             UiElement.ButtonElement hoveredButton,
             Map<String, String> sessionVars
     ) {
+        return renderComposite(player, config, pack, prefs, activeHuds, activeScreen,
+                cursorX, cursorY, hoveredButton, sessionVars, null, 0L);
+    }
+
+    public Component renderComposite(
+            Player player,
+            AtUiConfig config,
+            BuiltPack pack,
+            PlayerPrefs prefs,
+            List<UiPage> activeHuds,
+            UiPage activeScreen,
+            double cursorX,
+            double cursorY,
+            UiElement.ButtonElement hoveredButton,
+            Map<String, String> sessionVars,
+            MotionTracker motion,
+            long screenOpenedAtMs
+    ) {
         if (pack == null) {
             return Component.empty();
         }
+        long nowMs = System.currentTimeMillis();
         TextComponent.Builder out = Component.text();
 
-        // 1. Render active HUDs with per-player offsets & selected color theme
+        // 1. Render active HUDs with per-player offsets, glass themes, and smooth bar motion
         for (UiPage hud : activeHuds) {
             PlayerPrefs.HudLayout layout = prefs != null ? prefs.layoutFor(hud.id()) : PlayerPrefs.HudLayout.DEFAULT;
             int ox = hud.movable() ? layout.offsetX() : 0;
             int oy = hud.movable() ? pack.snapHudOffsetY(layout.offsetY()) : 0;
             String theme = hud.normalizeTheme(layout.theme());
-            renderPage(out, player, pack, hud, null, ox, oy, theme, sessionVars);
+            renderPage(out, player, pack, hud, null, ox, oy, theme, sessionVars, motion, nowMs);
         }
 
-        // 2. Render active interactive SCREEN on top
+        // 2. Render active interactive Liquid Glass SCREEN on top with smooth 180ms slide-in
         if (activeScreen != null) {
             if (activeScreen.dimBackground()) {
                 BuiltPack.GlyphRef backdrop = pack.glyph(ResourcePackBuilder.backdropKey(activeScreen.id()));
@@ -77,8 +96,9 @@ public final class BossBarCanvasRenderer {
                 }
             }
 
+            int slideX = MotionTracker.computeSlideInOffsetX(screenOpenedAtMs, nowMs);
             String hoveredId = hoveredButton != null ? hoveredButton.id() : null;
-            renderPage(out, player, pack, activeScreen, hoveredId, 0, 0, "default", sessionVars);
+            renderPage(out, player, pack, activeScreen, hoveredId, slideX, 0, "default", sessionVars, motion, nowMs);
 
             // 3. Render styled hovered button Tooltip Pill + rich text above the button
             if (hoveredButton != null && hoveredButton.tooltip() != null && !hoveredButton.tooltip().isBlank()) {
@@ -88,7 +108,7 @@ public final class BossBarCanvasRenderer {
                 BuiltPack.GlyphRef tipPill = pack.glyph(ResourcePackBuilder.tooltipKey(activeScreen.id(), hoveredButton.id()));
                 int pillW = tipPill != null ? Math.max(16, tipPill.advance() - 1) : hoveredButton.width();
                 int pillX = Math.max(2, Math.min(activeScreen.canvasWidth() - pillW - 2,
-                        hoveredButton.x() + (hoveredButton.width() - pillW) / 2));
+                        hoveredButton.x() + slideX + (hoveredButton.width() - pillW) / 2));
                 if (tipPill != null) {
                     emitGlyph(out, tipPill, pillX, activeScreen.canvasWidth());
                 }
@@ -109,7 +129,7 @@ public final class BossBarCanvasRenderer {
                 );
             }
 
-            // 4. Render crisp cursor glyph on top of everything
+            // 4. Render crisp HiDPI cursor glyph on top of everything
             Key cursorFont = pack.cursorFontKey((int) Math.round(cursorY), hoveredButton != null);
             if (cursorFont != null) {
                 int cx = (int) Math.round(cursorX);
@@ -134,7 +154,7 @@ public final class BossBarCanvasRenderer {
             return Component.empty();
         }
         TextComponent.Builder out = Component.text();
-        renderPage(out, null, pack, page, null, 0, 0, page.normalizeTheme(theme), Map.of());
+        renderPage(out, null, pack, page, null, 0, 0, page.normalizeTheme(theme), Map.of(), null, System.currentTimeMillis());
         return out.build();
     }
 
@@ -147,7 +167,9 @@ public final class BossBarCanvasRenderer {
             int offsetX,
             int offsetY,
             String theme,
-            Map<String, String> sessionVars
+            Map<String, String> sessionVars,
+            MotionTracker motion,
+            long nowMs
     ) {
         int canvasW = page.canvasWidth();
 
@@ -170,7 +192,7 @@ public final class BossBarCanvasRenderer {
                     }
                 }
                 case UiElement.GifElement gif -> {
-                    BuiltPack.GlyphRef glyph = pack.gifFrameGlyph(page.id(), gif.id(), System.currentTimeMillis(), offsetY);
+                    BuiltPack.GlyphRef glyph = pack.gifFrameGlyph(page.id(), gif.id(), nowMs, offsetY);
                     if (glyph != null) {
                         emitGlyph(out, glyph, gif.x() + offsetX, canvasW);
                     }
@@ -181,19 +203,51 @@ public final class BossBarCanvasRenderer {
                 case UiElement.MinimapElement mm -> emitMinimap(
                         out, player, pack, page.id(), mm, offsetX, offsetY, canvasW
                 );
+                case UiElement.ItemIconElement item -> {
+                    BuiltPack.GlyphRef glyph = pack.itemIconGlyph(page.id(), item.id(), item.glint(), nowMs, offsetY);
+                    if (glyph != null) {
+                        emitGlyph(out, glyph, item.x() + offsetX, canvasW);
+                    }
+                }
                 case UiElement.ProgressBarElement bar -> {
                     double value = placeholders.evaluateNumber(bar.valueExpr(), player, sessionVars, 0.0);
                     double max = Math.max(0.0001, placeholders.evaluateNumber(bar.maxExpr(), player, sessionVars, 100.0));
-                    double ratio = Math.max(0.0, Math.min(1.0, value / max));
-                    int step = (int) Math.round(ratio * bar.steps());
-                    BuiltPack.GlyphRef glyph = pack.progressGlyphForTheme(page.id(), theme, bar.id(), step, offsetY);
-                    if (glyph != null) {
-                        emitGlyph(out, glyph, bar.x() + offsetX, canvasW);
+                    double targetRatio = Math.max(0.0, Math.min(1.0, value / max));
+
+                    double displayRatio = targetRatio;
+                    double trailRatio = targetRatio;
+                    if (motion != null) {
+                        MotionTracker.BarMotion bm = motion.sampleProgress(page.id() + "::" + bar.id(), targetRatio, nowMs);
+                        displayRatio = bm.displayRatio();
+                        trailRatio = bm.trailRatio();
+                    }
+
+                    int displayStep = (int) Math.round(displayRatio * bar.steps());
+                    int trailStep = (int) Math.round(trailRatio * bar.steps());
+                    int drawX = bar.x() + offsetX;
+
+                    if (bar.trailing()) {
+                        BuiltPack.GlyphRef track = pack.progressTrackGlyphForTheme(page.id(), theme, bar.id(), offsetY);
+                        if (track != null) {
+                            emitGlyph(out, track, drawX, canvasW);
+                        }
+                        if (trailStep > displayStep) {
+                            BuiltPack.GlyphRef trail = pack.progressTrailGlyph(page.id(), bar.id(), trailStep, offsetY);
+                            if (trail != null) {
+                                emitGlyph(out, trail, drawX, canvasW);
+                            }
+                        }
+                    }
+                    BuiltPack.GlyphRef fill = pack.progressGlyphForTheme(page.id(), theme, bar.id(), displayStep, offsetY);
+                    if (fill != null) {
+                        emitGlyph(out, fill, drawX, canvasW);
                     }
                 }
                 case UiElement.ButtonElement btn -> {
                     boolean hovered = page.mode() == PageMode.SCREEN && btn.id().equals(hoveredButtonId);
-                    BuiltPack.GlyphRef bg = pack.glyph(ResourcePackBuilder.buttonKey(page.id(), btn.id(), hovered));
+                    BuiltPack.GlyphRef bg = hovered
+                            ? pack.buttonHoverShimmerGlyph(page.id(), btn.id(), nowMs)
+                            : pack.glyph(ResourcePackBuilder.buttonKey(page.id(), btn.id(), false));
                     if (bg != null) {
                         emitGlyph(out, bg, btn.x() + offsetX, canvasW);
                     }

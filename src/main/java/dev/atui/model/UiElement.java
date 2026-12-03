@@ -11,6 +11,7 @@ public sealed interface UiElement permits
         UiElement.GifElement,
         UiElement.PlayerHeadElement,
         UiElement.MinimapElement,
+        UiElement.ItemIconElement,
         UiElement.TextElement,
         UiElement.ProgressBarElement,
         UiElement.ButtonElement {
@@ -56,11 +57,11 @@ public sealed interface UiElement permits
                 int borderWidth, int cornerRadius, boolean shadow
         ) {
             this(id, x, y, width, height, zIndex, visibleIf, fillColor, gradientEndColor,
-                    borderColor, borderWidth, cornerRadius, shadow, UiStyle.MODERN);
+                    borderColor, borderWidth, cornerRadius, shadow, UiStyle.GLASS);
         }
 
         public PanelElement {
-            style = style == null ? UiStyle.MODERN : style;
+            style = UiStyle.GLASS;
         }
     }
 
@@ -162,6 +163,34 @@ public sealed interface UiElement permits
     }
 
     /**
+     * Crisp HiDPI Minecraft item icon with optional Liquid Glass slot frame ({@code slotFrame}),
+     * animated enchantment shimmer ({@code glint}), and optional custom PNG texture override.
+     */
+    record ItemIconElement(
+            String id,
+            int x,
+            int y,
+            int size,
+            int zIndex,
+            String visibleIf,
+            String material,
+            boolean glint,
+            boolean slotFrame,
+            String customTexture
+    ) implements UiElement {
+
+        @Override
+        public int width() {
+            return size;
+        }
+
+        @Override
+        public int height() {
+            return size;
+        }
+    }
+
+    /**
      * Dynamic text element rendered via shared multi-ascent bitmap font atlases.
      */
     record TextElement(
@@ -182,8 +211,8 @@ public sealed interface UiElement permits
     ) implements UiElement {}
 
     /**
-     * Dynamic progress bar baked into discrete HiDPI fill steps with glossy sheen
-     * and optional RPG segment dividers ({@code segments > 0}).
+     * Dynamic progress bar baked into discrete HiDPI Liquid Glass layers with smooth lerp
+     * interpolation, optional trailing damage bar ({@code trailing}), and segment dividers.
      */
     record ProgressBarElement(
             String id,
@@ -201,7 +230,8 @@ public sealed interface UiElement permits
             UiColor borderColor,
             int cornerRadius,
             int steps,
-            int segments
+            int segments,
+            boolean trailing
     ) implements UiElement {
         public ProgressBarElement(
                 String id, int x, int y, int width, int height, int zIndex, String visibleIf,
@@ -209,13 +239,22 @@ public sealed interface UiElement permits
                 UiColor fillEndColor, UiColor borderColor, int cornerRadius, int steps
         ) {
             this(id, x, y, width, height, zIndex, visibleIf, valueExpr, maxExpr,
-                    backgroundColor, fillColor, fillEndColor, borderColor, cornerRadius, steps, 0);
+                    backgroundColor, fillColor, fillEndColor, borderColor, cornerRadius, steps, 0, true);
+        }
+
+        public ProgressBarElement(
+                String id, int x, int y, int width, int height, int zIndex, String visibleIf,
+                String valueExpr, String maxExpr, UiColor backgroundColor, UiColor fillColor,
+                UiColor fillEndColor, UiColor borderColor, int cornerRadius, int steps, int segments
+        ) {
+            this(id, x, y, width, height, zIndex, visibleIf, valueExpr, maxExpr,
+                    backgroundColor, fillColor, fillEndColor, borderColor, cornerRadius, steps, segments, true);
         }
     }
 
     /**
-     * Interactive clickable button with normal/hover visual states, procedural {@link UiStyle},
-     * optional styled tooltip pill, and click actions.
+     * Interactive clickable Liquid Glass button with animated hover shimmer, optional tooltip pill,
+     * and declarative click actions.
      */
     record ButtonElement(
             String id,
@@ -250,11 +289,11 @@ public sealed interface UiElement permits
         ) {
             this(id, x, y, width, height, zIndex, visibleIf, label, font, fontSize,
                     labelColor, hoverLabelColor, fillColor, hoverFillColor, borderColor, hoverBorderColor,
-                    borderWidth, cornerRadius, tooltip, onClick, clickSound, UiStyle.MODERN);
+                    borderWidth, cornerRadius, tooltip, onClick, clickSound, UiStyle.GLASS);
         }
 
         public ButtonElement {
-            style = style == null ? UiStyle.MODERN : style;
+            style = UiStyle.GLASS;
         }
 
         public boolean contains(double cursorX, double cursorY) {

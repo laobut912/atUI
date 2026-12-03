@@ -8,7 +8,9 @@ Plugin Minecraft mã nguồn mở, nhẹ và không phụ thuộc NMS, cho phép
 - **Hỗ trợ đầy đủ Tiếng Việt UTF-8:** Tự bake bitmap atlas ASCII + toàn bộ dấu tiếng Việt + biểu tượng UI từ font hệ thống hoặc file `.ttf`/`.otf` đặt trong `plugins/atUI/fonts/`.
 - **Resource Pack tự động & đa phiên bản:** Tự sinh `pack.mcmeta` (`min_format: 84`, `max_format: 120`), ẩn duy nhất kênh BossBar được cấu hình (`WHITE` mặc định), kèm **HTTP server nhúng (JDK 25 Virtual Threads)** để tự phát pack cho người chơi.
 - **Web Visual Editor tự host (`/atui editor`):** Trình thiết kế giao diện kéo-thả trực tiếp trên trình duyệt (chạy ngay trên HTTP server nhúng của plugin, không phụ thuộc dịch vụ ngoài), hỗ trợ đủ 8 loại phần tử (kể cả `gif`, `player_head`, `minimap`), căn lề nhanh theo Canvas, tạo trang từ mẫu có sẵn, tải font Tiếng Việt SIL OFL ngay trên web, upload PNG/GIF và bấm **Save & Publish Live**.
-- **Đồ họa HiDPI 2× & 5 phong cách bề mặt (`UiStyle`):** Tự động supersample 2× giúp bo góc, viền và con trỏ sắc nét trên màn hình Full HD/2K/4K, hỗ trợ 5 phong cách dựng sẵn (`MODERN`, `GLASS`, `NEON` glow, `RPG` bevel đinh tán 4 góc, `PIXEL` Minecraft), **9-Slice Scaling** (`slice:`), thanh tiến trình bóng glossy chia đốt (`segments:`) và **Tooltip Pill** tự động phía sau tooltip.
+- **Thẩm mỹ Liquid Glass HiDPI 2× độc bản (`AssetBaker`):** Tập trung 100% vào thiết kế kính mờ Liquid Glass (vân kính micro-grain, ánh sáng chéo Fresnel, bóng đổ đa lớp 5 tầng, viền kính phản sáng), **Hover Shimmer 6 khung hình** quét sáng trên nút bấm, **9-Slice Scaling** (`slice:`), và **Tooltip Pill** kính mờ tự động.
+- **Smooth Motion Engine (`MotionTracker`):** Thanh `progress_bar` trượt mượt (**smooth lerp**) + **Trailing Damage Bar** (vệt tụt máu trắng-vàng tụt chậm kiểu RPG có 180ms hit-stop) + **vạch chia đốt** (`segments:`) + hiệu ứng **trượt mở màn hình mượt 180ms**.
+- **Biểu tượng Vật phẩm Minecraft (`type: item_icon`):** Tích hợp sẵn 20+ vật phẩm HiDPI (`diamond_sword`, `netherite_sword`, `golden_apple`, `nether_star`, `enchanted_book`, `emerald`, `totem_of_undying`...), hỗ trợ ảnh PNG riêng, khung ô kính (`slot-frame: true`) và **phát sáng phù phép động 4 frame (`glint: true`)**.
 - **Rich Text MiniMessage & 16 Icon Vector màu tích hợp sẵn:** Hỗ trợ đa màu, `<gradient:#a:#b>...</gradient>` từng ký tự ngay trong `text`/`label`/`tooltip`, kèm 16 icon HiDPI nhiều màu (`:heart:`, `:coin:`, `:sword:`, `:shield:`, `:crown:`, `:star:`, `:compass:`, `:clock:`, `:ping:`, `:player:`, `:globe:`, `:bolt:`, `:fire:`, `:trophy:`, `:chest:`, `:spark:`) vẽ bằng vector thuần không làm nặng JAR.
 - **Hiệu năng cao (BossBar Frame Diffing & Incremental Pack Cache):** Tự bỏ qua gói tin cập nhật BossBar khi khung hình không đổi, và cache thông minh các ảnh PNG / Font Atlas chưa sửa đổi khi reload hoặc publish.
 - **In-Game HUD Editor & Đa bộ màu (`themes`):** Người chơi tự chạy `/atui hud editor` để kéo vị trí HUD trực tiếp bằng chuột, đổi bộ màu (`default`, `neon`, `glass`, `emerald`...) và tự động lưu bền vững vào `plugins/atUI/userdata/<uuid>.yml`.
@@ -36,18 +38,15 @@ Dự án đã kèm sẵn **Gradle Wrapper (`9.9.3`)**, bạn chỉ cần có **J
 cd d:\__WS_atUI__\atUI
 .\gradlew.bat clean build
 ```
-File plugin hoàn chỉnh sẽ nằm tại `build/libs/atUI-1.8.0.jar`.
+File plugin hoàn chỉnh sẽ nằm tại `build/libs/atUI-1.9.0.jar`.
 
 ---
 
 ## Cài đặt nhanh lên Server
-1. Chép `atUI-1.8.0.jar` vào thư mục `plugins/` của server Paper `26.1–26.3` (hoặc Velocity `4.x` cho chế độ mạng proxy).
-2. Khởi động server để plugin tự tạo `plugins/atUI/config.yml` và các trang mẫu:
-   - `plugins/atUI/pages/hud/scoreboard.yml`
-   - `plugins/atUI/pages/hud/status_bar.yml`
-   - `plugins/atUI/pages/hud/minimap.yml`
-   - `plugins/atUI/pages/screens/main_menu.yml`
-   - `plugins/atUI/pages/screens/tictactoe.yml`
+1. Chép `atUI-1.9.0.jar` vào thư mục `plugins/` của server Paper `26.1–26.3` (hoặc Velocity `4.x` cho chế độ mạng proxy).
+2. Khởi động server để plugin tự tạo `plugins/atUI/config.yml` và **8 trang mẫu Liquid Glass**:
+   - HUD: `scoreboard.yml`, `status_bar.yml`, `minimap.yml`, `quest_tracker.yml` (mỗi HUD có 4 tông kính: `default`, `frost`, `aurora`, `emerald`)
+   - SCREEN: `main_menu.yml`, `glass_shop.yml`, `rpg_profile.yml`, `tictactoe.yml`
 3. Mở `plugins/atUI/config.yml`, đặt `resource-pack.self-host.public-host` thành IP/domain công khai của server (và mở port `8192` TCP, hoặc điền `external-url` nếu tự host ngoài).
 4. Vào game và thử:
    - `/atui open main_menu` — mở menu tương tác chuột.

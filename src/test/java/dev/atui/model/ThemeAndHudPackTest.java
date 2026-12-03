@@ -50,16 +50,16 @@ class ThemeAndHudPackTest {
         UiPage scoreboard = loader.loadPage(tempDir.resolve("pages"), sbFile);
 
         assertTrue(scoreboard.movable());
-        assertEquals(List.of("default", "neon", "glass", "emerald", "rpg", "pixel"), scoreboard.themeNames());
+        assertEquals(List.of("default", "frost", "aurora", "emerald"), scoreboard.themeNames());
 
         UiElement.PanelElement defaultCard = (UiElement.PanelElement) scoreboard.elements().stream()
                 .filter(e -> e.id().equals("bg_card")).findFirst().orElseThrow();
-        UiElement.PanelElement neonCard = (UiElement.PanelElement) scoreboard.resolveElementForTheme(defaultCard, "neon");
-        UiElement.PanelElement rpgCard = (UiElement.PanelElement) scoreboard.resolveElementForTheme(defaultCard, "rpg");
-        assertNotEquals(defaultCard.borderColor(), neonCard.borderColor());
-        assertEquals(UiColor.parse("#FFFF3DF2", null), neonCard.borderColor());
-        assertEquals(UiStyle.NEON, neonCard.style());
-        assertEquals(UiStyle.RPG, rpgCard.style());
+        UiElement.PanelElement auroraCard = (UiElement.PanelElement) scoreboard.resolveElementForTheme(defaultCard, "aurora");
+        UiElement.PanelElement frostCard = (UiElement.PanelElement) scoreboard.resolveElementForTheme(defaultCard, "frost");
+        assertNotEquals(defaultCard.borderColor(), auroraCard.borderColor());
+        assertEquals(UiColor.parse("#FFC084FC", null), auroraCard.borderColor());
+        assertEquals(UiStyle.GLASS, auroraCard.style());
+        assertEquals(UiStyle.GLASS, frostCard.style());
 
         // Round-trip via PageSerializer preserves themes and @token bindings
         String savedYaml = PageSerializer.toYamlString(scoreboard);
@@ -70,11 +70,11 @@ class ThemeAndHudPackTest {
         BuiltPack pack = builder.build(config, List.of(scoreboard));
 
         BuiltPack.GlyphRef defGlyph = pack.glyphForTheme("scoreboard", "default", "bg_card", 0);
-        BuiltPack.GlyphRef neonGlyph = pack.glyphForTheme("scoreboard", "neon", "bg_card", 16);
+        BuiltPack.GlyphRef auroraGlyph = pack.glyphForTheme("scoreboard", "aurora", "bg_card", 16);
         assertNotNull(defGlyph);
-        assertNotNull(neonGlyph);
-        assertNotEquals(defGlyph.codepoint(), neonGlyph.codepoint());
-        assertEquals(Key.key("atui", "ui_dy_p16"), neonGlyph.fontKey());
+        assertNotNull(auroraGlyph);
+        assertNotEquals(defGlyph.codepoint(), auroraGlyph.codepoint());
+        assertEquals(Key.key("atui", "ui_dy_p16"), auroraGlyph.fontKey());
 
         Set<String> zipNames = new HashSet<>();
         try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(pack.zipBytes()))) {
@@ -85,8 +85,8 @@ class ThemeAndHudPackTest {
         }
         assertTrue(zipNames.contains("assets/atui/font/ui_dy_n48.json"));
         assertTrue(zipNames.contains("assets/atui/font/ui_dy_p48.json"));
-        assertTrue(zipNames.contains("assets/atui/textures/ui/scoreboard_neon_bg_card.png"));
-        assertTrue(zipNames.contains("assets/atui/textures/ui/scoreboard_glass_bg_card.png"));
+        assertTrue(zipNames.contains("assets/atui/textures/ui/scoreboard_aurora_bg_card.png"));
+        assertTrue(zipNames.contains("assets/atui/textures/ui/scoreboard_frost_bg_card.png"));
         assertTrue(zipNames.contains("assets/atui/textures/ui/scoreboard_emerald_bg_card.png"));
     }
 }

@@ -122,7 +122,7 @@ class VisualAestheticsTest {
                                 UiColor.DARK_CARD, UiColor.ACCENT_BLUE,
                                 UiColor.ACCENT_BLUE, UiColor.WHITE,
                                 1, 5, ":spark: <gold>Giá 100 xu</gold>",
-                                List.of("[close]"), null, UiStyle.RPG
+                                List.of("[close]"), null, UiStyle.GLASS
                         )
                 )
         );

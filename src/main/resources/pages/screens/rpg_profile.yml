@@ -1,0 +1,195 @@
+# ==============================================================================
+#  atUI Sample SCREEN: Hồ sơ nhân vật RPG Liquid Glass (/atui open rpg_profile)
+# ==============================================================================
+id: rpg_profile
+title: "Hồ sơ nhân vật"
+mode: SCREEN
+auto-open: false
+refresh-ticks: 1
+close-on-sneak: true
+dim-background: true
+canvas:
+  width: 480
+  height: 270
+
+elements:
+  - id: profile_card
+    type: panel
+    x: 96
+    y: 34
+    width: 288
+    height: 202
+    z: 1
+    color: "#E8081020"
+    gradient-end: "#F2142340"
+    border-color: "#FF38BDF8"
+    border-width: 1
+    radius: 10
+    shadow: true
+
+  - id: avatar_frame
+    type: panel
+    x: 112
+    y: 50
+    width: 44
+    height: 44
+    z: 2
+    color: "#E00E1B33"
+    gradient-end: "#EA192E52"
+    border-color: "#FF7DD3FC"
+    border-width: 1
+    radius: 8
+    shadow: true
+
+  - id: avatar_big
+    type: player_head
+    x: 118
+    y: 56
+    size: 32
+    z: 3
+    hat: true
+
+  - id: ply_title
+    type: text
+    x: 168
+    y: 52
+    z: 3
+    text: ":crown: <gradient:#38bdf8:#c084fc>%player_name%</gradient>"
+    size: 10
+    bold: true
+
+  - id: ply_meta
+    type: text
+    x: 168
+    y: 67
+    z: 3
+    text: ":star: <gold>Cấp %player_level%</gold> <gray>• Thế giới:</gray> <aqua>%player_world%</aqua>"
+    size: 7
+
+  - id: ply_biome
+    type: text
+    x: 168
+    y: 79
+    z: 3
+    text: ":compass: <gray>Quần xã:</gray> <green>%player_biome%</green> <gray>• Ping:</gray> <gold>%player_ping%ms</gold>"
+    size: 7
+
+  - id: hp_lbl
+    type: text
+    x: 112
+    y: 106
+    z: 3
+    text: ":heart: <red>Sinh lực:</red> <white>%player_health%</white><gray>/%player_max_health%</gray>"
+    size: 7
+
+  - id: hp_bar
+    type: progress_bar
+    x: 112
+    y: 118
+    width: 256
+    height: 8
+    z: 2
+    value: "%player_health%"
+    max: "%player_max_health%"
+    background-color: "#D40D1729"
+    fill-color: "#FFDC2626"
+    fill-end-color: "#FFFB7185"
+    border-color: "#FF38BDF8"
+    radius: 4
+    steps: 24
+    segments: 10
+    trailing: true
+
+  - id: equip_hdr
+    type: text
+    x: 112
+    y: 136
+    z: 3
+    text: ":spark: <aqua>Bộ trang bị tiêu biểu</aqua>"
+    size: 7
+    bold: true
+
+  - id: slot_1
+    type: item_icon
+    x: 112
+    y: 150
+    size: 28
+    z: 3
+    material: netherite_sword
+    glint: true
+    slot-frame: true
+
+  - id: slot_2
+    type: item_icon
+    x: 148
+    y: 150
+    size: 28
+    z: 3
+    material: shield
+    glint: false
+    slot-frame: true
+
+  - id: slot_3
+    type: item_icon
+    x: 184
+    y: 150
+    size: 28
+    z: 3
+    material: diamond_pickaxe
+    glint: true
+    slot-frame: true
+
+  - id: slot_4
+    type: item_icon
+    x: 220
+    y: 150
+    size: 28
+    z: 3
+    material: totem_of_undying
+    glint: false
+    slot-frame: true
+
+  - id: slot_5
+    type: item_icon
+    x: 256
+    y: 150
+    size: 28
+    z: 3
+    material: ender_pearl
+    glint: false
+    slot-frame: true
+
+  - id: btn_shop
+    type: button
+    x: 112
+    y: 196
+    width: 122
+    height: 24
+    z: 4
+    label: ":coin: Mở Cửa hàng"
+    size: 8
+    color: "#E00284C7"
+    hover-color: "#F538BDF8"
+    border-color: "#FF7DD3FC"
+    hover-border-color: "#FFFFFFFF"
+    radius: 6
+    tooltip: ":coin: <aqua>Chuyển sang Cửa hàng Liquid Glass</aqua>"
+    on-click:
+      - "[open] glass_shop"
+
+  - id: btn_close
+    type: button
+    x: 246
+    y: 196
+    width: 122
+    height: 24
+    z: 4
+    label: "✕ Đóng hồ sơ"
+    size: 8
+    color: "#CC7F1D1D"
+    hover-color: "#FFEF4444"
+    border-color: "#FFB91C1C"
+    hover-border-color: "#FFFCA5A5"
+    radius: 6
+    on-click:
+      - "[close]"

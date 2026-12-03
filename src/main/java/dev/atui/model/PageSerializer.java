@@ -93,9 +93,6 @@ public final class PageSerializer {
                 }
                 map.put("radius", p.cornerRadius());
                 map.put("shadow", p.shadow());
-                if (p.style() != UiStyle.MODERN) {
-                    map.put("style", p.style().name());
-                }
             }
             case UiElement.ImageElement img -> {
                 map.put("type", "image");
@@ -142,6 +139,22 @@ public final class PageSerializer {
                 map.put("border-color", colorOrToken(bindings, "border-color", mm.borderColor()));
                 map.put("radius", mm.cornerRadius());
             }
+            case UiElement.ItemIconElement item -> {
+                map.put("type", "item_icon");
+                map.put("x", item.x());
+                map.put("y", item.y());
+                map.put("size", item.size());
+                map.put("z", item.zIndex());
+                if (item.visibleIf() != null && !item.visibleIf().isBlank()) {
+                    map.put("visible-if", item.visibleIf());
+                }
+                map.put("material", item.material());
+                map.put("glint", item.glint());
+                map.put("slot-frame", item.slotFrame());
+                if (item.customTexture() != null && !item.customTexture().isBlank()) {
+                    map.put("texture", item.customTexture());
+                }
+            }
             case UiElement.TextElement t -> {
                 map.put("type", "text");
                 map.put("x", t.x());
@@ -179,6 +192,9 @@ public final class PageSerializer {
                 if (b.segments() > 0) {
                     map.put("segments", b.segments());
                 }
+                if (!b.trailing()) {
+                    map.put("trailing", false);
+                }
             }
             case UiElement.ButtonElement btn -> {
                 map.put("type", "button");
@@ -194,9 +210,6 @@ public final class PageSerializer {
                 map.put("hover-border-color", colorOrToken(bindings, "hover-border-color", btn.hoverBorderColor()));
                 map.put("border-width", btn.borderWidth());
                 map.put("radius", btn.cornerRadius());
-                if (btn.style() != UiStyle.MODERN) {
-                    map.put("style", btn.style().name());
-                }
                 if (btn.tooltip() != null && !btn.tooltip().isBlank()) {
                     map.put("tooltip", btn.tooltip());
                 }

@@ -128,12 +128,13 @@
 <div class="app">
   <div class="topbar">
     <span class="brand">atUI Studio</span>
-    <span id="versionBadge" class="badge">v1.8.0</span>
+    <span id="versionBadge" class="badge">v1.9.0</span>
     <div class="sep"></div>
     <button class="btn sm" onclick="addElement('panel')">+ Panel</button>
     <button class="btn sm" onclick="addElement('text')">+ Text</button>
     <button class="btn sm" onclick="addElement('button')">+ Button</button>
     <button class="btn sm" onclick="addElement('progress_bar')">+ Bar</button>
+    <button class="btn sm" onclick="addElement('item_icon')">+ Item</button>
     <button class="btn sm" onclick="addElement('image')">+ Image</button>
     <button class="btn sm" onclick="addElement('gif')">+ GIF</button>
     <button class="btn sm" onclick="addElement('player_head')">+ Head</button>
@@ -460,7 +461,7 @@ function renderLayers() {
   const p = currentPage();
   if (!p) return;
   const sorted = [...p.elements].sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
-  const icons = { panel: '■', text: 'T', button: '⬚', progress_bar: '▬', image: '▣', gif: '▶', player_head: '☺', minimap: '⌖' };
+  const icons = { panel: '■', text: 'T', button: '⬚', progress_bar: '▬', item_icon: '◈', image: '▣', gif: '▶', player_head: '☺', minimap: '⌖' };
   for (const el of sorted) {
     const div = document.createElement('div');
     div.className = 'layer-item' + (el.id === state.selectedElementId ? ' selected' : '');
@@ -541,22 +542,23 @@ function renderRichPreviewHtml(raw) {
   return s;
 }
 
-function applyBoxStylePreview(div, style, borderHex, shadow, z) {
-  const st = (style || 'MODERN').toUpperCase();
+const ITEM_PREVIEW = {
+  diamond_sword: '🗡️', netherite_sword: '⚔️', diamond_pickaxe: '⛏️', diamond: '💎', emerald: '💚',
+  gold_ingot: '🪙', golden_apple: '🍎', enchanted_book: '📕', potion: '🧪', experience_bottle: '✨',
+  ender_pearl: '🔮', nether_star: '🌟', chest: '🧰', shield: '🛡️', bow: '🏹',
+  totem_of_undying: '🗿', compass: '🧭', trident: '🔱', amethyst_shard: '💜', cooked_beef: '🥩'
+};
+
+function applyLiquidGlassPreview(div, borderHex, shadow, hoverShimmer, z) {
   const bd = borderHex ? argbToCss(borderHex) : 'rgba(56,189,248,0.85)';
-  const shadows = [];
-  if (shadow) shadows.push(`${2 * z}px ${2 * z}px ${5 * z}px rgba(2,6,23,0.58)`);
-  if (st === 'GLASS') {
-    shadows.push(`inset 0 ${Math.max(1, z)}px 0 rgba(255,255,255,0.45)`);
-  } else if (st === 'NEON') {
-    shadows.push(`0 0 ${6 * z}px ${bd}`, `inset 0 0 ${4 * z}px ${bd}`);
-  } else if (st === 'RPG') {
-    shadows.push(`inset 0 0 0 ${Math.max(2, 2 * z)}px rgba(0,0,0,0.5)`, `0 0 0 ${Math.max(1, z)}px rgba(15,10,6,0.9)`);
-  } else if (st === 'PIXEL') {
-    div.style.borderRadius = '0px';
-    shadows.push(`inset ${z}px ${z}px 0 rgba(255,255,255,0.22)`, `inset ${-z}px ${-z}px 0 rgba(0,0,0,0.4)`);
-  }
-  if (shadows.length) div.style.boxShadow = shadows.join(', ');
+  const shadows = [
+    `inset 0 ${Math.max(1, z)}px 0 rgba(255,255,255,0.52)`,
+    `inset 0 ${-Math.max(1, z * 0.5)}px ${Math.max(2, 3 * z)}px rgba(186,230,253,0.14)`
+  ];
+  if (shadow) shadows.push(`0 ${3 * z}px ${8 * z}px rgba(2,6,23,0.55)`);
+  if (hoverShimmer) shadows.push(`0 0 ${5 * z}px ${bd}`);
+  div.style.boxShadow = shadows.join(', ');
+  div.style.backdropFilter = 'blur(4px)';
 }
 
 function buildCanvasElement(el, z) {
@@ -586,18 +588,20 @@ function buildCanvasElement(el, z) {
     if (el.borderColor && (el.borderWidth || 0) > 0) {
       div.style.border = `${Math.max(1, el.borderWidth * z)}px solid ${argbToCss(el.borderColor)}`;
     }
-    applyBoxStylePreview(div, el.style, el.borderColor, el.shadow, z);
+    applyLiquidGlassPreview(div, el.borderColor, el.shadow, false, z);
   } else if (el.type === 'button') {
     const hov = state.hoverPreview;
     const bg = argbToCss(hov ? el.hoverFillColor : el.fillColor);
     const bdHex = hov ? el.hoverBorderColor : el.borderColor;
     const bd = argbToCss(bdHex);
-    div.style.background = bg;
+    div.style.background = hov
+      ? `linear-gradient(115deg, ${bg} 35%, rgba(224,247,255,0.34) 50%, ${bg} 65%)`
+      : bg;
     div.style.borderRadius = ((el.cornerRadius || 0) * z) + 'px';
     if (bd && (el.borderWidth || 0) > 0) {
       div.style.border = `${Math.max(1, el.borderWidth * z)}px solid ${bd}`;
     }
-    applyBoxStylePreview(div, el.style, bdHex, hov, z);
+    applyLiquidGlassPreview(div, bdHex, hov, hov, z);
     div.style.display = 'flex';
     div.style.alignItems = 'center';
     div.style.justifyContent = 'center';
@@ -625,7 +629,18 @@ function buildCanvasElement(el, z) {
     const val = parseFloat(resolvePreviewText(el.valueExpr)) || 65;
     const max = parseFloat(resolvePreviewText(el.maxExpr)) || 100;
     const pct = Math.max(0, Math.min(100, (val / Math.max(0.001, max)) * 100));
+    if (el.trailing !== false && pct < 90) {
+      const trail = document.createElement('div');
+      trail.style.position = 'absolute';
+      trail.style.left = '0';
+      trail.style.top = '0';
+      trail.style.height = '100%';
+      trail.style.width = Math.min(100, pct + 14) + '%';
+      trail.style.background = 'linear-gradient(180deg, rgba(255,251,235,0.85), rgba(253,224,71,0.8))';
+      div.appendChild(trail);
+    }
     const fill = document.createElement('div');
+    fill.style.position = 'relative';
     fill.style.height = '100%';
     fill.style.width = pct + '%';
     const c1 = argbToCss(el.fillColor);
@@ -692,6 +707,21 @@ function buildCanvasElement(el, z) {
     div.style.color = '#fff';
     div.style.textShadow = '0 1px 2px #000';
     div.textContent = 'LIVE MAP';
+  } else if (el.type === 'item_icon') {
+    const s = el.size || 20;
+    div.style.width = (s * z) + 'px';
+    div.style.height = (s * z) + 'px';
+    div.style.display = 'flex';
+    div.style.alignItems = 'center';
+    div.style.justifyContent = 'center';
+    div.style.fontSize = Math.max(10, s * 0.58 * z) + 'px';
+    if (el.slotFrame !== false) {
+      div.style.background = 'linear-gradient(180deg, rgba(10,18,34,0.86), rgba(20,34,59,0.92))';
+      div.style.borderRadius = (Math.max(3, s / 5) * z) + 'px';
+      div.style.border = `1px solid ${el.glint ? '#c084fc' : '#475569'}`;
+      applyLiquidGlassPreview(div, el.glint ? '#FFC084FC' : '#FF475569', true, !!el.glint, z);
+    }
+    div.textContent = ITEM_PREVIEW[el.material] || '💠';
   }
 
   div.onmousedown = (ev) => startDrag(ev, el);
@@ -759,7 +789,7 @@ function startResize(ev, el, dir) {
       el.y = oy + (oh - nh);
       el.height = nh;
     }
-    if (el.type === 'minimap' || el.type === 'player_head') {
+    if (el.type === 'minimap' || el.type === 'player_head' || el.type === 'item_icon') {
       const side = Math.max(el.width || 16, el.height || 16);
       el.size = side;
       el.width = side;
@@ -850,20 +880,15 @@ function renderInspector() {
   `;
 
   if (el.type === 'panel') {
-    html += `<div class="section-title">Kiểu Panel (HiDPI 2x)</div>
-      <div class="field"><label>Phong cách bề mặt (style)</label>
-        <select onchange="updateEl('style', this.value)">
-          ${['MODERN','GLASS','NEON','RPG','PIXEL'].map(s => `<option value="${s}" ${(el.style||'MODERN')===s?'selected':''}>${s}</option>`).join('')}
-        </select>
-      </div>`
-      + colorField('Màu nền (ARGB)', 'fillColor', el.fillColor)
+    html += `<div class="section-title">Panel Liquid Glass (HiDPI 2x)</div>`
+      + colorField('Màu kính nền (ARGB)', 'fillColor', el.fillColor)
       + colorField('Màu gradient cuối (tùy chọn)', 'gradientEndColor', el.gradientEndColor)
-      + colorField('Màu viền (tùy chọn)', 'borderColor', el.borderColor)
+      + colorField('Màu viền phản sáng (Fresnel)', 'borderColor', el.borderColor)
       + `<div class="row2">
           <div class="field"><label>Độ dày viền</label><input type="number" min="0" max="12" value="${el.borderWidth || 0}" oninput="updateEl('borderWidth', Number(this.value))" /></div>
           <div class="field"><label>Bo góc (radius)</label><input type="number" min="0" max="64" value="${el.cornerRadius || 0}" oninput="updateEl('cornerRadius', Number(this.value))" /></div>
         </div>
-        <div class="check-row"><input type="checkbox" id="chkElShadow" ${el.shadow?'checked':''} onchange="updateEl('shadow', this.checked)" /><label for="chkElShadow">Đổ bóng mềm (soft drop shadow)</label></div>`;
+        <div class="check-row"><input type="checkbox" id="chkElShadow" ${el.shadow?'checked':''} onchange="updateEl('shadow', this.checked)" /><label for="chkElShadow">Đổ bóng kính nổi (5-layer soft shadow)</label></div>`;
   } else if (el.type === 'text') {
     html += `<div class="section-title">Nội dung &amp; Rich Text (MiniMessage + Icon)</div>
       <div class="field"><label>Văn bản (hỗ trợ Tiếng Việt, &lt;gradient&gt;, :icon:, %placeholder%)</label><input type="text" value="${esc(el.text || '')}" oninput="updateEl('text', this.value)" />
@@ -899,7 +924,8 @@ function renderInspector() {
           <div class="field"><label>Bo góc</label><input type="number" min="0" max="32" value="${el.cornerRadius || 0}" oninput="updateEl('cornerRadius', Number(this.value))" /></div>
           <div class="field"><label>Mức bake</label><input type="number" min="4" max="40" value="${el.steps || 20}" oninput="updateEl('steps', Number(this.value))" /></div>
           <div class="field"><label>Vạch chia</label><input type="number" min="0" max="40" title="Số đốt RPG (0 = liền mạch)" value="${el.segments || 0}" oninput="updateEl('segments', Number(this.value))" /></div>
-        </div>`;
+        </div>
+        <div class="check-row"><input type="checkbox" id="chkBarTrail" ${el.trailing!==false?'checked':''} onchange="updateEl('trailing', this.checked)" /><label for="chkBarTrail">Hiệu ứng tụt máu chậm (RPG Trailing Bar + Smooth Lerp)</label></div>`;
   } else if (el.type === 'image') {
     const imgOptions = [`<option value="">-- Chọn PNG trong images/ --</option>`]
       .concat(state.images.filter(im => im.endsWith('.png')).map(im => `<option value="${esc(im)}" ${el.source===im?'selected':''}>${esc(im)}</option>`)).join('');
@@ -941,21 +967,31 @@ function renderInspector() {
       <div class="check-row"><input type="checkbox" id="chkMmRot" ${el.rotate!==false?'checked':''} onchange="updateEl('rotate', this.checked)" /><label for="chkMmRot">Xoay theo hướng nhìn người chơi</label></div>
       <div class="check-row"><input type="checkbox" id="chkMmPly" ${el.showPlayers!==false?'checked':''} onchange="updateEl('showPlayers', this.checked)" /><label for="chkMmPly">Hiện chấm người chơi xung quanh</label></div>
       <div class="check-row"><input type="checkbox" id="chkMmWp" ${el.showWaypoints!==false?'checked':''} onchange="updateEl('showWaypoints', this.checked)" /><label for="chkMmWp">Hiện Waypoints cá nhân &amp; server</label></div>`;
+  } else if (el.type === 'item_icon') {
+    const matOpts = Object.keys(ITEM_PREVIEW).map(m =>
+      `<option value="${m}" ${(el.material||'diamond_sword')===m?'selected':''}>${ITEM_PREVIEW[m]} ${m}</option>`
+    ).join('');
+    html += `<div class="section-title">Biểu tượng Vật phẩm Minecraft (HiDPI 2x)</div>
+      <div class="field"><label>Chọn vật phẩm có sẵn (20+ mẫu HiDPI)</label>
+        <select onchange="updateEl('material', this.value)">${matOpts}</select>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Tên Material tùy chỉnh</label><input type="text" value="${esc(el.material || 'diamond_sword')}" oninput="updateEl('material', this.value.trim().toLowerCase())" /></div>
+        <div class="field"><label>Kích thước (8-48px)</label><input type="number" min="8" max="48" value="${el.size || 20}" oninput="const v=Number(this.value); updateEl('size', v); updateEl('width', v); updateEl('height', v);" /></div>
+      </div>
+      <div class="field"><label>Ảnh PNG tùy chỉnh (images/..., tùy chọn)</label><input type="text" placeholder="VD: items/my_sword.png" value="${esc(el.customTexture || '')}" oninput="updateEl('customTexture', this.value)" /></div>
+      <div class="check-row"><input type="checkbox" id="chkItemSlot" ${el.slotFrame!==false?'checked':''} onchange="updateEl('slotFrame', this.checked)" /><label for="chkItemSlot">Khung ô kính Liquid Glass (slot-frame)</label></div>
+      <div class="check-row"><input type="checkbox" id="chkItemGlint" ${el.glint?'checked':''} onchange="updateEl('glint', this.checked)" /><label for="chkItemGlint">Phát sáng phù phép động 4 frame (glint)</label></div>`;
   } else if (el.type === 'button') {
-    html += `<div class="section-title">Nút bấm tương tác (HiDPI 2x)</div>
+    html += `<div class="section-title">Nút Liquid Glass (Hover Shimmer 6 frame)</div>
       <div class="field"><label>Nhãn nút (hỗ trợ :icon: &amp; MiniMessage)</label><input type="text" value="${esc(el.label || '')}" oninput="updateEl('label', this.value)" />
         ${iconInsertBar('label')}
       </div>
-      <div class="row3">
-        <div class="field"><label>Style</label>
-          <select onchange="updateEl('style', this.value)">
-            ${['MODERN','GLASS','NEON','RPG','PIXEL'].map(s => `<option value="${s}" ${(el.style||'MODERN')===s?'selected':''}>${s}</option>`).join('')}
-          </select>
-        </div>
+      <div class="row2">
         <div class="field"><label>Cỡ chữ</label><input type="number" min="6" max="20" value="${el.fontSize || 8}" oninput="updateEl('fontSize', Number(this.value))" /></div>
         <div class="field"><label>Bo góc</label><input type="number" min="0" max="64" value="${el.cornerRadius || 0}" oninput="updateEl('cornerRadius', Number(this.value))" /></div>
       </div>
-      <div class="field"><label>Tooltip khi di chuột (tự tạo hộp Pill)</label><input type="text" value="${esc(el.tooltip || '')}" oninput="updateEl('tooltip', this.value)" /></div>`
+      <div class="field"><label>Tooltip khi di chuột (tự tạo hộp kính Pill)</label><input type="text" value="${esc(el.tooltip || '')}" oninput="updateEl('tooltip', this.value)" /></div>`
       + colorField('Nền thường', 'fillColor', el.fillColor)
       + colorField('Nền Hover', 'hoverFillColor', el.hoverFillColor)
       + colorField('Viền thường', 'borderColor', el.borderColor)
@@ -1059,7 +1095,8 @@ function addElement(type) {
     panel: { id, type: 'panel', x: cx, y: cy, width: 120, height: 64, zIndex: maxZ + 1, visibleIf: '', style: 'GLASS', fillColor: '#DC0F172A', gradientEndColor: '#E61E293B', borderColor: '#FF38BDF8', borderWidth: 1, cornerRadius: 7, shadow: true },
     text: { id, type: 'text', x: cx, y: cy, width: 120, height: 9, zIndex: maxZ + 1, visibleIf: '', text: ':spark: <gradient:#38bdf8:#c084fc>Văn bản mới</gradient>', font: state.defaultFont, fontSize: 9, align: 'LEFT', color: '#FFFFFFFF', bold: false, shadow: true },
     button: { id, type: 'button', x: cx, y: cy, width: 110, height: 24, zIndex: maxZ + 1, visibleIf: '', style: 'GLASS', label: ':star: Nút bấm', font: state.defaultFont, fontSize: 8, labelColor: '#FFE2E8F0', hoverLabelColor: '#FFFFFFFF', fillColor: '#E61E293B', hoverFillColor: '#F22563EB', borderColor: '#FF334155', hoverBorderColor: '#FF60A5FA', borderWidth: 1, cornerRadius: 5, tooltip: '', clickSound: '', onClick: ['[message] <aqua>Đã bấm nút!</aqua>'] },
-    progress_bar: { id, type: 'progress_bar', x: cx, y: cy, width: 100, height: 8, zIndex: maxZ + 1, visibleIf: '', valueExpr: '%player_health%', maxExpr: '%player_max_health%', backgroundColor: '#CC1E293B', fillColor: '#FF38BDF8', fillEndColor: '#FF818CF8', borderColor: '#FF475569', cornerRadius: 3, steps: 20, segments: 10 },
+    progress_bar: { id, type: 'progress_bar', x: cx, y: cy, width: 100, height: 8, zIndex: maxZ + 1, visibleIf: '', valueExpr: '%player_health%', maxExpr: '%player_max_health%', backgroundColor: '#D4101B2E', fillColor: '#FF38BDF8', fillEndColor: '#FF818CF8', borderColor: '#FF475569', cornerRadius: 3, steps: 20, segments: 10, trailing: true },
+    item_icon: { id, type: 'item_icon', x: cx, y: cy, size: 24, width: 24, height: 24, zIndex: maxZ + 1, visibleIf: '', material: 'diamond_sword', glint: true, slotFrame: true, customTexture: '' },
     image: { id, type: 'image', x: cx, y: cy, width: 32, height: 32, zIndex: maxZ + 1, visibleIf: '', source: state.images.find(i => i.endsWith('.png')) || '', cornerRadius: 0, slice: 0 },
     gif: { id, type: 'gif', x: cx, y: cy, width: 32, height: 32, zIndex: maxZ + 1, visibleIf: '', source: state.images.find(i => i.endsWith('.gif')) || '', cornerRadius: 0, maxFrames: 32, speed: 1.0 },
     player_head: { id, type: 'player_head', x: cx, y: cy, size: 16, width: 16, height: 16, zIndex: maxZ + 1, visibleIf: '', showHat: true },
@@ -1108,8 +1145,8 @@ function alignSelected(mode) {
   pushUndo();
   const cw = p.canvasWidth || 480;
   const ch = p.canvasHeight || 270;
-  const ew = el.type === 'minimap' || el.type === 'player_head' ? (el.size || el.width || 16) : (el.width || 0);
-  const eh = el.type === 'minimap' || el.type === 'player_head' ? (el.size || el.height || 16) : (el.height || el.fontSize || 10);
+  const ew = el.type === 'minimap' || el.type === 'player_head' || el.type === 'item_icon' ? (el.size || el.width || 16) : (el.width || 0);
+  const eh = el.type === 'minimap' || el.type === 'player_head' || el.type === 'item_icon' ? (el.size || el.height || 16) : (el.height || el.fontSize || 10);
   if (mode === 'left') el.x = 8;
   else if (mode === 'right') el.x = Math.max(0, cw - ew - 8);
   else if (mode === 'centerX') el.x = Math.round((cw - ew) / 2);

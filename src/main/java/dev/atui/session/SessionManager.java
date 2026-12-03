@@ -174,6 +174,7 @@ public final class SessionManager {
         }
 
         session.setActiveScreen(page);
+        session.markScreenOpened();
         session.setLastHoveredButtonId(null);
         session.setScrollOffset(0);
         session.setCursorX(page.canvasWidth() / 2.0);
@@ -759,7 +760,9 @@ public final class SessionManager {
                 session.cursorX(),
                 session.cursorY(),
                 hovered,
-                vars
+                vars,
+                session.motion(),
+                session.screenOpenedAtMs()
         );
 
         session.updateBossBarIfChanged(frame);
@@ -824,6 +827,9 @@ public final class SessionManager {
     private int computeRefreshInterval(PlayerUiSession session) {
         if (session.activeScreen() != null || session.isEditingHud()) {
             return 1;
+        }
+        if (session.motion().hasActiveAnimations()) {
+            return 2;
         }
         int minTicks = 10;
         synchronized (session.activeHudIds()) {

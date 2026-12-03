@@ -170,7 +170,7 @@ public record UiPage(
                     pick(palette, bindings, "fill-color", b.fillColor()),
                     pick(palette, bindings, "fill-end-color", b.fillEndColor()),
                     pick(palette, bindings, "border-color", b.borderColor()),
-                    b.cornerRadius(), b.steps(), b.segments()
+                    b.cornerRadius(), b.steps(), b.segments(), b.trailing()
             );
             case UiElement.ButtonElement btn -> new UiElement.ButtonElement(
                     btn.id(), btn.x(), btn.y(), btn.width(), btn.height(), btn.zIndex(), btn.visibleIf(),
@@ -182,11 +182,12 @@ public record UiPage(
                     pick(palette, bindings, "border-color", btn.borderColor()),
                     pick(palette, bindings, "hover-border-color", btn.hoverBorderColor()),
                     btn.borderWidth(), btn.cornerRadius(), btn.tooltip(), btn.onClick(), btn.clickSound(),
-                    UiStyle.forTheme(resolvedTheme, btn.style())
+                    UiStyle.GLASS
             );
             case UiElement.ImageElement img -> img;
             case UiElement.GifElement gif -> gif;
             case UiElement.PlayerHeadElement head -> head;
+            case UiElement.ItemIconElement item -> item;
             case UiElement.MinimapElement mm -> new UiElement.MinimapElement(
                     mm.id(), mm.x(), mm.y(), mm.size(), mm.gridSize(), mm.blocksPerCell(),
                     mm.zIndex(), mm.visibleIf(), mm.rotate(), mm.showPlayers(), mm.showWaypoints(),

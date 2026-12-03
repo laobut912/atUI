@@ -1,6 +1,6 @@
 # ==============================================================================
-#  atUI Sample HUD: Scoreboard HiDPI (5 Theme: default, neon, glass, rpg, pixel)
-#  Chỉnh vị trí & đổi phong cách ngay trong game: /atui hud editor scoreboard
+#  atUI Sample HUD: Liquid Glass Scoreboard (4 Glass Tints: default, frost, aurora, emerald)
+#  Kéo vị trí & đổi màu kính ngay trong game: /atui hud editor scoreboard
 # ==============================================================================
 id: scoreboard
 title: "Bảng thông tin máy chủ"
@@ -14,8 +14,8 @@ canvas:
 
 themes:
   default:
-    card: "#DF09111F"
-    card_end: "#EB121E36"
+    card: "#DD08101E"
+    card_end: "#EA111E36"
     border: "#FF38BDF8"
     divider: "#6638BDF8"
     accent: "#FF38BDF8"
@@ -24,19 +24,8 @@ themes:
     label: "#FF94A3B8"
     value: "#FFF8FAFC"
     muted: "#FF64748B"
-  neon:
-    card: "#E8060414"
-    card_end: "#F015082B"
-    border: "#FFFF3DF2"
-    divider: "#802EF2FF"
-    accent: "#FF2EF2FF"
-    accent_end: "#FFFF4FD8"
-    title: "#FF5FF3FF"
-    label: "#FFC4B5FD"
-    value: "#FFFFFFFF"
-    muted: "#FFA78BFA"
-  glass:
-    card: "#D8E2E8F0"
+  frost:
+    card: "#D6E2E8F0"
     card_end: "#E6F8FAFC"
     border: "#FFFFFFFF"
     divider: "#9994A3B8"
@@ -46,39 +35,28 @@ themes:
     label: "#FF475569"
     value: "#FF0F172A"
     muted: "#FF64748B"
+  aurora:
+    card: "#E20B0720"
+    card_end: "#EE1B1040"
+    border: "#FFC084FC"
+    divider: "#8038BDF8"
+    accent: "#FF38BDF8"
+    accent_end: "#FFE879F9"
+    title: "#FFE879F9"
+    label: "#FFC4B5FD"
+    value: "#FFFFFFFF"
+    muted: "#FFA78BFA"
   emerald:
     card: "#DC061A14"
-    card_end: "#E80A2920"
-    border: "#FF10B981"
-    divider: "#66059669"
+    card_end: "#E80B2B22"
+    border: "#FF34D399"
+    divider: "#6610B981"
     accent: "#FF34D399"
     accent_end: "#FF06B6D4"
     title: "#FF6EE7B7"
     label: "#FFA7F3D0"
     value: "#FFECFDF5"
     muted: "#FF34D399"
-  rpg:
-    card: "#EC1A120B"
-    card_end: "#F22B1D12"
-    border: "#FFD97706"
-    divider: "#80F59E0B"
-    accent: "#FFF59E0B"
-    accent_end: "#FFFDE047"
-    title: "#FFFDE68A"
-    label: "#FFD6B08C"
-    value: "#FFFFFBEB"
-    muted: "#FFB48A64"
-  pixel:
-    card: "#EA1E1E24"
-    card_end: "#F0141418"
-    border: "#FF64748B"
-    divider: "#80475569"
-    accent: "#FF22C55E"
-    accent_end: "#FF4ADE80"
-    title: "#FF86EFAC"
-    label: "#FFCBD5E1"
-    value: "#FFFFFFFF"
-    muted: "#FF94A3B8"
 
 elements:
   - id: bg_card
@@ -88,12 +66,11 @@ elements:
     width: 116
     height: 132
     z: 1
-    style: GLASS
     color: "@card"
     gradient-end: "@card_end"
     border-color: "@border"
     border-width: 1
-    radius: 7
+    radius: 8
     shadow: true
 
   - id: accent_bar

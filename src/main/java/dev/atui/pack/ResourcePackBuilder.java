@@ -87,6 +87,7 @@ public final class ResourcePackBuilder {
         Path zipPath = packDir.resolve("atui-pack.zip");
 
         AssetBaker baker = new AssetBaker(logger, dataFolder.resolve("images"));
+        ItemIconBaker itemBaker = new ItemIconBaker(logger, dataFolder.resolve("images"));
         FontAtlasBuilder fontBuilder = new FontAtlasBuilder(logger, dataFolder.resolve("fonts"));
         int[] cacheCounters = new int[2]; // [0]=hits, [1]=misses
         if (graphicCache.size() > MAX_GRAPHIC_CACHE) {
@@ -268,42 +269,159 @@ public final class ResourcePackBuilder {
                             );
                         }
                     }
+                    case UiElement.ItemIconElement item -> {
+                        int ascent = Math.min(item.size(), anchorY - item.y());
+                        if (item.glint()) {
+                            for (int gf = 0; gf < ItemIconBaker.GLINT_FRAMES; gf++) {
+                                final int frameIdx = gf;
+                                CachedGraphic itemGfx = resolveCachedGraphic(
+                                        itemCacheKey(dataFolder.resolve("images"), item, frameIdx),
+                                        () -> itemBaker.bakeItemIcon(item, frameIdx),
+                                        item.size(),
+                                        cacheCounters
+                                );
+                                nextCodepoint = registerCachedGraphicGlyph(
+                                        zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                        itemGlintKey(page.id(), item.id(), frameIdx),
+                                        "atui:ui/" + sanitize(page.id()) + "_" + sanitize(item.id()) + "_g" + frameIdx + ".png",
+                                        "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(item.id()) + "_g" + frameIdx + ".png",
+                                        itemGfx, item.size(), ascent, nextCodepoint, movableHud
+                                );
+                            }
+                        } else {
+                            CachedGraphic itemGfx = resolveCachedGraphic(
+                                    itemCacheKey(dataFolder.resolve("images"), item, -1),
+                                    () -> itemBaker.bakeItemIcon(item, -1),
+                                    item.size(),
+                                    cacheCounters
+                            );
+                            nextCodepoint = registerCachedGraphicGlyph(
+                                    zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                    elementKey(page.id(), item.id()),
+                                    "atui:ui/" + sanitize(page.id()) + "_" + sanitize(item.id()) + ".png",
+                                    "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(item.id()) + ".png",
+                                    itemGfx, item.size(), ascent, nextCodepoint, movableHud
+                            );
+                        }
+                    }
                     case UiElement.ProgressBarElement bar -> {
                         int ascent = Math.min(bar.height(), anchorY - bar.y());
-                        for (int step = 0; step <= bar.steps(); step++) {
-                            final int st = step;
-                            CachedGraphic barGfx = resolveCachedGraphic(
-                                    progressCacheKey(bar, st),
-                                    () -> baker.bakeProgressBarStep(bar, st, bar.steps()),
+                        if (bar.trailing()) {
+                            CachedGraphic trackGfx = resolveCachedGraphic(
+                                    progressTrackCacheKey(bar),
+                                    () -> baker.bakeProgressTrack(bar),
                                     bar.height(),
                                     cacheCounters
                             );
                             nextCodepoint = registerCachedGraphicGlyph(
                                     zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
-                                    progressKey(page.id(), bar.id(), step),
-                                    "atui:ui/" + sanitize(page.id()) + "_" + sanitize(bar.id()) + "_s" + step + ".png",
-                                    "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(bar.id()) + "_s" + step + ".png",
-                                    barGfx, bar.height(), ascent, nextCodepoint, movableHud
+                                    progressTrackKey(page.id(), bar.id()),
+                                    "atui:ui/" + sanitize(page.id()) + "_" + sanitize(bar.id()) + "_track.png",
+                                    "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(bar.id()) + "_track.png",
+                                    trackGfx, bar.height(), ascent, nextCodepoint, movableHud
                             );
-                        }
-                        if (hasColorBindings) {
-                            for (String theme : extraThemes) {
-                                UiElement.ProgressBarElement themed = (UiElement.ProgressBarElement) page.resolveElementForTheme(bar, theme);
-                                for (int step = 0; step <= themed.steps(); step++) {
-                                    final int st = step;
-                                    CachedGraphic themedBarGfx = resolveCachedGraphic(
-                                            progressCacheKey(themed, st),
-                                            () -> baker.bakeProgressBarStep(themed, st, themed.steps()),
+                            for (int step = 1; step <= bar.steps(); step++) {
+                                final int st = step;
+                                CachedGraphic trailGfx = resolveCachedGraphic(
+                                        progressTrailCacheKey(bar, st),
+                                        () -> baker.bakeProgressTrailStep(bar, st, bar.steps()),
+                                        bar.height(),
+                                        cacheCounters
+                                );
+                                nextCodepoint = registerCachedGraphicGlyph(
+                                        zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                        progressTrailKey(page.id(), bar.id(), step),
+                                        "atui:ui/" + sanitize(page.id()) + "_" + sanitize(bar.id()) + "_tr" + step + ".png",
+                                        "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(bar.id()) + "_tr" + step + ".png",
+                                        trailGfx, bar.height(), ascent, nextCodepoint, movableHud
+                                );
+                            }
+                            for (int step = 0; step <= bar.steps(); step++) {
+                                final int st = step;
+                                CachedGraphic fillGfx = resolveCachedGraphic(
+                                        progressCacheKey(bar, st),
+                                        () -> baker.bakeProgressFillStep(bar, st, bar.steps()),
+                                        bar.height(),
+                                        cacheCounters
+                                );
+                                nextCodepoint = registerCachedGraphicGlyph(
+                                        zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                        progressKey(page.id(), bar.id(), step),
+                                        "atui:ui/" + sanitize(page.id()) + "_" + sanitize(bar.id()) + "_s" + step + ".png",
+                                        "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(bar.id()) + "_s" + step + ".png",
+                                        fillGfx, bar.height(), ascent, nextCodepoint, movableHud
+                                );
+                            }
+                            if (hasColorBindings) {
+                                for (String theme : extraThemes) {
+                                    UiElement.ProgressBarElement themed = (UiElement.ProgressBarElement) page.resolveElementForTheme(bar, theme);
+                                    CachedGraphic themedTrack = resolveCachedGraphic(
+                                            progressTrackCacheKey(themed),
+                                            () -> baker.bakeProgressTrack(themed),
                                             themed.height(),
                                             cacheCounters
                                     );
                                     nextCodepoint = registerCachedGraphicGlyph(
                                             zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
-                                            themedProgressKey(page.id(), theme, bar.id(), step),
-                                            "atui:ui/" + sanitize(page.id()) + "_" + sanitize(theme) + "_" + sanitize(bar.id()) + "_s" + step + ".png",
-                                            "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(theme) + "_" + sanitize(bar.id()) + "_s" + step + ".png",
-                                            themedBarGfx, themed.height(), ascent, nextCodepoint, movableHud
+                                            themedProgressTrackKey(page.id(), theme, bar.id()),
+                                            "atui:ui/" + sanitize(page.id()) + "_" + sanitize(theme) + "_" + sanitize(bar.id()) + "_track.png",
+                                            "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(theme) + "_" + sanitize(bar.id()) + "_track.png",
+                                            themedTrack, themed.height(), ascent, nextCodepoint, movableHud
                                     );
+                                    for (int step = 0; step <= themed.steps(); step++) {
+                                        final int st = step;
+                                        CachedGraphic themedBarGfx = resolveCachedGraphic(
+                                                progressCacheKey(themed, st),
+                                                () -> baker.bakeProgressFillStep(themed, st, themed.steps()),
+                                                themed.height(),
+                                                cacheCounters
+                                        );
+                                        nextCodepoint = registerCachedGraphicGlyph(
+                                                zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                                themedProgressKey(page.id(), theme, bar.id(), step),
+                                                "atui:ui/" + sanitize(page.id()) + "_" + sanitize(theme) + "_" + sanitize(bar.id()) + "_s" + step + ".png",
+                                                "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(theme) + "_" + sanitize(bar.id()) + "_s" + step + ".png",
+                                                themedBarGfx, themed.height(), ascent, nextCodepoint, movableHud
+                                        );
+                                    }
+                                }
+                            }
+                        } else {
+                            for (int step = 0; step <= bar.steps(); step++) {
+                                final int st = step;
+                                CachedGraphic barGfx = resolveCachedGraphic(
+                                        progressCacheKey(bar, st),
+                                        () -> baker.bakeProgressBarStep(bar, st, bar.steps()),
+                                        bar.height(),
+                                        cacheCounters
+                                );
+                                nextCodepoint = registerCachedGraphicGlyph(
+                                        zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                        progressKey(page.id(), bar.id(), step),
+                                        "atui:ui/" + sanitize(page.id()) + "_" + sanitize(bar.id()) + "_s" + step + ".png",
+                                        "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(bar.id()) + "_s" + step + ".png",
+                                        barGfx, bar.height(), ascent, nextCodepoint, movableHud
+                                );
+                            }
+                            if (hasColorBindings) {
+                                for (String theme : extraThemes) {
+                                    UiElement.ProgressBarElement themed = (UiElement.ProgressBarElement) page.resolveElementForTheme(bar, theme);
+                                    for (int step = 0; step <= themed.steps(); step++) {
+                                        final int st = step;
+                                        CachedGraphic themedBarGfx = resolveCachedGraphic(
+                                                progressCacheKey(themed, st),
+                                                () -> baker.bakeProgressBarStep(themed, st, themed.steps()),
+                                                themed.height(),
+                                                cacheCounters
+                                        );
+                                        nextCodepoint = registerCachedGraphicGlyph(
+                                                zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                                themedProgressKey(page.id(), theme, bar.id(), step),
+                                                "atui:ui/" + sanitize(page.id()) + "_" + sanitize(theme) + "_" + sanitize(bar.id()) + "_s" + step + ".png",
+                                                "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(theme) + "_" + sanitize(bar.id()) + "_s" + step + ".png",
+                                                themedBarGfx, themed.height(), ascent, nextCodepoint, movableHud
+                                        );
+                                    }
                                 }
                             }
                         }
@@ -311,14 +429,8 @@ public final class ResourcePackBuilder {
                     case UiElement.ButtonElement btn -> {
                         int ascent = Math.min(btn.height(), anchorY - btn.y());
                         CachedGraphic normalGfx = resolveCachedGraphic(
-                                buttonCacheKey(btn, false),
-                                () -> baker.bakeButton(btn, false),
-                                btn.height(),
-                                cacheCounters
-                        );
-                        CachedGraphic hoverGfx = resolveCachedGraphic(
-                                buttonCacheKey(btn, true),
-                                () -> baker.bakeButton(btn, true),
+                                buttonCacheKey(btn, false, -1),
+                                () -> baker.bakeButton(btn, false, -1, AssetBaker.SHIMMER_FRAMES),
                                 btn.height(),
                                 cacheCounters
                         );
@@ -329,13 +441,28 @@ public final class ResourcePackBuilder {
                                 "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(btn.id()) + "_normal.png",
                                 normalGfx, btn.height(), ascent, nextCodepoint, false
                         );
-                        nextCodepoint = registerCachedGraphicGlyph(
-                                zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
-                                buttonKey(page.id(), btn.id(), true),
-                                "atui:ui/" + sanitize(page.id()) + "_" + sanitize(btn.id()) + "_hover.png",
-                                "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(btn.id()) + "_hover.png",
-                                hoverGfx, btn.height(), ascent, nextCodepoint, false
-                        );
+                        // Bake 6 smooth diagonal Liquid Glass hover shimmer frames
+                        for (int sf = 0; sf < AssetBaker.SHIMMER_FRAMES; sf++) {
+                            final int frameIdx = sf;
+                            CachedGraphic shimmerGfx = resolveCachedGraphic(
+                                    buttonCacheKey(btn, true, frameIdx),
+                                    () -> baker.bakeButton(btn, true, frameIdx, AssetBaker.SHIMMER_FRAMES),
+                                    btn.height(),
+                                    cacheCounters
+                            );
+                            nextCodepoint = registerCachedGraphicGlyph(
+                                    zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                    buttonHoverShimmerKey(page.id(), btn.id(), frameIdx),
+                                    "atui:ui/" + sanitize(page.id()) + "_" + sanitize(btn.id()) + "_hover_s" + frameIdx + ".png",
+                                    "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(btn.id()) + "_hover_s" + frameIdx + ".png",
+                                    shimmerGfx, btn.height(), ascent, nextCodepoint, false
+                            );
+                        }
+                        // Alias static hover key to mid-sweep shimmer frame for backwards compatibility
+                        BuiltPack.GlyphRef midHover = graphicGlyphs.get(buttonHoverShimmerKey(page.id(), btn.id(), 2));
+                        if (midHover != null) {
+                            graphicGlyphs.put(buttonKey(page.id(), btn.id(), true), midHover);
+                        }
 
                         int labelY = btn.y() + Math.max(0, (btn.height() - btn.fontSize()) / 2);
                         registerTextVariant(fontRequests, neededVariants, btn.font(), btn.fontSize(), anchorY, labelY);
@@ -577,17 +704,34 @@ public final class ResourcePackBuilder {
                 + img.cornerRadius() + "|" + img.slice() + "|" + fileStamp(file);
     }
 
+    private static String progressTrackCacheKey(UiElement.ProgressBarElement b) {
+        return "bartrack|" + b.width() + "x" + b.height() + "|" + colorKey(b.backgroundColor())
+                + "|" + colorKey(b.borderColor()) + "|" + b.cornerRadius();
+    }
+
+    private static String progressTrailCacheKey(UiElement.ProgressBarElement b, int step) {
+        return "bartrail|" + b.width() + "x" + b.height() + "|" + step + "/" + b.steps() + "|" + b.cornerRadius();
+    }
+
     private static String progressCacheKey(UiElement.ProgressBarElement b, int step) {
-        return "bar|" + b.width() + "x" + b.height() + "|" + step + "/" + b.steps() + "|" + b.segments() + "|"
+        return "bar|" + b.trailing() + "|" + b.width() + "x" + b.height() + "|" + step + "/" + b.steps() + "|" + b.segments() + "|"
                 + colorKey(b.backgroundColor()) + "|" + colorKey(b.fillColor()) + "|"
                 + colorKey(b.fillEndColor()) + "|" + colorKey(b.borderColor()) + "|" + b.cornerRadius();
     }
 
-    private static String buttonCacheKey(UiElement.ButtonElement btn, boolean hovered) {
-        return "btn|" + hovered + "|" + btn.width() + "x" + btn.height() + "|" + btn.style() + "|"
+    private static String buttonCacheKey(UiElement.ButtonElement btn, boolean hovered, int shimmerFrame) {
+        return "btn|" + hovered + "|" + shimmerFrame + "|" + btn.width() + "x" + btn.height() + "|"
                 + colorKey(hovered ? btn.hoverFillColor() : btn.fillColor()) + "|"
                 + colorKey(hovered ? btn.hoverBorderColor() : btn.borderColor()) + "|"
                 + btn.borderWidth() + "|" + btn.cornerRadius();
+    }
+
+    private static String itemCacheKey(Path imagesDir, UiElement.ItemIconElement item, int glintFrame) {
+        String customStamp = item.customTexture() != null && !item.customTexture().isBlank()
+                ? fileStamp(resolveSafeImagePath(imagesDir, item.customTexture()))
+                : fileStamp(resolveSafeImagePath(imagesDir, "items/" + item.material() + ".png"));
+        return "item|" + item.material() + "|" + item.size() + "|" + item.slotFrame() + "|"
+                + item.glint() + "|" + glintFrame + "|" + item.customTexture() + "|" + customStamp;
     }
 
     private static String fontCacheKey(Path fontsDir, FontRequest req) {
@@ -798,6 +942,18 @@ public final class ResourcePackBuilder {
         return pageId + "::theme_" + theme.toLowerCase(Locale.ROOT) + "::" + elementId;
     }
 
+    public static String progressTrackKey(String pageId, String elementId) {
+        return pageId + "::" + elementId + "::track";
+    }
+
+    public static String themedProgressTrackKey(String pageId, String theme, String elementId) {
+        return pageId + "::theme_" + theme.toLowerCase(Locale.ROOT) + "::" + elementId + "::track";
+    }
+
+    public static String progressTrailKey(String pageId, String elementId, int step) {
+        return pageId + "::" + elementId + "::trail_" + step;
+    }
+
     public static String progressKey(String pageId, String elementId, int step) {
         return pageId + "::" + elementId + "::step_" + step;
     }
@@ -808,6 +964,14 @@ public final class ResourcePackBuilder {
 
     public static String buttonKey(String pageId, String elementId, boolean hovered) {
         return pageId + "::" + elementId + (hovered ? "::hover" : "::normal");
+    }
+
+    public static String buttonHoverShimmerKey(String pageId, String elementId, int frame) {
+        return pageId + "::" + elementId + "::hover_s" + frame;
+    }
+
+    public static String itemGlintKey(String pageId, String elementId, int frame) {
+        return pageId + "::" + elementId + "::glint_" + frame;
     }
 
     public static String tooltipKey(String pageId, String elementId) {

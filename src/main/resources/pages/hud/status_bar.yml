@@ -1,70 +1,61 @@
 # ==============================================================================
-#  atUI Sample HUD: Thẻ trạng thái RPG HiDPI (Avatar 16x16 + Thanh chia đốt + 5 Theme)
+#  atUI Sample HUD: Liquid Glass Status Bar (Avatar sống + Thanh máu Trailing Damage)
 # ==============================================================================
 id: status_bar
 title: "Trạng thái nhân vật"
 mode: HUD
 auto-open: true
 movable: true
-refresh-ticks: 5
+refresh-ticks: 4
 canvas:
   width: 480
   height: 270
 
 themes:
   default:
-    card: "#DF0A1222"
-    card_end: "#EB16233C"
+    card: "#DD091120"
+    card_end: "#EA15223C"
     border: "#FF38BDF8"
     name: "#FFF8FAFC"
     level: "#FFC4B5FD"
-    bar_bg: "#D0162033"
-  neon:
-    card: "#E8070516"
-    card_end: "#F01A0933"
-    border: "#FF2EF2FF"
-    name: "#FFFFFFFF"
-    level: "#FFFF4FD8"
-    bar_bg: "#CC1E1038"
-  glass:
-    card: "#D8E2E8F0"
+    bar_bg: "#D4101B2E"
+  frost:
+    card: "#D6E2E8F0"
     card_end: "#E6F8FAFC"
     border: "#FFFFFFFF"
     name: "#FF0F172A"
     level: "#FF4F46E5"
     bar_bg: "#CC94A3B8"
-  rpg:
-    card: "#EC1C130C"
-    card_end: "#F22E1E12"
-    border: "#FFD97706"
-    name: "#FFFFFBEB"
-    level: "#FFFDE047"
-    bar_bg: "#D81F150E"
-  pixel:
-    card: "#EA1E1E24"
-    card_end: "#F0131318"
-    border: "#FF64748B"
+  aurora:
+    card: "#E20B0720"
+    card_end: "#EE1B1040"
+    border: "#FFC084FC"
     name: "#FFFFFFFF"
-    level: "#FF4ADE80"
-    bar_bg: "#D8111318"
+    level: "#FFE879F9"
+    bar_bg: "#CC1E1038"
+  emerald:
+    card: "#DC061A14"
+    card_end: "#E80B2B22"
+    border: "#FF34D399"
+    name: "#FFECFDF5"
+    level: "#FF6EE7B7"
+    bar_bg: "#CC064E3B"
 
 elements:
   - id: card
     type: panel
     x: 8
     y: 8
-    width: 152
+    width: 156
     height: 48
     z: 1
-    style: GLASS
     color: "@card"
     gradient-end: "@card_end"
     border-color: "@border"
     border-width: 1
-    radius: 7
+    radius: 8
     shadow: true
 
-  # Avatar đầu người chơi sống 16x16 (kèm lớp mũ)
   - id: avatar
     type: player_head
     x: 15
@@ -85,7 +76,7 @@ elements:
 
   - id: level_badge
     type: text
-    x: 152
+    x: 156
     y: 13
     z: 3
     text: ":star: <gold>Lv.%player_level%</gold>"
@@ -107,7 +98,7 @@ elements:
     type: progress_bar
     x: 48
     y: 27
-    width: 104
+    width: 108
     height: 7
     z: 2
     value: "%player_health%"
@@ -119,6 +110,7 @@ elements:
     radius: 3
     steps: 20
     segments: 10
+    trailing: true
 
   - id: xp_label
     type: text
@@ -133,7 +125,7 @@ elements:
     type: progress_bar
     x: 48
     y: 39
-    width: 104
+    width: 108
     height: 6
     z: 2
     value: "%player_exp_pct%"
@@ -145,3 +137,4 @@ elements:
     radius: 3
     steps: 20
     segments: 5
+    trailing: true

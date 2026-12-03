@@ -2,6 +2,7 @@ package dev.atui.session;
 
 import dev.atui.model.UiElement;
 import dev.atui.model.UiPage;
+import dev.atui.render.MotionTracker;
 import dev.atui.user.PlayerPrefs;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import net.kyori.adventure.bossbar.BossBar;
@@ -25,6 +26,7 @@ public final class PlayerUiSession {
     private final PlayerPrefs prefs;
     private final Set<String> activeHudIds = Collections.synchronizedSet(new LinkedHashSet<>());
     private final Map<String, String> variables = new ConcurrentHashMap<>();
+    private final MotionTracker motion = new MotionTracker();
 
     private final BossBar bossBar;
     private boolean bossBarShown;
@@ -36,6 +38,7 @@ public final class PlayerUiSession {
 
     // Interactive SCREEN state
     private UiPage activeScreen;
+    private long screenOpenedAtMs;
     private ArmorStand anchorSeat;
     private float anchorYaw;
     private float anchorPitch;
@@ -140,6 +143,21 @@ public final class PlayerUiSession {
 
     public void setActiveScreen(UiPage activeScreen) {
         this.activeScreen = activeScreen;
+        if (activeScreen == null) {
+            this.screenOpenedAtMs = 0L;
+        }
+    }
+
+    public void markScreenOpened() {
+        this.screenOpenedAtMs = System.currentTimeMillis();
+    }
+
+    public long screenOpenedAtMs() {
+        return screenOpenedAtMs;
+    }
+
+    public MotionTracker motion() {
+        return motion;
     }
 
     public String editingHudId() {

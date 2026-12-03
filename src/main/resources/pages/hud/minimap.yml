@@ -1,6 +1,6 @@
 # ==============================================================================
-#  atUI Sample HUD: Live Minimap HiDPI + La bàn + Waypoints (5 Theme)
-#  Bật bằng: /atui hud on minimap  |  Thêm điểm đánh dấu: /atui waypoint add home
+#  atUI Sample HUD: Liquid Glass Live Minimap (4 Glass Tints)
+#  Bật bằng: /atui hud on minimap  |  Đánh dấu: /atui waypoint add home
 # ==============================================================================
 id: minimap
 title: "Bản đồ thu nhỏ (Live Minimap)"
@@ -14,40 +14,33 @@ canvas:
 
 themes:
   default:
-    card: "#E209111F"
+    card: "#DF08101E"
     card_end: "#EC121E36"
     border: "#FF38BDF8"
     title: "#FF7DD3FC"
     text: "#FFE2E8F0"
     muted: "#FF94A3B8"
-  neon:
-    card: "#E8070514"
-    card_end: "#F0140A2B"
-    border: "#FFFF3DF2"
-    title: "#FF2EF2FF"
-    text: "#FFFFFFFF"
-    muted: "#FFC4B5FD"
-  glass:
-    card: "#D8E2E8F0"
+  frost:
+    card: "#D6E2E8F0"
     card_end: "#E6F8FAFC"
     border: "#FFFFFFFF"
     title: "#FF1D4ED8"
     text: "#FF0F172A"
     muted: "#FF475569"
-  rpg:
-    card: "#EC1A120B"
-    card_end: "#F22B1D12"
-    border: "#FFD97706"
-    title: "#FFFDE68A"
-    text: "#FFFFFBEB"
-    muted: "#FFD6B08C"
-  pixel:
-    card: "#EA1E1E24"
-    card_end: "#F0141418"
-    border: "#FF64748B"
-    title: "#FF86EFAC"
+  aurora:
+    card: "#E20B0720"
+    card_end: "#EE1B1040"
+    border: "#FFC084FC"
+    title: "#FFE879F9"
     text: "#FFFFFFFF"
-    muted: "#FFCBD5E1"
+    muted: "#FFC4B5FD"
+  emerald:
+    card: "#DC061A14"
+    card_end: "#E80B2B22"
+    border: "#FF34D399"
+    title: "#FF6EE7B7"
+    text: "#FFECFDF5"
+    muted: "#FFA7F3D0"
 
 elements:
   - id: frame
@@ -57,12 +50,11 @@ elements:
     width: 74
     height: 94
     z: 1
-    style: GLASS
     color: "@card"
     gradient-end: "@card_end"
     border-color: "@border"
     border-width: 1
-    radius: 7
+    radius: 8
     shadow: true
 
   - id: header_dir

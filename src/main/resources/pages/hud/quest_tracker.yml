@@ -1,0 +1,118 @@
+# ==============================================================================
+#  atUI Sample HUD: Liquid Glass Quest Tracker (Bảng Nhiệm vụ bên trái)
+#  Bật/tắt bằng: /atui hud toggle quest_tracker
+# ==============================================================================
+id: quest_tracker
+title: "Nhiệm vụ đang thực hiện"
+mode: HUD
+auto-open: false
+movable: true
+refresh-ticks: 10
+canvas:
+  width: 480
+  height: 270
+
+themes:
+  default:
+    card: "#DD08101E"
+    card_end: "#EA111E36"
+    border: "#FF38BDF8"
+    title: "#FF7DD3FC"
+    text: "#FFF1F5F9"
+    muted: "#FF94A3B8"
+    bar_bg: "#D4101B2E"
+  frost:
+    card: "#D6E2E8F0"
+    card_end: "#E6F8FAFC"
+    border: "#FFFFFFFF"
+    title: "#FF1D4ED8"
+    text: "#FF0F172A"
+    muted: "#FF475569"
+    bar_bg: "#CC94A3B8"
+  aurora:
+    card: "#E20B0720"
+    card_end: "#EE1B1040"
+    border: "#FFC084FC"
+    title: "#FFE879F9"
+    text: "#FFFFFFFF"
+    muted: "#FFC4B5FD"
+    bar_bg: "#CC1E1038"
+  emerald:
+    card: "#DC061A14"
+    card_end: "#E80B2B22"
+    border: "#FF34D399"
+    title: "#FF6EE7B7"
+    text: "#FFECFDF5"
+    muted: "#FFA7F3D0"
+    bar_bg: "#CC064E3B"
+
+elements:
+  - id: quest_card
+    type: panel
+    x: 8
+    y: 66
+    width: 146
+    height: 58
+    z: 1
+    color: "@card"
+    gradient-end: "@card_end"
+    border-color: "@border"
+    border-width: 1
+    radius: 8
+    shadow: true
+
+  - id: quest_icon
+    type: item_icon
+    x: 15
+    y: 78
+    size: 24
+    z: 3
+    material: diamond_sword
+    glint: true
+    slot-frame: true
+
+  - id: quest_hdr
+    type: text
+    x: 45
+    y: 74
+    z: 3
+    text: ":spark: <gradient:#38bdf8:#c084fc>NHIỆM VỤ NGÀY</gradient>"
+    size: 7
+    color: "@title"
+    bold: true
+
+  - id: quest_desc
+    type: text
+    x: 45
+    y: 86
+    z: 3
+    text: "Đạt cấp độ 30 (<gold>Lv.%player_level%</gold>)"
+    size: 7
+    color: "@text"
+
+  - id: quest_bar
+    type: progress_bar
+    x: 45
+    y: 99
+    width: 100
+    height: 7
+    z: 2
+    value: "%player_level%"
+    max: "30"
+    background-color: "@bar_bg"
+    fill-color: "#FF38BDF8"
+    fill-end-color: "#FFA78BFA"
+    border-color: "@border"
+    radius: 3
+    steps: 20
+    segments: 6
+    trailing: true
+
+  - id: quest_reward
+    type: text
+    x: 15
+    y: 112
+    z: 3
+    text: ":coin: <gray>Phần thưởng:</gray> <gold>500 Xu + 1 Táo Vàng</gold>"
+    size: 6
+    color: "@muted"

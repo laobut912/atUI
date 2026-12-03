@@ -1,0 +1,435 @@
+# ==============================================================================
+#  atUI Sample SCREEN: Cửa hàng Liquid Glass phân trang (/atui open glass_shop)
+#  - Lăn chuột để chuyển trang 1/2 • Click vật phẩm để mở hộp thoại xác nhận mua
+# ==============================================================================
+id: glass_shop
+title: "Cửa hàng Liquid Glass"
+mode: SCREEN
+auto-open: false
+refresh-ticks: 1
+close-on-sneak: true
+dim-background: true
+max-scroll: 1
+canvas:
+  width: 480
+  height: 270
+
+elements:
+  - id: shop_win
+    type: panel
+    x: 84
+    y: 26
+    width: 312
+    height: 218
+    z: 1
+    color: "#E8081020"
+    gradient-end: "#F213223D"
+    border-color: "#FF38BDF8"
+    border-width: 1
+    radius: 10
+    shadow: true
+
+  - id: shop_hdr
+    type: panel
+    x: 84
+    y: 26
+    width: 312
+    height: 30
+    z: 2
+    color: "#F0122240"
+    gradient-end: "#F21C3054"
+    border-color: "#FF7DD3FC"
+    border-width: 1
+    radius: 10
+
+  - id: hdr_icon
+    type: item_icon
+    x: 94
+    y: 31
+    size: 20
+    z: 4
+    material: emerald
+    glint: true
+    slot-frame: false
+
+  - id: hdr_title
+    type: text
+    x: 120
+    y: 36
+    z: 4
+    text: "<gradient:#38bdf8:#c084fc>CỬA HÀNG VẬT PHẨM • TRANG %scroll_page%/2</gradient>"
+    size: 8
+    color: "#7DD3FC"
+    bold: true
+
+  - id: btn_close
+    type: button
+    x: 370
+    y: 33
+    width: 18
+    height: 16
+    z: 4
+    label: "✕"
+    size: 8
+    color: "#CC7F1D1D"
+    hover-color: "#FFEF4444"
+    border-color: "#FFB91C1C"
+    hover-border-color: "#FFFCA5A5"
+    radius: 4
+    tooltip: "<red>Đóng cửa hàng</red>"
+    on-click:
+      - "[close]"
+
+  # ─── Trang 1 (%scroll% == 0): Trang bị & Vũ khí ─────────────────────────
+  - id: card_sword
+    type: panel
+    x: 98
+    y: 68
+    width: 136
+    height: 60
+    z: 2
+    visible-if: "%scroll% == 0"
+    color: "#D80E1B33"
+    gradient-end: "#E6172B4D"
+    border-color: "#FF38BDF8"
+    border-width: 1
+    radius: 8
+    shadow: true
+
+  - id: ico_sword
+    type: item_icon
+    x: 106
+    y: 78
+    size: 26
+    z: 3
+    visible-if: "%scroll% == 0"
+    material: diamond_sword
+    glint: true
+    slot-frame: true
+
+  - id: txt_sword
+    type: text
+    x: 138
+    y: 77
+    z: 3
+    visible-if: "%scroll% == 0"
+    text: "<aqua>Kiếm Kim Cương</aqua>"
+    size: 7
+    bold: true
+
+  - id: price_sword
+    type: text
+    x: 138
+    y: 88
+    z: 3
+    visible-if: "%scroll% == 0"
+    text: ":coin: <gold>1,500 Xu</gold>"
+    size: 7
+
+  - id: buy_sword
+    type: button
+    x: 138
+    y: 102
+    width: 86
+    height: 18
+    z: 4
+    visible-if: "%scroll% == 0"
+    label: "Mua ngay"
+    size: 7
+    color: "#E00284C7"
+    hover-color: "#F538BDF8"
+    border-color: "#FF7DD3FC"
+    hover-border-color: "#FFFFFFFF"
+    radius: 5
+    tooltip: ":sword: <aqua>Kiếm Kim Cương Sắc Bén V</aqua>"
+    on-click:
+      - "[confirm] <aqua>Xác nhận mua</aqua> | <gray>Mua <aqua>Kiếm Kim Cương</aqua> với giá <gold>1,500 Xu</gold>?</gray> | <green>Mua ngay</green> | <gray>Hủy</gray> | [message] <green>✦ Đã mua Kiếm Kim Cương thành công!</green>"
+
+  - id: card_apple
+    type: panel
+    x: 246
+    y: 68
+    width: 136
+    height: 60
+    z: 2
+    visible-if: "%scroll% == 0"
+    color: "#D80E1B33"
+    gradient-end: "#E6172B4D"
+    border-color: "#FFF59E0B"
+    border-width: 1
+    radius: 8
+    shadow: true
+
+  - id: ico_apple
+    type: item_icon
+    x: 254
+    y: 78
+    size: 26
+    z: 3
+    visible-if: "%scroll% == 0"
+    material: golden_apple
+    glint: true
+    slot-frame: true
+
+  - id: txt_apple
+    type: text
+    x: 286
+    y: 77
+    z: 3
+    visible-if: "%scroll% == 0"
+    text: "<gold>Táo Vàng Phù Phép</gold>"
+    size: 7
+    bold: true
+
+  - id: price_apple
+    type: text
+    x: 286
+    y: 88
+    z: 3
+    visible-if: "%scroll% == 0"
+    text: ":coin: <gold>800 Xu</gold>"
+    size: 7
+
+  - id: buy_apple
+    type: button
+    x: 286
+    y: 102
+    width: 86
+    height: 18
+    z: 4
+    visible-if: "%scroll% == 0"
+    label: "Mua ngay"
+    size: 7
+    color: "#E0D97706"
+    hover-color: "#F5F59E0B"
+    border-color: "#FFFDE047"
+    hover-border-color: "#FFFFFFFF"
+    radius: 5
+    tooltip: ":heart: <gold>Hồi phục tức thì & Hấp thụ IV</gold>"
+    on-click:
+      - "[confirm] <gold>Xác nhận mua</gold> | <gray>Mua <gold>Táo Vàng Phù Phép</gold> với giá <gold>800 Xu</gold>?</gray> | <green>Mua ngay</green> | <gray>Hủy</gray> | [message] <green>✦ Đã mua Táo Vàng Phù Phép!</green>"
+
+  - id: card_star
+    type: panel
+    x: 98
+    y: 138
+    width: 284
+    height: 54
+    z: 2
+    visible-if: "%scroll% == 0"
+    color: "#DC121030"
+    gradient-end: "#EA22154C"
+    border-color: "#FFC084FC"
+    border-width: 1
+    radius: 8
+    shadow: true
+
+  - id: ico_star
+    type: item_icon
+    x: 108
+    y: 151
+    size: 28
+    z: 3
+    visible-if: "%scroll% == 0"
+    material: nether_star
+    glint: true
+    slot-frame: true
+
+  - id: txt_star
+    type: text
+    x: 144
+    y: 150
+    z: 3
+    visible-if: "%scroll% == 0"
+    text: "<gradient:#e879f9:#38bdf8>GÓI ĐẶC QUYỀN SAO NETHER</gradient>"
+    size: 8
+    bold: true
+
+  - id: desc_star
+    type: text
+    x: 144
+    y: 164
+    z: 3
+    visible-if: "%scroll% == 0"
+    text: ":spark: <gray>Mở khóa hiệu ứng cánh & 3 điểm Waypoint VIP</gray>"
+    size: 7
+
+  - id: buy_star
+    type: button
+    x: 300
+    y: 154
+    width: 72
+    height: 22
+    z: 4
+    visible-if: "%scroll% == 0"
+    label: ":coin: 5,000"
+    size: 7
+    color: "#E67C3AED"
+    hover-color: "#FFA855F7"
+    border-color: "#FFE9D5FF"
+    hover-border-color: "#FFFFFFFF"
+    radius: 5
+    tooltip: ":crown: <light_purple>Vật phẩm giới hạn mùa giải</light_purple>"
+    on-click:
+      - "[confirm] <light_purple>Mua Sao Nether?</light_purple> | <gray>Xác nhận đổi <gold>5,000 Xu</gold> lấy Sao Nether?</gray> | <green>Đồng ý</green> | <gray>Hủy</gray> | [message] <light_purple>★ Chúc mừng bạn sở hữu Sao Nether!</light_purple>"
+
+  # ─── Trang 2 (%scroll% == 1): Phép thuật & Kinh nghiệm ──────────────────
+  - id: card_book
+    type: panel
+    x: 98
+    y: 68
+    width: 284
+    height: 58
+    z: 2
+    visible-if: "%scroll% == 1"
+    color: "#D8161133"
+    gradient-end: "#E6241B4D"
+    border-color: "#FFA78BFA"
+    border-width: 1
+    radius: 8
+    shadow: true
+
+  - id: ico_book
+    type: item_icon
+    x: 108
+    y: 83
+    size: 28
+    z: 3
+    visible-if: "%scroll% == 1"
+    material: enchanted_book
+    glint: true
+    slot-frame: true
+
+  - id: txt_book
+    type: text
+    x: 144
+    y: 82
+    z: 3
+    visible-if: "%scroll% == 1"
+    text: "<light_purple>Sách Phù Phép Sửa Chữa (Mending)</light_purple>"
+    size: 8
+    bold: true
+
+  - id: buy_book
+    type: button
+    x: 144
+    y: 98
+    width: 110
+    height: 20
+    z: 4
+    visible-if: "%scroll% == 1"
+    label: ":coin: Mua — 2,200 Xu"
+    size: 7
+    color: "#E06D28D9"
+    hover-color: "#F58B5CF6"
+    border-color: "#FFC4B5FD"
+    hover-border-color: "#FFFFFFFF"
+    radius: 5
+    on-click:
+      - "[message] <light_purple>✦ Đã mua Sách Mending!</light_purple>"
+
+  - id: card_xp
+    type: panel
+    x: 98
+    y: 134
+    width: 284
+    height: 58
+    z: 2
+    visible-if: "%scroll% == 1"
+    color: "#D80A221B"
+    gradient-end: "#E60F3328"
+    border-color: "#FF34D399"
+    border-width: 1
+    radius: 8
+    shadow: true
+
+  - id: ico_xp
+    type: item_icon
+    x: 108
+    y: 149
+    size: 28
+    z: 3
+    visible-if: "%scroll% == 1"
+    material: experience_bottle
+    glint: true
+    slot-frame: true
+
+  - id: txt_xp
+    type: text
+    x: 144
+    y: 148
+    z: 3
+    visible-if: "%scroll% == 1"
+    text: "<green>Bộ 64 Lọ Kinh Nghiệm</green>"
+    size: 8
+    bold: true
+
+  - id: buy_xp
+    type: button
+    x: 144
+    y: 164
+    width: 110
+    height: 20
+    z: 4
+    visible-if: "%scroll% == 1"
+    label: ":coin: Mua — 450 Xu"
+    size: 7
+    color: "#E0059669"
+    hover-color: "#F510B981"
+    border-color: "#FF6EE7B7"
+    hover-border-color: "#FFFFFFFF"
+    radius: 5
+    on-click:
+      - "[message] <green>✦ Đã mua 64 Lọ Kinh Nghiệm!</green>"
+
+  # ─── Thanh chuyển trang ────────────────────────────────────────────────
+  - id: btn_prev
+    type: button
+    x: 98
+    y: 206
+    width: 86
+    height: 22
+    z: 4
+    label: "← Trang 1"
+    size: 7
+    color: "#CC16233B"
+    hover-color: "#E82563EB"
+    border-color: "#FF475569"
+    hover-border-color: "#FF93C5FD"
+    radius: 5
+    on-click:
+      - "[scroll] 0"
+
+  - id: btn_back_main
+    type: button
+    x: 196
+    y: 206
+    width: 88
+    height: 22
+    z: 4
+    label: ":compass: Menu chính"
+    size: 7
+    color: "#CC16233B"
+    hover-color: "#E80284C7"
+    border-color: "#FF38BDF8"
+    hover-border-color: "#FFFFFFFF"
+    radius: 5
+    on-click:
+      - "[open] main_menu"
+
+  - id: btn_next
+    type: button
+    x: 296
+    y: 206
+    width: 86
+    height: 22
+    z: 4
+    label: "Trang 2 →"
+    size: 7
+    color: "#CC16233B"
+    hover-color: "#E82563EB"
+    border-color: "#FF475569"
+    hover-border-color: "#FF93C5FD"
+    radius: 5
+    on-click:
+      - "[scroll] 1"

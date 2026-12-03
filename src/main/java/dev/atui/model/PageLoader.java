@@ -250,6 +250,18 @@ public final class PageLoader {
                         clamp(intVal(map, "radius", 3), 0, 12)
                 );
             }
+            case "item_icon", "item" -> new UiElement.ItemIconElement(
+                    elemId,
+                    x,
+                    y,
+                    clamp(intVal(map, "size", intVal(map, "width", 20)), 8, 48),
+                    z,
+                    visibleIf,
+                    str(map, "material", "diamond_sword").trim().toLowerCase(Locale.ROOT),
+                    boolVal(map, "glint", false),
+                    boolVal(map, "slot-frame", true),
+                    blankToNull(str(map, "texture", ""))
+            );
             case "text", "label" -> {
                 int fontSize = clamp(intVal(map, "size", 8), 6, 24);
                 yield new UiElement.TextElement(
@@ -289,7 +301,8 @@ public final class PageLoader {
                             : null,
                     Math.max(0, intVal(map, "radius", 3)),
                     clamp(intVal(map, "steps", 20), 4, 40),
-                    clamp(intVal(map, "segments", 0), 0, 40)
+                    clamp(intVal(map, "segments", 0), 0, 40),
+                    boolVal(map, "trailing", true)
             );
             case "button", "btn" -> new UiElement.ButtonElement(
                     elemId,
