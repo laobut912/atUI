@@ -239,7 +239,18 @@ public final class BossBarCanvasRenderer {
                         out, player, pack, page.id(), mm, offsetX, offsetY, canvasW
                 );
                 case UiElement.ItemIconElement item -> {
-                    BuiltPack.GlyphRef glyph = pack.itemIconGlyph(page.id(), item.id(), item.glint(), nowMs, offsetY);
+                    BuiltPack.GlyphRef glyph;
+                    if (item.hasLiveSlot()) {
+                        org.bukkit.inventory.ItemStack liveStack = resolveLiveSlotItem(player, item.liveSlot());
+                        String rawMat = (liveStack != null && !liveStack.getType().isAir() && liveStack.getAmount() > 0)
+                                ? liveStack.getType().name()
+                                : null;
+                        String catKey = dev.atui.pack.ItemIconBaker.resolveLiveCatalogKey(rawMat, item.liveSlot());
+                        boolean enchanted = item.glint() || isStackEnchanted(liveStack);
+                        glyph = pack.liveItemIconGlyph(page.id(), item.id(), catKey, enchanted, nowMs, offsetY);
+                    } else {
+                        glyph = pack.itemIconGlyph(page.id(), item.id(), item.glint(), nowMs, offsetY);
+                    }
                     if (glyph != null) {
                         emitGlyph(out, glyph, item.x() + offsetX, canvasW);
                     }
@@ -539,5 +550,43 @@ public final class BossBarCanvasRenderer {
             // Folia region safety guard
         }
         return MotionTracker.shouldUseDarkAdaptiveGlass(world.getTime(), skyLight, darkEnv) ? "dark" : "default";
+    }
+
+    private static org.bukkit.inventory.ItemStack resolveLiveSlotItem(Player player, String rawSlot) {
+        if (player == null || rawSlot == null || rawSlot.isBlank()) {
+            return null;
+        }
+        var inv = player.getInventory();
+        String s = rawSlot.trim().toLowerCase(java.util.Locale.ROOT);
+        return switch (s) {
+            case "helmet", "head" -> inv.getHelmet();
+            case "chestplate", "chest" -> inv.getChestplate();
+            case "leggings", "legs" -> inv.getLeggings();
+            case "boots", "feet" -> inv.getBoots();
+            case "hand", "mainhand", "main_hand" -> inv.getItemInMainHand();
+            case "offhand", "off_hand" -> inv.getItemInOffHand();
+            default -> {
+                try {
+                    int idx = Integer.parseInt(s);
+                    yield (idx >= 0 && idx < inv.getSize()) ? inv.getItem(idx) : null;
+                } catch (NumberFormatException ignored) {
+                    yield null;
+                }
+            }
+        };
+    }
+
+    private static boolean isStackEnchanted(org.bukkit.inventory.ItemStack stack) {
+        if (stack == null || stack.getType().isAir() || stack.getAmount() <= 0) {
+            return false;
+        }
+        if (!stack.getEnchantments().isEmpty()) {
+            return true;
+        }
+        var meta = stack.getItemMeta();
+        if (meta != null && meta.hasEnchantmentGlintOverride()) {
+            return Boolean.TRUE.equals(meta.getEnchantmentGlintOverride());
+        }
+        return false;
     }
 }

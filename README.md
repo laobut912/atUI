@@ -12,7 +12,9 @@ Plugin Minecraft mã nguồn mở, nhẹ và không phụ thuộc NMS, cho phép
 - **Adaptive Glass (Ngày / Đêm) & iOS Dynamic Island:** HUD hỗ trợ `adaptive-glass: true` tự đọc độ sáng trời & thời gian trong game để tự động chuyển giữa **iOS Clear Light** (ban ngày sáng) và **Clear Dark Crystal** (đêm / hang tối / Nether / End), kèm thanh **Dynamic Island HUD** (`dynamic_island.yml`) nổi trên đỉnh màn hình và **Spring Physics** đàn hồi nhẹ khi mở giao diện.
 - **Vòng tròn chỉ số Apple Fitness (`type: radial_gauge`):** Phần tử vòng tròn kính pha lê HiDPI 2× với tâm kính trong sáng thích ứng (`glass-center`), cung chuyển sắc mượt, ánh phản chiếu sống cung, chấm ngọc sáng đầu cung và chuyển động **smooth lerp** thời gian thực.
 - **Smooth Motion Engine (`MotionTracker`):** Thanh `progress_bar` trượt mượt (**smooth lerp**) + **Trailing Damage Bar** (vệt tụt máu trắng-vàng tụt chậm kiểu RPG có 180ms hit-stop) + **vạch chia đốt** (`segments:`) + hiệu ứng **trượt mở màn hình mượt 180ms**.
-- **Biểu tượng Vật phẩm Minecraft (`type: item_icon`):** Tích hợp sẵn 20+ vật phẩm HiDPI (`diamond_sword`, `netherite_sword`, `golden_apple`, `nether_star`, `enchanted_book`, `emerald`, `totem_of_undying`...), hỗ trợ ảnh PNG riêng, khung ô kính (`slot-frame: true`) và **phát sáng phù phép động 4 frame (`glint: true`)**.
+- **Shop Kinh tế Thực chiến (`EconomyBridge` — Vault / PlayerPoints / Ví tích hợp):** Tự móc nối với **Vault / VaultUnlocked** & **PlayerPoints** (kèm ví bền vững tích hợp sẵn khi chưa cài Vault để cửa hàng chạy thật 100% ngay lập tức), cung cấp `%economy_formatted%`, `%vault_balance%`, lệnh `/atui eco` và các action mua/bán vật phẩm thật: `[take_money]`, `[give_money]`, `[take_points]`, `[give_item]` (hỗ trợ tên màu + Enchantment), `[take_item]` (thu mua khoáng sản).
+- **Trang bị Túi đồ Sống (`slot: helmet | chestplate | leggings | boots | hand | offhand | 0..35`):** Phần tử `type: item_icon` đọc trực tiếp trang bị & túi đồ đang mặc/cầm thời gian thực (không cần đóng gói lại pack), tự vẽ đầy đủ 5 cấp giáp + vũ khí + bóng mờ kính khi ô trống và tự động bật lấp lánh phù phép 4 frame (`glint`) khi món đồ thật có Enchant.
+- **Biểu tượng Vật phẩm Minecraft (`type: item_icon`):** Tích hợp sẵn 40+ vật phẩm & bộ giáp HiDPI (`diamond_sword`, `netherite_chestplate`, `golden_apple`, `nether_star`, `elytra`, `mace`, `shield`, `totem_of_undying`...), hỗ trợ ảnh PNG riêng, khung ô kính (`slot-frame: true`) và **phát sáng phù phép động 4 frame (`glint: true`)**.
 - **Rich Text MiniMessage & 16 Icon Vector màu tích hợp sẵn:** Hỗ trợ đa màu, `<gradient:#a:#b>...</gradient>` từng ký tự ngay trong `text`/`label`/`tooltip`, kèm 16 icon HiDPI nhiều màu (`:heart:`, `:coin:`, `:sword:`, `:shield:`, `:crown:`, `:star:`, `:compass:`, `:clock:`, `:ping:`, `:player:`, `:globe:`, `:bolt:`, `:fire:`, `:trophy:`, `:chest:`, `:spark:`) vẽ bằng vector thuần không làm nặng JAR.
 - **Hiệu năng cao (BossBar Frame Diffing & Incremental Pack Cache):** Tự bỏ qua gói tin cập nhật BossBar khi khung hình không đổi, và cache thông minh các ảnh PNG / Font Atlas chưa sửa đổi khi reload hoặc publish.
 - **In-Game HUD Editor & Đa bộ màu (`themes`):** Người chơi tự chạy `/atui hud editor` để kéo vị trí HUD trực tiếp bằng chuột, đổi bộ màu (`default`, `neon`, `glass`, `emerald`...) và tự động lưu bền vững vào `plugins/atUI/userdata/<uuid>.yml`.
@@ -40,12 +42,12 @@ Dự án đã kèm sẵn **Gradle Wrapper (`9.9.3`)**, bạn chỉ cần có **J
 cd d:\__WS_atUI__\atUI
 .\gradlew.bat clean build
 ```
-File plugin hoàn chỉnh sẽ nằm tại `build/libs/atUI-3.0.0.jar`.
+File plugin hoàn chỉnh sẽ nằm tại `build/libs/atUI-3.1.0.jar`.
 
 ---
 
 ## Cài đặt nhanh lên Server
-1. Chép `atUI-3.0.0.jar` vào thư mục `plugins/` của server Paper `26.1–26.3` (hoặc Velocity `4.x` cho chế độ mạng proxy).
+1. Chép `atUI-3.1.0.jar` vào thư mục `plugins/` của server Paper `26.1–26.3` (hoặc Velocity `4.x` cho chế độ mạng proxy).
 2. Khởi động server để plugin tự tạo `plugins/atUI/config.yml` và **10 trang mẫu iOS 26 Clear Liquid Glass**:
    - HUD (tự thích ứng Ngày/Đêm): `dynamic_island.yml`, `scoreboard.yml`, `status_bar.yml`, `minimap.yml`, `quest_tracker.yml`, `boss_bar_rpg.yml` (`default`, `dark`, `aurora`, `emerald`)
    - SCREEN: `main_menu.yml`, `glass_shop.yml`, `rpg_profile.yml` (3 vòng tròn `radial_gauge`), `tictactoe.yml`
@@ -73,6 +75,7 @@ File plugin hoàn chỉnh sẽ nằm tại `build/libs/atUI-3.0.0.jar`.
 | `/atui waypoint <add\|remove\|list>` | Đánh dấu vị trí cá nhân & server trên Minimap | `atui.command.waypoint` |
 | `/atui invite <page> <player> \| accept \| decline` | Mời người chơi tham gia màn hình nhiều người (`shared: true`) | `atui.command.invite` |
 | `/atui font <list\|download> [preset]` | Xem & tải font Tiếng Việt OFL vào `plugins/atUI/fonts/` | `atui.command.font` |
+| `/atui eco <balance\|give\|take\|set> [player] [amount]` | Quản lý số dư tiền tệ người chơi (Vault hoặc Ví atUI) | `atui.command.eco` |
 | `/atui editor [open\|status\|revoke]` | Mở Web Visual Editor tự host | `atui.command.editor` |
 | `/atui reload` | Reload config, pages & rebuild pack | `atui.command.reload` |
 
@@ -89,10 +92,15 @@ Mỗi trang dùng hệ tọa độ canvas chuẩn `480×270` (`x=0, y=0` ở gó
   - `text`: `x, y, width, text, font, size, align (LEFT|CENTER|RIGHT), color, bold, shadow`
   - `progress_bar`: `x, y, width, height, value, max, background-color, fill-color, fill-end-color, border-color, radius, steps, segments, trailing`
   - `radial_gauge`: `x, y, size, value, max, track-color, fill-color, fill-end-color, thickness, steps, glass-center`
-  - `item_icon`: `x, y, size, material, glint, slot-frame, texture`
+  - `item_icon`: `x, y, size, material, slot (helmet|chestplate|leggings|boots|hand|offhand|0..35), glint, slot-frame, texture`
   - `button`: `x, y, width, height, label, size, color, hover-color, border-color, hover-border-color, radius, tooltip, sound, on-click`
 - **Điều kiện hiển thị (`visible-if`):** Hỗ trợ biểu thức ghép `&&`, `||`, `!`, ngoặc `(...)`, `contains`, và so sánh `==`, `!=`, `>=`, `<=`, `>`, `<` (ví dụ: `"%var_tab% == shop && %player_level% >= 10"`).
-- **Hành động `on-click`:**
+- **Hành động `on-click` (có thể nối nhiều hành động bằng `;`):**
+  - `[take_money] <amount> | <onSuccessChain> [| <onFailChain>]` — trừ tiền thật qua Vault / Ví atUI
+  - `[give_money] <amount>` — cộng tiền thật cho người chơi
+  - `[take_points] <points> | <onSuccessChain> [| <onFailChain>]` — trừ điểm PlayerPoints
+  - `[give_item] <material> [amount] [ench:<key>:<lvl>,...] [name:<MiniMessage>]` — trao vật phẩm thật vào túi đồ
+  - `[take_item] <material> <amount> | <onSuccessChain> [| <onFailChain>]` — kiểm tra & thu mua vật phẩm trong túi đồ
   - `[player] <command>` — chạy lệnh dưới quyền người chơi
   - `[console] <command>` — chạy lệnh dưới quyền console
   - `[open] <page_id>` — mở trang khác

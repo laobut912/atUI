@@ -124,6 +124,24 @@ public record BuiltPack(
         return glyph(ResourcePackBuilder.elementKey(pageId, elementId), offsetY);
     }
 
+    public GlyphRef liveItemIconGlyph(
+            String pageId,
+            String elementId,
+            String catalogKey,
+            boolean glint,
+            long nowMillis,
+            int offsetY
+    ) {
+        if (glint && !ItemIconBaker.isEmptySlotKey(catalogKey)) {
+            int frame = (int) Math.floorMod(nowMillis / 160L, ItemIconBaker.GLINT_FRAMES);
+            GlyphRef g = glyph(ResourcePackBuilder.liveSlotKey(pageId, elementId, catalogKey, frame), offsetY);
+            if (g != null) {
+                return g;
+            }
+        }
+        return glyph(ResourcePackBuilder.liveSlotKey(pageId, elementId, catalogKey, -1), offsetY);
+    }
+
     public GlyphRef radialGaugeGlyphForTheme(String pageId, String theme, String elementId, int step, int offsetY) {
         if (theme != null && !theme.isBlank() && !"default".equalsIgnoreCase(theme)) {
             GlyphRef themed = glyph(ResourcePackBuilder.themedRadialGaugeKey(pageId, theme, elementId, step), offsetY);

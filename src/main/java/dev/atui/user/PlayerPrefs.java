@@ -27,6 +27,7 @@ public final class PlayerPrefs {
 
     private final UUID playerId;
     private double sensitivity;
+    private Double walletBalance;
     private final Set<String> disabledHuds = ConcurrentHashMap.newKeySet();
     private final Map<String, HudLayout> hudLayouts = new ConcurrentHashMap<>();
 
@@ -97,6 +98,14 @@ public final class PlayerPrefs {
 
     public void resetAllLayouts() {
         hudLayouts.clear();
+    }
+
+    public Double walletBalance() {
+        return walletBalance;
+    }
+
+    public void setWalletBalance(Double balance) {
+        this.walletBalance = balance == null ? null : Math.max(0.0, balance);
     }
 
     private static double clampSensitivity(double v) {

@@ -135,7 +135,7 @@
 <div class="app">
   <div class="topbar">
     <span class="brand">atUI Studio</span>
-    <span id="versionBadge" class="badge">v3.0.0</span>
+    <span id="versionBadge" class="badge">v3.1.0</span>
     <div class="sep"></div>
     <button class="btn sm" onclick="addElement('panel')">+ Panel</button>
     <button class="btn sm" onclick="addElement('text')">+ Text</button>
@@ -302,7 +302,9 @@ const MOCK_VARS = {
   player_gamemode: 'SURVIVAL', server_online: '48', server_max: '100', server_tps: '20.0', server_mspt: '9.4',
   scroll: '0', scroll_page: '1', shared_host: 'LaoBu912', shared_players: 'LaoBu912, Steve',
   shared_count: '2', shared_turn: 'LaoBu912', shared_is_turn: 'true', shared_symbol: 'X',
-  boss_hp: '640', boss_max: '1000', var_note: 'Sẵn sàng đi Boss!'
+  boss_hp: '640', boss_max: '1000', var_note: 'Sẵn sàng đi Boss!',
+  economy_balance: '2500', economy_formatted: '2,500', vault_balance: '2500', vault_balance_formatted: '2,500',
+  player_armor: '16', equip_hand_name: 'Kiếm Kim Cương Sắc Bén V', inv_free_slots: '24'
 };
 
 const state = {
@@ -378,7 +380,7 @@ async function bootstrap() {
     state.fonts = data.fonts && data.fonts.length ? data.fonts : ['bevietnam'];
     state.defaultFont = data.defaultFont || 'bevietnam';
     state.allowImageUpload = !!data.allowImageUpload;
-    document.getElementById('versionBadge').textContent = 'v' + (data.pluginVersion || '3.0.0');
+    document.getElementById('versionBadge').textContent = 'v' + (data.pluginVersion || '3.1.0');
     document.getElementById('actorInfo').textContent = 'Phiên: ' + (data.actor || 'Admin');
     document.getElementById('btnUploadPng').style.display = state.allowImageUpload ? '' : 'none';
     if (state.pages.length > 0) {
@@ -578,7 +580,10 @@ const ITEM_PREVIEW = {
   diamond_sword: '🗡️', netherite_sword: '⚔️', diamond_pickaxe: '⛏️', diamond: '💎', emerald: '💚',
   gold_ingot: '🪙', golden_apple: '🍎', enchanted_book: '📕', potion: '🧪', experience_bottle: '✨',
   ender_pearl: '🔮', nether_star: '🌟', chest: '🧰', shield: '🛡️', bow: '🏹',
-  totem_of_undying: '🗿', compass: '🧭', trident: '🔱', amethyst_shard: '💜', cooked_beef: '🥩'
+  totem_of_undying: '🗿', compass: '🧭', trident: '🔱', amethyst_shard: '💜', cooked_beef: '🥩',
+  diamond_helmet: '🪖', diamond_chestplate: '🦺', diamond_leggings: '👖', diamond_boots: '🥾',
+  netherite_helmet: '🪖', netherite_chestplate: '🦺', netherite_leggings: '👖', netherite_boots: '🥾',
+  elytra: '🪽', mace: '🔨', crossbow: '🏹'
 };
 
 function applyLiquidGlassPreview(div, borderHex, shadow, hoverShimmer, z) {
@@ -1045,6 +1050,18 @@ function renderInspector() {
       <div class="row2">
         <div class="field"><label>Tên Material tùy chỉnh</label><input type="text" value="${esc(el.material || 'diamond_sword')}" oninput="updateEl('material', this.value.trim().toLowerCase())" /></div>
         <div class="field"><label>Kích thước (8-48px)</label><input type="number" min="8" max="48" value="${el.size || 20}" oninput="const v=Number(this.value); updateEl('size', v); updateEl('width', v); updateEl('height', v);" /></div>
+      </div>
+      <div class="field"><label>Liên kết Ô Túi đồ Thật (Live Inventory Slot)</label>
+        <select onchange="updateEl('liveSlot', this.value)">
+          <option value="" ${!el.liveSlot?'selected':''}>-- Tĩnh (dùng Material bên trên) --</option>
+          <option value="helmet" ${el.liveSlot==='helmet'?'selected':''}>🪖 helmet — Mũ đang mặc</option>
+          <option value="chestplate" ${el.liveSlot==='chestplate'?'selected':''}>🦺 chestplate — Giáp ngực đang mặc</option>
+          <option value="leggings" ${el.liveSlot==='leggings'?'selected':''}>👖 leggings — Quần đang mặc</option>
+          <option value="boots" ${el.liveSlot==='boots'?'selected':''}>🥾 boots — Giày đang mặc</option>
+          <option value="hand" ${el.liveSlot==='hand'?'selected':''}>🗡️ hand — Tay chính đang cầm</option>
+          <option value="offhand" ${el.liveSlot==='offhand'?'selected':''}>🛡️ offhand — Tay phụ / Khiên</option>
+          ${[0,1,2,3,4,5,6,7,8].map(s => `<option value="${s}" ${el.liveSlot===String(s)?'selected':''}>Hotbar ô #${s+1} (slot ${s})</option>`).join('')}
+        </select>
       </div>
       <div class="field"><label>Ảnh PNG tùy chỉnh (images/..., tùy chọn)</label><input type="text" placeholder="VD: items/my_sword.png" value="${esc(el.customTexture || '')}" oninput="updateEl('customTexture', this.value)" /></div>
       <div class="check-row"><input type="checkbox" id="chkItemSlot" ${el.slotFrame!==false?'checked':''} onchange="updateEl('slotFrame', this.checked)" /><label for="chkItemSlot">Khung ô kính Liquid Glass (slot-frame)</label></div>

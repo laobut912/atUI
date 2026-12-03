@@ -262,7 +262,8 @@ public final class PageLoader {
                     str(map, "material", "diamond_sword").trim().toLowerCase(Locale.ROOT),
                     boolVal(map, "glint", false),
                     boolVal(map, "slot-frame", true),
-                    blankToNull(str(map, "texture", ""))
+                    blankToNull(str(map, "texture", "")),
+                    blankToNull(str(map, "slot", "").trim().toLowerCase(Locale.ROOT))
             );
             case "radial_gauge", "gauge", "ring" -> new UiElement.RadialGaugeElement(
                     elemId,

@@ -1,6 +1,7 @@
 # ==============================================================================
-#  atUI v3.0 Sample SCREEN: Cửa hàng iOS 26 Clear Liquid Glass (/atui open glass_shop)
-#  - Thẻ kính pha lê trong suốt đồng tâm + Nút viên thuốc iOS + Primary Blue CTA
+#  atUI v3.1 Sample SCREEN: Cửa hàng Kinh tế Thực chiến (Vault / atUI Wallet)
+#  - Mua vật phẩm thật trực tiếp vào túi đồ ([take_money] + [give_item])
+#  - Thu mua Kim cương kiếm Xu thật ở Trang 2 ([take_item] + [give_money])
 # ==============================================================================
 id: glass_shop
 title: "Cửa hàng Liquid Glass"
@@ -41,12 +42,37 @@ elements:
 
   - id: hdr_title
     type: text
-    x: 116
+    x: 115
     y: 36
     z: 4
-    text: "Cửa hàng vật phẩm  •  Trang %scroll_page%/2"
+    text: "Cửa hàng  •  Trang %scroll_page%/2"
     size: 8
     color: "#FF0F172A"
+    bold: true
+
+  - id: wallet_pill
+    type: panel
+    x: 272
+    y: 32
+    width: 94
+    height: 18
+    z: 3
+    color: "#7CFFFFFF"
+    border-color: "#FFFFFFFF"
+    border-width: 1
+    radius: 9
+    shadow: false
+
+  - id: wallet_txt
+    type: text
+    x: 272
+    y: 37
+    width: 94
+    z: 4
+    text: ":coin: %economy_formatted% Xu"
+    size: 7
+    align: CENTER
+    color: "#FFB45309"
     bold: true
 
   - id: btn_close
@@ -79,7 +105,7 @@ elements:
     color: "#220F172A"
     radius: 0
 
-  # ─── Trang 1 (%scroll% == 0): Trang bị & Vũ khí ─────────────────────────
+  # ─── Trang 1 (%scroll% == 0): Mua Vũ khí & Giáp thật ────────────────────
   - id: card_sword
     type: panel
     x: 90
@@ -145,9 +171,9 @@ elements:
     border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
     radius: 9
-    tooltip: ":sword: Kiếm Kim Cương Sắc Bén V"
+    tooltip: ":sword: Sắc Bén V + Bền III (nhận thật vào túi)"
     on-click:
-      - "[confirm] <aqua>Xác nhận mua</aqua> | <gray>Mua <aqua>Kiếm Kim Cương</aqua> với giá <gold>1,500 Xu</gold>?</gray> | <green>Mua ngay</green> | <gray>Hủy</gray> | [message] <green>✦ Đã mua Kiếm Kim Cương thành công!</green>"
+      - "[confirm] <aqua>Mua Kiếm Kim Cương?</aqua> | <gray>Giá: <gold>1,500 Xu</gold> (Số dư: <white>%economy_formatted% Xu</white>)</gray> | <green>Mua ngay</green> | <gray>Hủy</gray> | [take_money] 1500 | [give_item] diamond_sword 1 ench:sharpness:5,unbreaking:3 name:<aqua>Kiếm Kim Cương Sắc Bén V</aqua> ; [sound] entity.player.levelup 0.8 1.5 ; [message] <green>✦ Đã mua Kiếm Kim Cương (-1,500 Xu)! Số dư còn: <gold>%economy_formatted% Xu</gold></green> | [sound] block.note_block.bass 1.0 0.7 ; [message] <red>✕ Bạn không đủ 1,500 Xu! (Hiện có: %economy_formatted% Xu)</red>"
 
   - id: card_apple
     type: panel
@@ -181,7 +207,7 @@ elements:
     y: 75
     z: 3
     visible-if: "%scroll% == 0"
-    text: "Táo Vàng VIP"
+    text: "Táo Vàng ×4"
     size: 7
     color: "#FF0F172A"
     bold: true
@@ -214,9 +240,9 @@ elements:
     border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
     radius: 9
-    tooltip: ":heart: Hồi phục tức thì & Hấp thụ IV"
+    tooltip: ":heart: Nhận 4 Táo Vàng hồi phục tức thì"
     on-click:
-      - "[confirm] <gold>Xác nhận mua</gold> | <gray>Mua <gold>Táo Vàng VIP</gold> với giá <gold>800 Xu</gold>?</gray> | <green>Mua ngay</green> | <gray>Hủy</gray> | [message] <green>✦ Đã mua Táo Vàng VIP!</green>"
+      - "[confirm] <gold>Mua 4 Táo Vàng?</gold> | <gray>Giá: <gold>800 Xu</gold> (Số dư: <white>%economy_formatted% Xu</white>)</gray> | <green>Mua ngay</green> | <gray>Hủy</gray> | [take_money] 800 | [give_item] golden_apple 4 ; [sound] entity.player.levelup 0.8 1.6 ; [message] <green>✦ Đã nhận 4 Táo Vàng (-800 Xu)! Còn lại: <gold>%economy_formatted% Xu</gold></green> | [sound] block.note_block.bass 1.0 0.7 ; [message] <red>✕ Bạn không đủ 800 Xu!</red>"
 
   - id: card_star
     type: panel
@@ -240,7 +266,7 @@ elements:
     size: 28
     z: 3
     visible-if: "%scroll% == 0"
-    material: nether_star
+    material: diamond_chestplate
     glint: true
     slot-frame: true
 
@@ -250,7 +276,7 @@ elements:
     y: 146
     z: 3
     visible-if: "%scroll% == 0"
-    text: "Gói Đặc Quyền Sao Nether"
+    text: "Giáp Ngực Pha Lê Bảo Vệ IV"
     size: 8
     color: "#FF0F172A"
     bold: true
@@ -261,7 +287,7 @@ elements:
     y: 161
     z: 3
     visible-if: "%scroll% == 0"
-    text: ":spark: Hiệu ứng cánh & 3 Waypoint VIP"
+    text: ":shield: Protection IV + Unbreaking III (mặc thử ngay!)"
     size: 7
     color: "#FF475569"
 
@@ -273,7 +299,7 @@ elements:
     height: 22
     z: 4
     visible-if: "%scroll% == 0"
-    label: ":coin: 5,000"
+    label: ":coin: 2,200"
     size: 7
     label-color: "#FFFFFFFF"
     hover-label-color: "#FFFFFFFF"
@@ -282,12 +308,12 @@ elements:
     border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
     radius: 11
-    tooltip: ":crown: Vật phẩm giới hạn mùa giải"
+    tooltip: ":crown: Mua xong mặc lên và xem trong Hồ sơ RPG!"
     on-click:
-      - "[confirm] <light_purple>Mua Sao Nether?</light_purple> | <gray>Xác nhận đổi <gold>5,000 Xu</gold> lấy Sao Nether?</gray> | <green>Đồng ý</green> | <gray>Hủy</gray> | [message] <light_purple>★ Chúc mừng bạn sở hữu Sao Nether!</light_purple>"
+      - "[confirm] <aqua>Mua Giáp Ngực Pha Lê?</aqua> | <gray>Đổi <gold>2,200 Xu</gold> lấy Giáp Ngực Kim Cương Bảo Vệ IV?</gray> | <green>Đồng ý</green> | <gray>Hủy</gray> | [take_money] 2200 | [give_item] diamond_chestplate 1 ench:protection:4,unbreaking:3 name:<aqua>Giáp Ngực Pha Lê IV</aqua> ; [sound] ui.toast.challenge_complete 0.8 1.2 ; [message] <aqua>★ Đã nhận Giáp Ngực Pha Lê IV! Mặc lên rồi mở Hồ sơ RPG để xem!</aqua> | [sound] block.note_block.bass 1.0 0.7 ; [message] <red>✕ Không đủ 2,200 Xu!</red>"
 
-  # ─── Trang 2 (%scroll% == 1): Phép thuật & Kinh nghiệm ──────────────────
-  - id: card_book
+  # ─── Trang 2 (%scroll% == 1): Kinh nghiệm & Thu mua Khoáng sản ──────────
+  - id: card_xp
     type: panel
     x: 90
     y: 66
@@ -302,37 +328,37 @@ elements:
     radius: 11
     shadow: true
 
-  - id: ico_book
+  - id: ico_xp
     type: item_icon
     x: 100
     y: 81
     size: 28
     z: 3
     visible-if: "%scroll% == 1"
-    material: enchanted_book
+    material: experience_bottle
     glint: true
     slot-frame: true
 
-  - id: txt_book
+  - id: txt_xp
     type: text
     x: 136
     y: 79
     z: 3
     visible-if: "%scroll% == 1"
-    text: "Sách Phù Phép Sửa Chữa (Mending)"
+    text: "Bộ 32 Lọ Kinh Nghiệm"
     size: 8
     color: "#FF0F172A"
     bold: true
 
-  - id: buy_book
+  - id: buy_xp
     type: button
     x: 136
     y: 95
-    width: 112
+    width: 116
     height: 20
     z: 4
     visible-if: "%scroll% == 1"
-    label: ":coin: Mua — 2,200 Xu"
+    label: ":coin: Mua — 450 Xu"
     size: 7
     label-color: "#FFFFFFFF"
     hover-label-color: "#FFFFFFFF"
@@ -342,9 +368,9 @@ elements:
     hover-border-color: "#FFFFFFFF"
     radius: 10
     on-click:
-      - "[message] <light_purple>✦ Đã mua Sách Mending!</light_purple>"
+      - "[take_money] 450 | [give_item] experience_bottle 32 ; [sound] entity.experience_orb.pickup 0.9 1.3 ; [message] <green>✦ Đã mua 32 Lọ Kinh Nghiệm (-450 Xu)!</green> | [sound] block.note_block.bass 1.0 0.7 ; [message] <red>✕ Bạn không đủ 450 Xu!</red>"
 
-  - id: card_xp
+  - id: card_sell
     type: panel
     x: 90
     y: 132
@@ -359,47 +385,67 @@ elements:
     radius: 11
     shadow: true
 
-  - id: ico_xp
+  - id: ico_sell
     type: item_icon
     x: 100
     y: 147
     size: 28
     z: 3
     visible-if: "%scroll% == 1"
-    material: experience_bottle
-    glint: true
+    material: diamond
+    glint: false
     slot-frame: true
 
-  - id: txt_xp
+  - id: txt_sell
     type: text
     x: 136
     y: 145
     z: 3
     visible-if: "%scroll% == 1"
-    text: "Bộ 64 Lọ Kinh Nghiệm"
+    text: "Thu mua Kim Cương (300 Xu / viên)"
     size: 8
     color: "#FF0F172A"
     bold: true
 
-  - id: buy_xp
+  - id: btn_sell_1
     type: button
     x: 136
     y: 161
-    width: 112
+    width: 108
     height: 20
     z: 4
     visible-if: "%scroll% == 1"
-    label: ":coin: Mua — 450 Xu"
+    label: "Bán 1 (+300 Xu)"
     size: 7
-    label-color: "#FF007AFF"
+    label-color: "#FF15803D"
     hover-label-color: "#FFFFFFFF"
     color: "#88FFFFFF"
-    hover-color: "#E0007AFF"
+    hover-color: "#DC16A34A"
     border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
     radius: 10
     on-click:
-      - "[message] <green>✦ Đã mua 64 Lọ Kinh Nghiệm!</green>"
+      - "[take_item] diamond 1 | [give_money] 300 ; [sound] entity.experience_orb.pickup 0.9 1.5 ; [message] <green>✦ Đã bán 1 Kim Cương (+300 Xu)! Số dư: <gold>%economy_formatted% Xu</gold></green> | [sound] block.note_block.bass 1.0 0.7 ; [message] <red>✕ Bạn không có Kim Cương trong túi đồ!</red>"
+
+  - id: btn_sell_8
+    type: button
+    x: 252
+    y: 161
+    width: 124
+    height: 20
+    z: 4
+    visible-if: "%scroll% == 1"
+    label: "Bán 8 (+2,400 Xu)"
+    size: 7
+    label-color: "#FF15803D"
+    hover-label-color: "#FFFFFFFF"
+    color: "#88FFFFFF"
+    hover-color: "#DC16A34A"
+    border-color: "#FFFFFFFF"
+    hover-border-color: "#FFFFFFFF"
+    radius: 10
+    on-click:
+      - "[take_item] diamond 8 | [give_money] 2400 ; [sound] entity.player.levelup 0.8 1.5 ; [message] <green>✦ Đã bán 8 Kim Cương (+2,400 Xu)! Số dư: <gold>%economy_formatted% Xu</gold></green> | [sound] block.note_block.bass 1.0 0.7 ; [message] <red>✕ Bạn cần ít nhất 8 Kim Cương trong túi đồ!</red>"
 
   # ─── Thanh điều hướng Floating Capsule Pill ────────────────────────────
   - id: nav_pill_bg
@@ -422,7 +468,7 @@ elements:
     width: 84
     height: 20
     z: 4
-    label: "Trang 1"
+    label: "Mua đồ"
     size: 7
     label-color: "#FF0F172A"
     hover-label-color: "#FF007AFF"
@@ -460,7 +506,7 @@ elements:
     width: 84
     height: 20
     z: 4
-    label: "Trang 2"
+    label: "Thu mua"
     size: 7
     label-color: "#FF334155"
     hover-label-color: "#FF007AFF"

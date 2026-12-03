@@ -51,6 +51,9 @@ public final class PlayerPrefsStore {
             Files.createDirectories(userDataDir);
             YamlConfiguration yaml = new YamlConfiguration();
             yaml.set("sensitivity", prefs.sensitivity());
+            if (prefs.walletBalance() != null) {
+                yaml.set("wallet-balance", prefs.walletBalance());
+            }
             yaml.set("disabled-huds", new ArrayList<>(prefs.disabledHuds()));
 
             for (Map.Entry<String, PlayerPrefs.HudLayout> entry : prefs.hudLayouts().entrySet()) {
@@ -83,6 +86,9 @@ public final class PlayerPrefsStore {
         try {
             YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file.toFile());
             prefs.setSensitivity(yaml.getDouble("sensitivity", defaultSensitivity));
+            if (yaml.contains("wallet-balance")) {
+                prefs.setWalletBalance(yaml.getDouble("wallet-balance", 0.0));
+            }
             for (String disabled : yaml.getStringList("disabled-huds")) {
                 if (disabled != null && !disabled.isBlank()) {
                     prefs.setHudDisabled(disabled, true);

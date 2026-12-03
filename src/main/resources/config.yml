@@ -103,3 +103,10 @@ bedrock:
   skip-java-pack: true
   # Gửi tóm tắt văn bản gọn lên ActionBar cho HUD trên Bedrock thay vì BossBar glyph Java
   hud-actionbar-fallback: true
+
+economy:
+  # Tự động dùng Vault / VaultUnlocked nếu server có cài; nếu chưa cài sẽ dùng ví tích hợp sẵn (lưu trong userdata/)
+  fallback-wallet: true
+  # Số dư khởi điểm mặc định cho người chơi mới khi dùng ví tích hợp sẵn
+  starting-balance: 2500.0
+  currency-name: "Xu"

@@ -1,6 +1,7 @@
 package dev.atui.command;
 
 import dev.atui.AtUiPlugin;
+import dev.atui.economy.EconomyBridge;
 import dev.atui.map.Waypoint;
 import dev.atui.model.PageMode;
 import dev.atui.model.UiColor;
@@ -60,6 +61,7 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
             case "waypoint", "wp" -> handleWaypoint(sender, args);
             case "invite" -> handleInvite(sender, args);
             case "font" -> handleFont(sender, args);
+            case "eco", "economy" -> handleEconomy(sender, args);
             case "reload" -> handleReload(sender);
             case "editor" -> handleEditor(sender, args);
             case "sensitivity", "sens" -> handleSensitivity(sender, args);
@@ -745,6 +747,69 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private void handleEconomy(CommandSender sender, String[] args) {
+        String action = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "balance";
+        EconomyBridge eco = plugin.economy();
+        String currency = plugin.atUiConfig().economy().currencyName();
+
+        if (action.equals("balance") || action.equals("bal")) {
+            Player target = args.length >= 3 ? Bukkit.getPlayerExact(args[2]) : (sender instanceof Player p ? p : null);
+            if (target == null) {
+                msg(sender, "<red>Hãy chỉ định người chơi trực tuyến: /atui eco balance <player></red>");
+                return;
+            }
+            if (!target.equals(sender) && !sender.hasPermission("atui.command.eco")) {
+                msg(sender, "<red>Bạn không có quyền xem số dư người khác.</red>");
+                return;
+            }
+            double bal = eco.getBalance(target);
+            msg(sender, "<gray>Số dư của</gray> <aqua>" + target.getName() + "</aqua> <gray>("
+                    + eco.activeProviderName() + "):</gray> <gold><bold>"
+                    + EconomyBridge.formatAmount(bal) + " " + currency + "</bold></gold>");
+            return;
+        }
+
+        if (!sender.hasPermission("atui.command.eco")) {
+            msg(sender, "<red>Bạn không có quyền quản lý tiền tệ (/atui eco).</red>");
+            return;
+        }
+        if (args.length < 4) {
+            msg(sender, "<yellow>Cách dùng:</yellow> <white>/atui eco <give|take|set> <player> <amount></white>");
+            return;
+        }
+        Player target = Bukkit.getPlayerExact(args[2]);
+        if (target == null) {
+            msg(sender, "<red>Không tìm thấy người chơi:</red> <white>" + args[2] + "</white>");
+            return;
+        }
+        double amount;
+        try {
+            amount = Double.parseDouble(args[3].replace(",", ""));
+        } catch (NumberFormatException ex) {
+            msg(sender, "<red>Số tiền không hợp lệ:</red> <white>" + args[3] + "</white>");
+            return;
+        }
+        if (amount < 0.0) {
+            msg(sender, "<red>Số tiền phải >= 0.</red>");
+            return;
+        }
+
+        boolean ok = switch (action) {
+            case "give", "add" -> eco.deposit(target, amount);
+            case "take", "remove" -> eco.withdraw(target, amount);
+            case "set" -> eco.setBalance(target, amount);
+            default -> false;
+        };
+        if (ok) {
+            double newBal = eco.getBalance(target);
+            msg(sender, "<green>Đã cập nhật số dư của</green> <aqua>" + target.getName()
+                    + "</aqua> <gray>→</gray> <gold>" + EconomyBridge.formatAmount(newBal) + " " + currency
+                    + "</gold> <gray>(" + eco.activeProviderName() + ")</gray>.");
+        } else {
+            msg(sender, "<red>Giao dịch thất bại (số dư không đủ hoặc chưa bật nhà cung cấp tiền tệ).</red>");
+        }
+    }
+
     private void sendHelp(CommandSender sender) {
         msg(sender, "<aqua>Lệnh atUI (Paper 26.1–26.3 | Java 25):</aqua>");
         sender.sendMessage(MINI.deserialize("  <white>/atui open <page> [player]</white> <gray>- Mở HUD hoặc Screen UI</gray>"));
@@ -757,6 +822,7 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(MINI.deserialize("  <white>/atui waypoint <add|remove|list></white> <gray>- Đánh dấu điểm trên Live Minimap</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui invite <page> <player> | accept | decline</white> <gray>- Mời chơi UI nhiều người (Tic-Tac-Toe...)</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui font <list|download> [preset]</white> <gray>- Tải font Tiếng Việt OFL theo nhu cầu</gray>"));
+        sender.sendMessage(MINI.deserialize("  <white>/atui eco <balance|give|take|set> [player] [amount]</white> <gray>- Quản lý số dư Vault / Ví atUI</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui editor [open|status|revoke]</white> <gray>- Mở Web Visual Editor tự host</gray>"));
         sender.sendMessage(MINI.deserialize("  <white>/atui reload</white> <gray>- Tải lại config, pages và pack</gray>"));
     }
@@ -768,7 +834,7 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return filter(List.of("open", "close", "hud", "invite", "font", "waypoint", "screen", "editor", "list", "pack", "reload", "sensitivity", "help"), args[0]);
+            return filter(List.of("open", "close", "hud", "invite", "font", "eco", "waypoint", "screen", "editor", "list", "pack", "reload", "sensitivity", "help"), args[0]);
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (args.length == 2) {
@@ -784,6 +850,7 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
                     yield filter(opts, args[1]);
                 }
                 case "font" -> filter(List.of("list", "download"), args[1]);
+                case "eco", "economy" -> filter(List.of("balance", "give", "take", "set"), args[1]);
                 case "waypoint", "wp" -> filter(List.of("add", "remove", "list"), args[1]);
                 case "screen" -> filter(List.of("place", "remove", "list", "reload"), args[1]);
                 case "editor" -> filter(List.of("open", "status", "revoke"), args[1]);
@@ -808,6 +875,7 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
                     default -> List.of();
                 };
                 case "pack" -> args[1].equalsIgnoreCase("send") ? filter(onlineNames(), args[2]) : List.of();
+                case "eco", "economy" -> filter(onlineNames(), args[2]);
                 default -> List.of();
             };
         }

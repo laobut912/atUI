@@ -8,6 +8,7 @@ import dev.atui.api.AtUiApi;
 import dev.atui.bedrock.BedrockBridge;
 import dev.atui.command.AtUiCommand;
 import dev.atui.config.AtUiConfig;
+import dev.atui.economy.EconomyBridge;
 import dev.atui.editor.EditorTokenManager;
 import dev.atui.editor.WebEditorHandler;
 import dev.atui.map.MinimapSampler;
@@ -92,6 +93,7 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
     private PackDistributor packDistributor;
     private VelocityPackPusher velocityPackPusher;
     private PlayerPrefsStore playerPrefsStore;
+    private EconomyBridge economyBridge;
     private SessionManager sessionManager;
     private WorldScreenManager worldScreenManager;
     private WebEditorHandler webEditorHandler;
@@ -131,6 +133,9 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
         this.packDistributor = new PackDistributor(getLogger(), packHttpServer);
         this.packDistributor.attachBedrockBridge(bedrockBridge);
         this.playerPrefsStore = new PlayerPrefsStore(getLogger(), getDataFolder().toPath().resolve("userdata"));
+        this.economyBridge = new EconomyBridge(getLogger(), playerPrefsStore, configRef::get);
+        this.placeholders.attachEconomyBridge(economyBridge);
+        this.actionExecutor.attachEconomyBridge(economyBridge);
         this.sessionManager = new SessionManager(
                 this,
                 pageRegistry,
@@ -185,7 +190,8 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
         }
 
         getLogger().info("atUI v" + getPluginMeta().getVersion() + " enabled ("
-                + pageRegistry.size() + " pages, PlaceholderAPI=" + placeholders.hasPlaceholderApi()
+                + pageRegistry.size() + " pages, Economy=" + economyBridge.activeProviderName()
+                + ", PlaceholderAPI=" + placeholders.hasPlaceholderApi()
                 + ", Bedrock(Floodgate)=" + bedrockBridge.isFloodgateHooked() + ").");
     }
 
@@ -389,6 +395,10 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
 
     public FontDownloader fontDownloader() {
         return fontDownloader;
+    }
+
+    public EconomyBridge economy() {
+        return economyBridge;
     }
 
     public void syncToVelocityAsync(Consumer<Boolean> callback) {

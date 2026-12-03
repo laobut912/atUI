@@ -7,6 +7,9 @@ authors: [ atUI ]
 description: Lightweight BossBar HUD & clickable Screen UI engine with built-in Resource Pack baker for Paper 26.1-26.3 (Java 25).
 softdepend:
   - PlaceholderAPI
+  - Vault
+  - VaultUnlocked
+  - PlayerPoints
   - floodgate
   - Geyser-Spigot
   - Nexo
@@ -38,6 +41,7 @@ permissions:
       atui.command.waypoint.server: true
       atui.command.invite: true
       atui.command.font: true
+      atui.command.eco: true
       atui.command.hud: true
       atui.command.sensitivity: true
   atui.command.open:
@@ -84,4 +88,7 @@ permissions:
     default: true
   atui.command.font:
     description: Download open-source Vietnamese-ready fonts into plugins/atUI/fonts (/atui font)
+    default: op
+  atui.command.eco:
+    description: Manage player economy balances via Vault or built-in wallet (/atui eco)
     default: op

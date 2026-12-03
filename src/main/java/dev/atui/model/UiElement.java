@@ -165,7 +165,9 @@ public sealed interface UiElement permits
 
     /**
      * Crisp HiDPI Minecraft item icon with optional Liquid Glass slot frame ({@code slotFrame}),
-     * animated enchantment shimmer ({@code glint}), and optional custom PNG texture override.
+     * animated enchantment shimmer ({@code glint}), optional custom PNG texture override,
+     * and optional live player equipment/inventory binding ({@code liveSlot}:
+     * {@code helmet}, {@code chestplate}, {@code leggings}, {@code boots}, {@code hand}, {@code offhand}, or {@code 0..35}).
      */
     record ItemIconElement(
             String id,
@@ -177,8 +179,28 @@ public sealed interface UiElement permits
             String material,
             boolean glint,
             boolean slotFrame,
-            String customTexture
+            String customTexture,
+            String liveSlot
     ) implements UiElement {
+
+        public ItemIconElement(
+                String id,
+                int x,
+                int y,
+                int size,
+                int zIndex,
+                String visibleIf,
+                String material,
+                boolean glint,
+                boolean slotFrame,
+                String customTexture
+        ) {
+            this(id, x, y, size, zIndex, visibleIf, material, glint, slotFrame, customTexture, null);
+        }
+
+        public boolean hasLiveSlot() {
+            return liveSlot != null && !liveSlot.isBlank();
+        }
 
         @Override
         public int width() {

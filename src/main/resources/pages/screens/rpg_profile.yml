@@ -1,12 +1,13 @@
 # ==============================================================================
-#  atUI v3.0 Sample SCREEN: Hồ sơ nhân vật kiểu Apple Fitness / iOS 26 Clear Glass
-#  - 3 Vòng tròn kính pha lê trong suốt (Radial Gauge) + Avatar 32px + 5 Ô trang bị
+#  atUI v3.1 Sample SCREEN: Hồ sơ & Trang bị Túi đồ Thật (/atui open rpg_profile)
+#  - 6 Ô trang bị sống đọc trực tiếp từ người chơi (Mũ, Áo, Quần, Giày, Tay, Phụ)
+#  - Tự động lấp lánh phù phép (glint) khi món đồ đang mặc có Enchant!
 # ==============================================================================
 id: rpg_profile
 title: "Hồ sơ nhân vật"
 mode: SCREEN
 auto-open: false
-refresh-ticks: 1
+refresh-ticks: 2
 close-on-sneak: true
 dim-background: true
 canvas:
@@ -17,9 +18,9 @@ elements:
   - id: profile_card
     type: panel
     x: 82
-    y: 20
+    y: 18
     width: 316
-    height: 230
+    height: 234
     z: 1
     color: "#A4F8FBFF"
     gradient-end: "#8CEBF2FC"
@@ -31,7 +32,7 @@ elements:
   - id: avatar_frame
     type: panel
     x: 98
-    y: 32
+    y: 30
     width: 42
     height: 42
     z: 2
@@ -45,7 +46,7 @@ elements:
   - id: avatar_big
     type: player_head
     x: 103
-    y: 37
+    y: 35
     size: 32
     z: 3
     hat: true
@@ -53,7 +54,7 @@ elements:
   - id: ply_title
     type: text
     x: 150
-    y: 34
+    y: 32
     z: 3
     text: ":crown: %player_name%"
     size: 10
@@ -63,25 +64,26 @@ elements:
   - id: ply_meta
     type: text
     x: 150
-    y: 50
+    y: 48
     z: 3
-    text: ":star: Cấp %player_level%  •  Thế giới: %player_world%"
+    text: ":coin: %economy_formatted% Xu  •  :shield: Giáp %player_armor%"
     size: 7
-    color: "#FF334155"
+    color: "#FFB45309"
+    bold: true
 
   - id: ply_biome
     type: text
     x: 150
-    y: 62
+    y: 60
     z: 3
-    text: ":compass: %player_biome%  •  Ping: %player_ping%ms"
+    text: ":compass: %player_biome%  •  Cấp %player_level%  •  %player_ping%ms"
     size: 7
     color: "#FF475569"
 
   - id: btn_x
     type: button
     x: 366
-    y: 32
+    y: 30
     width: 18
     height: 18
     z: 4
@@ -101,18 +103,18 @@ elements:
   - id: hdr_divider
     type: panel
     x: 98
-    y: 82
+    y: 79
     width: 284
     height: 1
     z: 2
     color: "#220F172A"
     radius: 0
 
-  # ─── 3 Vòng tròn kính pha lê Apple Fitness (Clear Light Disc) ──────────
+  # ─── 3 Vòng tròn kính pha lê Apple Fitness ──────────────────────────────
   - id: gauge_hp
     type: radial_gauge
     x: 112
-    y: 89
+    y: 85
     size: 44
     z: 2
     value: "%player_health%"
@@ -127,7 +129,7 @@ elements:
   - id: gauge_hp_val
     type: text
     x: 112
-    y: 108
+    y: 104
     width: 44
     z: 3
     text: "%player_health%"
@@ -139,7 +141,7 @@ elements:
   - id: gauge_hp_lbl
     type: text
     x: 100
-    y: 136
+    y: 132
     width: 68
     z: 3
     text: ":heart: Sinh lực"
@@ -151,7 +153,7 @@ elements:
   - id: gauge_xp
     type: radial_gauge
     x: 218
-    y: 89
+    y: 85
     size: 44
     z: 2
     value: "%player_exp_pct%"
@@ -166,7 +168,7 @@ elements:
   - id: gauge_xp_val
     type: text
     x: 218
-    y: 108
+    y: 104
     width: 44
     z: 3
     text: "%player_exp_pct%%"
@@ -178,7 +180,7 @@ elements:
   - id: gauge_xp_lbl
     type: text
     x: 206
-    y: 136
+    y: 132
     width: 68
     z: 3
     text: ":bolt: Kinh nghiệm"
@@ -187,40 +189,40 @@ elements:
     color: "#FF1E293B"
     bold: true
 
-  - id: gauge_lv
+  - id: gauge_armor
     type: radial_gauge
     x: 324
-    y: 89
+    y: 85
     size: 44
     z: 2
-    value: "%player_level%"
-    max: "50"
+    value: "%player_armor%"
+    max: "20"
     track-color: "#55E2E8F0"
     fill-color: "#FF34C759"
-    fill-end-color: "#FFFFCC00"
+    fill-end-color: "#FF00C7BE"
     thickness: 4
-    steps: 24
+    steps: 20
     glass-center: true
 
-  - id: gauge_lv_val
+  - id: gauge_armor_val
     type: text
     x: 324
-    y: 108
+    y: 104
     width: 44
     z: 3
-    text: "Lv.%player_level%"
+    text: "%player_armor%/20"
     size: 7
     align: CENTER
     color: "#FF0F172A"
     bold: true
 
-  - id: gauge_lv_lbl
+  - id: gauge_armor_lbl
     type: text
     x: 312
-    y: 136
+    y: 132
     width: 68
     z: 3
-    text: ":star: Đẳng cấp"
+    text: ":shield: Phòng thủ"
     size: 6
     align: CENTER
     color: "#FF1E293B"
@@ -229,78 +231,148 @@ elements:
   - id: mid_divider
     type: panel
     x: 98
-    y: 150
+    y: 145
     width: 284
     height: 1
     z: 2
     color: "#1E0F172A"
     radius: 0
 
-  # ─── 5 Slot Trang bị kính pha lê đối xứng ──────────────────────────────
+  # ─── 6 Ô Trang bị Túi đồ Sống Thời gian thực (Live Inventory Slots) ────
   - id: equip_hdr
     type: text
     x: 98
-    y: 156
+    y: 151
     z: 3
-    text: ":spark: Bộ trang bị tiêu biểu"
+    text: ":sword: Trang bị đang mặc  •  Tay chính: %equip_hand_name%"
     size: 7
     color: "#FF0F172A"
     bold: true
 
-  - id: slot_1
+  - id: eq_helmet
     type: item_icon
-    x: 122
-    y: 169
-    size: 28
+    x: 112
+    y: 164
+    size: 26
     z: 3
-    material: netherite_sword
-    glint: true
+    slot: helmet
+    material: diamond_helmet
     slot-frame: true
-
-  - id: slot_2
-    type: item_icon
-    x: 174
-    y: 169
-    size: 28
+  - id: lbl_helmet
+    type: text
+    x: 112
+    y: 193
+    width: 26
     z: 3
+    text: "Mũ"
+    size: 6
+    align: CENTER
+    color: "#FF475569"
+
+  - id: eq_chest
+    type: item_icon
+    x: 158
+    y: 164
+    size: 26
+    z: 3
+    slot: chestplate
+    material: diamond_chestplate
+    slot-frame: true
+  - id: lbl_chest
+    type: text
+    x: 158
+    y: 193
+    width: 26
+    z: 3
+    text: "Áo"
+    size: 6
+    align: CENTER
+    color: "#FF475569"
+
+  - id: eq_legs
+    type: item_icon
+    x: 204
+    y: 164
+    size: 26
+    z: 3
+    slot: leggings
+    material: diamond_leggings
+    slot-frame: true
+  - id: lbl_legs
+    type: text
+    x: 204
+    y: 193
+    width: 26
+    z: 3
+    text: "Quần"
+    size: 6
+    align: CENTER
+    color: "#FF475569"
+
+  - id: eq_boots
+    type: item_icon
+    x: 250
+    y: 164
+    size: 26
+    z: 3
+    slot: boots
+    material: diamond_boots
+    slot-frame: true
+  - id: lbl_boots
+    type: text
+    x: 250
+    y: 193
+    width: 26
+    z: 3
+    text: "Giày"
+    size: 6
+    align: CENTER
+    color: "#FF475569"
+
+  - id: eq_hand
+    type: item_icon
+    x: 296
+    y: 164
+    size: 26
+    z: 3
+    slot: hand
+    material: diamond_sword
+    slot-frame: true
+  - id: lbl_hand
+    type: text
+    x: 296
+    y: 193
+    width: 26
+    z: 3
+    text: "Tay"
+    size: 6
+    align: CENTER
+    color: "#FF475569"
+
+  - id: eq_offhand
+    type: item_icon
+    x: 342
+    y: 164
+    size: 26
+    z: 3
+    slot: offhand
     material: shield
-    glint: false
     slot-frame: true
-
-  - id: slot_3
-    type: item_icon
-    x: 226
-    y: 169
-    size: 28
+  - id: lbl_offhand
+    type: text
+    x: 342
+    y: 193
+    width: 26
     z: 3
-    material: diamond_pickaxe
-    glint: true
-    slot-frame: true
-
-  - id: slot_4
-    type: item_icon
-    x: 278
-    y: 169
-    size: 28
-    z: 3
-    material: totem_of_undying
-    glint: false
-    slot-frame: true
-
-  - id: slot_5
-    type: item_icon
-    x: 330
-    y: 169
-    size: 28
-    z: 3
-    material: ender_pearl
-    glint: false
-    slot-frame: true
+    text: "Phụ"
+    size: 6
+    align: CENTER
+    color: "#FF475569"
 
   - id: btn_shop
     type: button
     x: 98
-    y: 212
+    y: 214
     width: 138
     height: 24
     z: 4
@@ -313,14 +385,14 @@ elements:
     border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
     radius: 12
-    tooltip: ":coin: Chuyển sang Cửa hàng iOS Liquid Glass"
+    tooltip: ":coin: Mua thêm giáp & vũ khí bằng Xu"
     on-click:
       - "[open] glass_shop"
 
   - id: btn_close
     type: button
     x: 244
-    y: 212
+    y: 214
     width: 138
     height: 24
     z: 4

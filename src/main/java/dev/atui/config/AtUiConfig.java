@@ -18,7 +18,8 @@ public record AtUiConfig(
         PackMergeConfig packMerge,
         WorldScreenConfig worldScreens,
         VelocityConfig velocity,
-        BedrockConfig bedrock
+        BedrockConfig bedrock,
+        EconomyConfig economy
 ) {
 
     public AtUiConfig(
@@ -29,7 +30,7 @@ public record AtUiConfig(
             EditorConfig editor
     ) {
         this(pack, rendering, cursor, debug, editor,
-                PackMergeConfig.DEFAULT, WorldScreenConfig.DEFAULT, VelocityConfig.DEFAULT, BedrockConfig.DEFAULT);
+                PackMergeConfig.DEFAULT, WorldScreenConfig.DEFAULT, VelocityConfig.DEFAULT, BedrockConfig.DEFAULT, EconomyConfig.DEFAULT);
     }
 
     public AtUiConfig(
@@ -41,7 +42,21 @@ public record AtUiConfig(
             PackMergeConfig packMerge,
             WorldScreenConfig worldScreens
     ) {
-        this(pack, rendering, cursor, debug, editor, packMerge, worldScreens, VelocityConfig.DEFAULT, BedrockConfig.DEFAULT);
+        this(pack, rendering, cursor, debug, editor, packMerge, worldScreens, VelocityConfig.DEFAULT, BedrockConfig.DEFAULT, EconomyConfig.DEFAULT);
+    }
+
+    public AtUiConfig(
+            PackConfig pack,
+            RenderingConfig rendering,
+            CursorConfig cursor,
+            DebugConfig debug,
+            EditorConfig editor,
+            PackMergeConfig packMerge,
+            WorldScreenConfig worldScreens,
+            VelocityConfig velocity,
+            BedrockConfig bedrock
+    ) {
+        this(pack, rendering, cursor, debug, editor, packMerge, worldScreens, velocity, bedrock, EconomyConfig.DEFAULT);
     }
 
     public record PackConfig(
@@ -141,6 +156,14 @@ public record AtUiConfig(
         public static final BedrockConfig DEFAULT = new BedrockConfig(true, true, true);
     }
 
+    public record EconomyConfig(
+            boolean fallbackWallet,
+            double startingBalance,
+            String currencyName
+    ) {
+        public static final EconomyConfig DEFAULT = new EconomyConfig(true, 2500.0, "Xu");
+    }
+
     public static AtUiConfig from(FileConfiguration cfg) {
         SelfHostConfig selfHost = new SelfHostConfig(
                 cfg.getBoolean("resource-pack.self-host.enabled", true),
@@ -216,7 +239,13 @@ public record AtUiConfig(
                 cfg.getBoolean("bedrock.hud-actionbar-fallback", true)
         );
 
-        return new AtUiConfig(pack, rendering, cursor, debug, editor, packMerge, worldScreens, velocity, bedrock);
+        EconomyConfig economy = new EconomyConfig(
+                cfg.getBoolean("economy.fallback-wallet", true),
+                Math.max(0.0, cfg.getDouble("economy.starting-balance", 2500.0)),
+                cfg.getString("economy.currency-name", "Xu")
+        );
+
+        return new AtUiConfig(pack, rendering, cursor, debug, editor, packMerge, worldScreens, velocity, bedrock, economy);
     }
 
     private static BossBar.Color parseBossBarColor(String raw) {

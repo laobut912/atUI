@@ -152,6 +152,9 @@ public final class PageSerializer {
                     map.put("visible-if", item.visibleIf());
                 }
                 map.put("material", item.material());
+                if (item.hasLiveSlot()) {
+                    map.put("slot", item.liveSlot());
+                }
                 map.put("glint", item.glint());
                 map.put("slot-frame", item.slotFrame());
                 if (item.customTexture() != null && !item.customTexture().isBlank()) {

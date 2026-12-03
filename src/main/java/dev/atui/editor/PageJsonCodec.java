@@ -106,6 +106,7 @@ public final class PageJsonCodec {
                 obj.addProperty("glint", item.glint());
                 obj.addProperty("slotFrame", item.slotFrame());
                 obj.addProperty("customTexture", item.customTexture() == null ? "" : item.customTexture());
+                obj.addProperty("liveSlot", item.liveSlot() == null ? "" : item.liveSlot());
             }
             case UiElement.RadialGaugeElement rg -> {
                 obj.addProperty("type", "radial_gauge");
@@ -292,7 +293,8 @@ public final class PageJsonCodec {
                         nonBlank(str(obj, "material", "diamond_sword"), "diamond_sword").toLowerCase(Locale.ROOT),
                         bool(obj, "glint", false),
                         bool(obj, "slotFrame", true),
-                        blankToNull(str(obj, "customTexture", ""))
+                        blankToNull(str(obj, "customTexture", "")),
+                        blankToNull(str(obj, "liveSlot", "").trim().toLowerCase(Locale.ROOT))
                 );
             }
             case "radial_gauge", "gauge", "ring" -> {

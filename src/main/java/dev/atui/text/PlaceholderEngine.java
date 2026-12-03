@@ -1,12 +1,17 @@
 package dev.atui.text;
 
 import dev.atui.api.UiPlaceholderProvider;
+import dev.atui.economy.EconomyBridge;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 
 import java.lang.reflect.Method;
 import java.util.Locale;
@@ -25,9 +30,14 @@ public final class PlaceholderEngine {
 
     private final Map<String, UiPlaceholderProvider> customProviders = new ConcurrentHashMap<>();
     private final Method papiMethod;
+    private EconomyBridge economyBridge;
 
     public PlaceholderEngine() {
         this.papiMethod = detectPlaceholderApi();
+    }
+
+    public void attachEconomyBridge(EconomyBridge economyBridge) {
+        this.economyBridge = economyBridge;
     }
 
     public void registerProvider(String prefix, UiPlaceholderProvider provider) {
@@ -332,6 +342,11 @@ public final class PlaceholderEngine {
                 double max = attr != null ? attr.getValue() : 20.0;
                 yield String.format(Locale.US, "%.1f", max);
             }
+            case "player_armor" -> {
+                AttributeInstance armor = player.getAttribute(Attribute.ARMOR);
+                double val = armor != null ? armor.getValue() : 0.0;
+                yield String.valueOf(Math.round(val));
+            }
             case "player_food" -> String.valueOf(player.getFoodLevel());
             case "player_level" -> String.valueOf(player.getLevel());
             case "player_exp_pct" -> String.valueOf(Math.round(player.getExp() * 100f));
@@ -344,8 +359,56 @@ public final class PlaceholderEngine {
                     : "Unknown";
             case "player_facing" -> cardinalFacing(loc.getYaw());
             case "player_gamemode" -> player.getGameMode().name();
+            case "economy_balance", "vault_balance", "vault_eco_balance" ->
+                    EconomyBridge.formatRawNumber(economyBridge != null ? economyBridge.getBalance(player) : 0.0);
+            case "economy_formatted", "vault_balance_formatted", "vault_eco_balance_commas" ->
+                    EconomyBridge.formatAmount(economyBridge != null ? economyBridge.getBalance(player) : 0.0);
+            case "economy_provider" -> economyBridge != null ? economyBridge.activeProviderName() : "None";
+            case "playerpoints_points" ->
+                    String.valueOf(economyBridge != null ? economyBridge.getPoints(player.getUniqueId()) : 0);
+            case "playerpoints_formatted" ->
+                    EconomyBridge.formatAmount(economyBridge != null ? economyBridge.getPoints(player.getUniqueId()) : 0);
+            case "inv_free_slots" -> String.valueOf(countFreeStorageSlots(player.getInventory()));
+            case "equip_helmet_name" -> describeItem(player.getInventory().getHelmet());
+            case "equip_chestplate_name" -> describeItem(player.getInventory().getChestplate());
+            case "equip_leggings_name" -> describeItem(player.getInventory().getLeggings());
+            case "equip_boots_name" -> describeItem(player.getInventory().getBoots());
+            case "equip_hand_name" -> describeItem(player.getInventory().getItemInMainHand());
+            case "equip_offhand_name" -> describeItem(player.getInventory().getItemInOffHand());
+            case "equip_hand_count" -> String.valueOf(itemCount(player.getInventory().getItemInMainHand()));
+            case "equip_offhand_count" -> String.valueOf(itemCount(player.getInventory().getItemInOffHand()));
             default -> null;
         };
+    }
+
+    private static int countFreeStorageSlots(PlayerInventory inv) {
+        if (inv == null) return 0;
+        ItemStack[] contents = inv.getStorageContents();
+        int free = 0;
+        for (ItemStack it : contents) {
+            if (it == null || it.getType() == Material.AIR || it.getAmount() <= 0) {
+                free++;
+            }
+        }
+        return free;
+    }
+
+    private static int itemCount(ItemStack item) {
+        return (item == null || item.getType() == Material.AIR) ? 0 : item.getAmount();
+    }
+
+    private static String describeItem(ItemStack item) {
+        if (item == null || item.getType() == Material.AIR || item.getAmount() <= 0) {
+            return "Trống";
+        }
+        var meta = item.getItemMeta();
+        if (meta != null && meta.hasDisplayName() && meta.displayName() != null) {
+            String plain = PlainTextComponentSerializer.plainText().serialize(meta.displayName());
+            if (!plain.isBlank()) {
+                return plain;
+            }
+        }
+        return formatBiome(item.getType().name().toLowerCase(Locale.ROOT));
     }
 
     private static boolean compare(String left, String right, String op) {

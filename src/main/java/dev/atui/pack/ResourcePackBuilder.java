@@ -292,7 +292,57 @@ public final class ResourcePackBuilder {
                     }
                     case UiElement.ItemIconElement item -> {
                         int ascent = Math.min(item.size(), anchorY - item.y());
-                        if (item.glint()) {
+                        if (item.hasLiveSlot()) {
+                            String poolId = "livepool_" + item.size() + "_" + ascent + "_" + (item.slotFrame() ? "1" : "0") + "_" + (movableHud ? "m" : "s");
+                            for (String catKey : ItemIconBaker.LIVE_CATALOG_KEYS) {
+                                String basePoolKey = poolId + "::" + catKey;
+                                if (!graphicGlyphs.containsKey(basePoolKey)) {
+                                    CachedGraphic baseGfx = resolveCachedGraphic(
+                                            "live_item|" + item.size() + "|" + item.slotFrame() + "|" + catKey + "|-1",
+                                            () -> itemBaker.bakeCatalogIcon(item.size(), item.slotFrame(), catKey, null, false, -1),
+                                            item.size(),
+                                            cacheCounters
+                                    );
+                                    String pngBase = "live_s" + item.size() + "_f" + (item.slotFrame() ? "1" : "0") + "_" + catKey + ".png";
+                                    nextCodepoint = registerCachedGraphicGlyph(
+                                            zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                            basePoolKey,
+                                            "atui:ui/" + pngBase,
+                                            "assets/atui/textures/ui/" + pngBase,
+                                            baseGfx, item.size(), ascent, nextCodepoint, movableHud
+                                    );
+                                    if (!ItemIconBaker.isEmptySlotKey(catKey)) {
+                                        for (int gf = 0; gf < ItemIconBaker.GLINT_FRAMES; gf++) {
+                                            final int frameIdx = gf;
+                                            CachedGraphic glintGfx = resolveCachedGraphic(
+                                                    "live_item|" + item.size() + "|" + item.slotFrame() + "|" + catKey + "|" + frameIdx,
+                                                    () -> itemBaker.bakeCatalogIcon(item.size(), item.slotFrame(), catKey, null, true, frameIdx),
+                                                    item.size(),
+                                                    cacheCounters
+                                            );
+                                            String pngGlint = "live_s" + item.size() + "_f" + (item.slotFrame() ? "1" : "0") + "_" + catKey + "_g" + frameIdx + ".png";
+                                            nextCodepoint = registerCachedGraphicGlyph(
+                                                    zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                                    basePoolKey + "::g" + frameIdx,
+                                                    "atui:ui/" + pngGlint,
+                                                    "assets/atui/textures/ui/" + pngGlint,
+                                                    glintGfx, item.size(), ascent, nextCodepoint, movableHud
+                                            );
+                                        }
+                                    }
+                                }
+                                // Zero-cost alias from (pageId, elementId, catKey) to shared pool glyph
+                                graphicGlyphs.put(liveSlotKey(page.id(), item.id(), catKey, -1), graphicGlyphs.get(basePoolKey));
+                                if (!ItemIconBaker.isEmptySlotKey(catKey)) {
+                                    for (int gf = 0; gf < ItemIconBaker.GLINT_FRAMES; gf++) {
+                                        graphicGlyphs.put(
+                                                liveSlotKey(page.id(), item.id(), catKey, gf),
+                                                graphicGlyphs.get(basePoolKey + "::g" + gf)
+                                        );
+                                    }
+                                }
+                            }
+                        } else if (item.glint()) {
                             for (int gf = 0; gf < ItemIconBaker.GLINT_FRAMES; gf++) {
                                 final int frameIdx = gf;
                                 CachedGraphic itemGfx = resolveCachedGraphic(
@@ -1076,6 +1126,10 @@ public final class ResourcePackBuilder {
 
     public static String itemGlintKey(String pageId, String elementId, int frame) {
         return pageId + "::" + elementId + "::glint_" + frame;
+    }
+
+    public static String liveSlotKey(String pageId, String elementId, String catalogKey, int glintFrame) {
+        return pageId + "::" + elementId + "::live_" + catalogKey + (glintFrame >= 0 ? "_g" + glintFrame : "");
     }
 
     public static String radialGaugeKey(String pageId, String elementId, int step) {
