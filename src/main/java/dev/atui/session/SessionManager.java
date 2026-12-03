@@ -167,18 +167,28 @@ public final class SessionManager {
         return true;
     }
 
+    private UiPage effectivePage(UiPage page) {
+        if (page == null) {
+            return null;
+        }
+        return page.scaled(configSupplier.get().rendering().scaleFor(page.mode()));
+    }
+
     private void openScreen(Player player, PlayerUiSession session, UiPage page) {
         UiPage previous = session.activeScreen();
         if (previous != null) {
             Bukkit.getPluginManager().callEvent(new UiPageCloseEvent(player, previous));
         }
 
-        session.setActiveScreen(page);
+        UiPage scaledPage = effectivePage(page);
+        session.setActiveScreen(scaledPage);
+        session.invalidateLastFrame();
         session.markScreenOpened();
         session.setLastHoveredButtonId(null);
         session.setScrollOffset(0);
-        session.setCursorX(page.canvasWidth() / 2.0);
-        session.setCursorY(page.canvasHeight() / 2.0);
+        session.setCursorX(scaledPage.canvasWidth() / 2.0);
+        session.setCursorY(scaledPage.canvasHeight() * 0.47);
+        session.clearLastLook();
 
         ensureAnchorSeat(player, session);
     }
@@ -600,7 +610,10 @@ public final class SessionManager {
             return;
         }
         if (updateCursor(player, session, newYaw, newPitch)) {
-            renderNow(player, session);
+            long elapsedNs = System.nanoTime() - session.lastRenderNanos();
+            if (elapsedNs >= 16_000_000L) {
+                renderNow(player, session);
+            }
         }
     }
 
@@ -609,34 +622,47 @@ public final class SessionManager {
         if (screen == null) {
             return false;
         }
+        if (!session.hasLastLook()) {
+            session.setLastLook(newYaw, newPitch);
+            return false;
+        }
+        double dYaw = normalizeAngle(newYaw - session.lastYaw());
+        double dPitch = newPitch - session.lastPitch();
+        session.setLastLook(newYaw, newPitch);
+
+        if (Math.abs(dYaw) < 1e-4 && Math.abs(dPitch) < 1e-4) {
+            return false;
+        }
+
         AtUiConfig.CursorConfig cursorCfg = configSupplier.get().cursor();
-
-        double dYaw = normalizeAngle(newYaw - session.anchorYaw());
-        double dPitch = newPitch - session.anchorPitch();
-
         double effectiveYawSpan = Math.max(8.0, cursorCfg.yawSpanDegrees() / session.sensitivity());
         double effectivePitchSpan = Math.max(6.0, cursorCfg.pitchSpanDegrees() / session.sensitivity());
 
-        double nx = 0.5 + (dYaw / effectiveYawSpan);
-        double ny = 0.5 + (dPitch / effectivePitchSpan);
+        double prevX = session.cursorX();
+        double prevY = session.cursorY();
+        double cx = Math.max(0.0, Math.min(screen.canvasWidth() - 1.0,
+                prevX + (dYaw / effectiveYawSpan) * screen.canvasWidth()));
+        double cy = Math.max(0.0, Math.min(screen.canvasHeight() - 1.0,
+                prevY + (dPitch / effectivePitchSpan) * screen.canvasHeight()));
 
-        double cx = Math.max(0.0, Math.min(screen.canvasWidth() - 1.0, nx * screen.canvasWidth()));
-        double cy = Math.max(0.0, Math.min(screen.canvasHeight() - 1.0, ny * screen.canvasHeight()));
-
-        boolean moved = Math.abs(cx - session.cursorX()) >= 0.5 || Math.abs(cy - session.cursorY()) >= 0.5;
         session.setCursorX(cx);
         session.setCursorY(cy);
+
+        int yStep = Math.max(1, configSupplier.get().rendering().cursorYStep());
+        boolean pixelMoved = Math.round(cx) != Math.round(prevX)
+                || (Math.round(cy / yStep) != Math.round(prevY / yStep));
 
         Map<String, String> vars = effectiveVars(player, session);
         UiElement.ButtonElement hovered = session.findHoveredButton(el ->
                 placeholders.evaluateCondition(el.visibleIf(), player, vars)
         );
         String newHoverId = hovered != null ? hovered.id() : null;
-        if (newHoverId != null && !newHoverId.equals(session.lastHoveredButtonId())) {
+        boolean hoverChanged = !java.util.Objects.equals(newHoverId, session.lastHoveredButtonId());
+        if (newHoverId != null && hoverChanged) {
             ActionExecutor.playSound(player, cursorCfg.hoverSound(), 0.45f, cursorCfg.hoverSoundPitch());
         }
         session.setLastHoveredButtonId(newHoverId);
-        return moved;
+        return pixelMoved || hoverChanged;
     }
 
     public void handleScreenClick(Player player) {
@@ -679,7 +705,7 @@ public final class SessionManager {
                 if (session.activeScreen() != null) {
                     Optional<UiPage> reloaded = registry.get(session.activeScreen().id());
                     if (reloaded.isPresent() && reloaded.get().mode() == PageMode.SCREEN) {
-                        session.setActiveScreen(reloaded.get());
+                        session.setActiveScreen(effectivePage(reloaded.get()));
                     } else {
                         closeScreen(player);
                     }
@@ -729,6 +755,7 @@ public final class SessionManager {
             for (String hudId : session.activeHudIds()) {
                 registry.get(hudId)
                         .filter(p -> p.mode() == PageMode.HUD)
+                        .map(this::effectivePage)
                         .ifPresent(activeHuds::add);
             }
         }
@@ -765,9 +792,11 @@ public final class SessionManager {
                 session.motion(),
                 session.screenOpenedAtMs(),
                 session.activeClickedButtonId(System.currentTimeMillis()),
-                session.scrollOffset()
+                session.scrollOffset(),
+                session
         );
 
+        session.markRenderedNow();
         session.updateBossBarIfChanged(frame);
         if (!session.isBossBarShown()) {
             player.showBossBar(session.bossBar());
@@ -779,6 +808,7 @@ public final class SessionManager {
         Location loc = player.getLocation();
         session.setAnchorYaw(loc.getYaw());
         session.setAnchorPitch(loc.getPitch());
+        session.setLastLook(loc.getYaw(), loc.getPitch());
 
         if (session.anchorSeat() == null || !session.anchorSeat().isValid()) {
             ArmorStand seat = loc.getWorld().spawn(loc, ArmorStand.class, stand -> {
@@ -808,19 +838,32 @@ public final class SessionManager {
             if (!session.hasAnythingVisible() && !session.isEditingHud()) {
                 return;
             }
+            boolean cursorChangedThisTick = false;
             if (session.isEditingHud()) {
                 Location loc = player.getLocation();
                 updateHudEditorDrag(player, session, loc.getYaw(), loc.getPitch());
             } else if (session.activeScreen() != null) {
                 Location loc = player.getLocation();
-                updateCursor(player, session, loc.getYaw(), loc.getPitch());
+                cursorChangedThisTick = updateCursor(player, session, loc.getYaw(), loc.getPitch());
             }
             int tick = session.nextTick();
-            int interval = computeRefreshInterval(session);
-            if (tick % interval == 0) {
-                renderNow(player, session);
-                if (session.isEditingHud() && tick % 20 == 0) {
-                    registry.get(session.editingHudId()).ifPresent(hud -> sendHudEditorActionBar(player, session, hud));
+            if (session.activeScreen() != null) {
+                long nowMs = System.currentTimeMillis();
+                boolean animating = (nowMs - session.screenOpenedAtMs() <= 260L)
+                        || session.activeClickedButtonId(nowMs) != null;
+                boolean duePeriodic = (tick % 5 == 0);
+                if (cursorChangedThisTick || animating || duePeriodic) {
+                    if (System.nanoTime() - session.lastRenderNanos() >= 12_000_000L || cursorChangedThisTick) {
+                        renderNow(player, session);
+                    }
+                }
+            } else {
+                int interval = computeRefreshInterval(session);
+                if (tick % interval == 0) {
+                    renderNow(player, session);
+                    if (session.isEditingHud() && tick % 20 == 0) {
+                        registry.get(session.editingHudId()).ifPresent(hud -> sendHudEditorActionBar(player, session, hud));
+                    }
                 }
             }
         }, () -> releaseSeat(session), 2L, 1L);

@@ -119,7 +119,7 @@ public record BuiltPack(
     }
 
     public GlyphRef buttonHoverShimmerGlyph(String pageId, String elementId, long nowMillis) {
-        int frame = (int) Math.floorMod(nowMillis / 95L, AssetBaker.SHIMMER_FRAMES);
+        int frame = (int) Math.floorMod(nowMillis / 220L, AssetBaker.SHIMMER_FRAMES);
         GlyphRef shimmer = glyph(ResourcePackBuilder.buttonHoverShimmerKey(pageId, elementId, frame));
         return shimmer != null ? shimmer : glyph(ResourcePackBuilder.buttonKey(pageId, elementId, true));
     }

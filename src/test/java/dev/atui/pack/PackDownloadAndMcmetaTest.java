@@ -210,4 +210,43 @@ class PackDownloadAndMcmetaTest {
         }
         assertTrue(checkedProviders > 100, "Expected to verify >100 bitmap font providers, got " + checkedProviders);
     }
+
+    @Test
+    void screenScaleCompactSizingAndOnePixelCursorSmoothness(@TempDir Path tempDir) throws Exception {
+        AtUiConfig cfg = new AtUiConfig(
+                new AtUiConfig.PackConfig(true, true, false, "Prompt",
+                        new AtUiConfig.SelfHostConfig(false, "0.0.0.0", 0, "auto", ""), ""),
+                new AtUiConfig.RenderingConfig(BossBar.Color.WHITE, 480, 270, 12, "bevietnam", 1, 8, 48, 0.72, 1.0),
+                new AtUiConfig.CursorConfig(1.0, 40.0, 24.0, "minecraft:ui.button.click", 1.8f, "minecraft:ui.button.click", 1.15f, 1),
+                new AtUiConfig.DebugConfig(false, false),
+                new AtUiConfig.EditorConfig(false, 30, false)
+        );
+
+        Path pagesRoot = Path.of("src/main/resources/pages");
+        List<UiPage> pages = new PageLoader(Logger.getLogger("test"), cfg).loadAll(pagesRoot);
+        UiPage shop = pages.stream().filter(p -> p.id().equals("glass_shop")).findFirst().orElseThrow();
+        UiPage scaledShop = shop.scaled(0.72);
+
+        var origWin = shop.elements().stream().filter(e -> e.id().equals("shop_win")).findFirst().orElseThrow();
+        var scaledWin = scaledShop.elements().stream().filter(e -> e.id().equals("shop_win")).findFirst().orElseThrow();
+        assertTrue(scaledWin.width() < origWin.width() && scaledWin.width() <= 245,
+                "Scaled shop window should be compact (<=245px wide), got " + scaledWin.width());
+        assertTrue(scaledWin.height() < origWin.height() && scaledWin.height() <= 165,
+                "Scaled shop window should be compact (<=165px tall), got " + scaledWin.height());
+
+        // Ensure all scaled text remains crisp (>= 6px) for Vietnamese diacritics
+        for (var elem : scaledShop.elements()) {
+            if (elem instanceof dev.atui.model.UiElement.TextElement t) {
+                assertTrue(t.fontSize() >= 6, "Font size must remain >= 6px for Vietnamese legibility");
+            }
+        }
+
+        // Build pack with 0.72 screenScale + 1px cursorYStep and verify 1px cursor fonts exist
+        ResourcePackBuilder builder = new ResourcePackBuilder(Logger.getLogger("test"), tempDir);
+        BuiltPack pack = builder.build(cfg, List.of(shop));
+        assertEquals(1, pack.cursorYStep());
+        assertTrue(pack.cursorNormalFonts().size() >= 270, "Expected 1px vertical cursor fonts (0..270)");
+        assertNotNull(pack.cursorFontKey(135, false));
+        assertNotNull(pack.cursorFontKey(136, true));
+    }
 }

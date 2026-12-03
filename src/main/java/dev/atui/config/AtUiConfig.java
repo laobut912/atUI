@@ -142,8 +142,28 @@ public record AtUiConfig(
             String defaultFont,
             int cursorYStep,
             int hudYStep,
-            int hudYRange
-    ) {}
+            int hudYRange,
+            double screenScale,
+            double hudScale
+    ) {
+        public RenderingConfig(
+                BossBar.Color bossBarColor,
+                int canvasWidth,
+                int canvasHeight,
+                int anchorYOffset,
+                String defaultFont,
+                int cursorYStep,
+                int hudYStep,
+                int hudYRange
+        ) {
+            this(bossBarColor, canvasWidth, canvasHeight, anchorYOffset, defaultFont,
+                    cursorYStep, hudYStep, hudYRange, 1.0, 1.0);
+        }
+
+        public double scaleFor(dev.atui.model.PageMode mode) {
+            return mode == dev.atui.model.PageMode.SCREEN ? screenScale : hudScale;
+        }
+    }
 
     public record CursorConfig(
             double defaultSensitivity,
@@ -237,15 +257,17 @@ public record AtUiConfig(
                 clamp(cfg.getInt("rendering.canvas-height", 270), 90, 1080),
                 cfg.getInt("rendering.anchor-y-offset", 12),
                 cfg.getString("rendering.default-font", "bevietnam"),
-                clamp(cfg.getInt("rendering.cursor-y-step", 2), 1, 8),
+                clamp(cfg.getInt("rendering.cursor-y-step", 1), 1, 8),
                 clamp(cfg.getInt("rendering.hud-y-step", 8), 2, 16),
-                clamp(cfg.getInt("rendering.hud-y-range", 48), 0, 128)
+                clamp(cfg.getInt("rendering.hud-y-range", 48), 0, 128),
+                clampDouble(cfg.getDouble("rendering.screen-scale", 0.72), 0.45, 1.25),
+                clampDouble(cfg.getDouble("rendering.hud-scale", 1.0), 0.50, 1.25)
         );
 
         CursorConfig cursor = new CursorConfig(
                 clampDouble(cfg.getDouble("cursor.default-sensitivity", 1.0), 0.2, 3.0),
-                clampDouble(cfg.getDouble("cursor.yaw-span-degrees", 56.0), 15.0, 140.0),
-                clampDouble(cfg.getDouble("cursor.pitch-span-degrees", 34.0), 10.0, 90.0),
+                clampDouble(cfg.getDouble("cursor.yaw-span-degrees", 40.0), 12.0, 140.0),
+                clampDouble(cfg.getDouble("cursor.pitch-span-degrees", 24.0), 8.0, 90.0),
                 cfg.getString("cursor.hover-sound", "minecraft:ui.button.click"),
                 (float) clampDouble(cfg.getDouble("cursor.hover-sound-pitch", 1.8), 0.5, 2.0),
                 cfg.getString("cursor.click-sound", "minecraft:ui.button.click"),

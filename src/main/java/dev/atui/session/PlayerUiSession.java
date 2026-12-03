@@ -42,6 +42,12 @@ public final class PlayerUiSession {
     private ArmorStand anchorSeat;
     private float anchorYaw;
     private float anchorPitch;
+    private float lastYaw;
+    private float lastPitch;
+    private boolean hasLastLook;
+    private long lastRenderNanos;
+    private Component cachedScreenBody;
+    private String cachedScreenBodyKey;
     private double cursorX;
     private double cursorY;
     private String lastHoveredButtonId;
@@ -117,6 +123,51 @@ public final class PlayerUiSession {
 
     public void invalidateLastFrame() {
         this.lastRenderedFrame = null;
+        this.cachedScreenBody = null;
+        this.cachedScreenBodyKey = null;
+    }
+
+    public Component cachedScreenBody() {
+        return cachedScreenBody;
+    }
+
+    public String cachedScreenBodyKey() {
+        return cachedScreenBodyKey;
+    }
+
+    public void setCachedScreenBody(String key, Component body) {
+        this.cachedScreenBodyKey = key;
+        this.cachedScreenBody = body;
+    }
+
+    public boolean hasLastLook() {
+        return hasLastLook;
+    }
+
+    public float lastYaw() {
+        return lastYaw;
+    }
+
+    public float lastPitch() {
+        return lastPitch;
+    }
+
+    public void setLastLook(float yaw, float pitch) {
+        this.lastYaw = yaw;
+        this.lastPitch = pitch;
+        this.hasLastLook = true;
+    }
+
+    public void clearLastLook() {
+        this.hasLastLook = false;
+    }
+
+    public long lastRenderNanos() {
+        return lastRenderNanos;
+    }
+
+    public void markRenderedNow() {
+        this.lastRenderNanos = System.nanoTime();
     }
 
     public long renderedFrames() {

@@ -149,7 +149,8 @@ public final class ResourcePackBuilder {
         boolean hasScreenPage = false;
         int maxScreenHeight = config.rendering().canvasHeight();
 
-        for (UiPage page : pages) {
+        for (UiPage rawPage : pages) {
+            UiPage page = rawPage.scaled(config.rendering().scaleFor(rawPage.mode()));
             boolean movableHud = page.mode() == PageMode.HUD && page.movable();
             List<String> extraThemes = page.themeNames().stream()
                     .filter(t -> !"default".equals(t))
@@ -178,7 +179,13 @@ public final class ResourcePackBuilder {
                 if (page.maxScroll() > 0) {
                     int totalScrollPages = Math.min(8, page.maxScroll() + 1);
                     int pillH = 10;
-                    int pillY = Math.max(4, page.canvasHeight() - 18);
+                    int maxBottom = 0;
+                    for (UiElement e : page.elements()) {
+                        maxBottom = Math.max(maxBottom, e.y() + e.height());
+                    }
+                    int pillY = maxBottom > 0
+                            ? Math.max(4, Math.min(page.canvasHeight() - 16, maxBottom + 4))
+                            : Math.max(4, page.canvasHeight() - 18);
                     for (int sp = 0; sp < totalScrollPages; sp++) {
                         final int activeIdx = sp;
                         CachedGraphic pillGfx = resolveCachedGraphic(
@@ -712,7 +719,7 @@ public final class ResourcePackBuilder {
         int cursorAdvance = 15;
 
         if (hasScreenPage) {
-            int h = 14;
+            int h = 11;
             CachedGraphic normalCursor = resolveCachedGraphic("cursor_hi|false", () -> baker.bakeCursor(false), h, cacheCounters);
             CachedGraphic hoverCursor = resolveCachedGraphic("cursor_hi|true", () -> baker.bakeCursor(true), h, cacheCounters);
             cursorAdvance = normalCursor.advance();

@@ -11,6 +11,7 @@ import dev.atui.pack.BuiltPack;
 import dev.atui.pack.FontAtlasBuilder;
 import dev.atui.pack.ResourcePackBuilder;
 import dev.atui.pack.SpaceGlyphs;
+import dev.atui.session.PlayerUiSession;
 import dev.atui.text.PlaceholderEngine;
 import dev.atui.user.PlayerPrefs;
 import net.kyori.adventure.key.Key;
@@ -92,76 +93,121 @@ public final class BossBarCanvasRenderer {
             String clickedButtonId,
             int scrollOffset
     ) {
+        return renderComposite(player, config, pack, prefs, activeHuds, activeScreen,
+                cursorX, cursorY, hoveredButton, sessionVars, motion, screenOpenedAtMs,
+                clickedButtonId, scrollOffset, null);
+    }
+
+    public Component renderComposite(
+            Player player,
+            AtUiConfig config,
+            BuiltPack pack,
+            PlayerPrefs prefs,
+            List<UiPage> activeHuds,
+            UiPage activeScreen,
+            double cursorX,
+            double cursorY,
+            UiElement.ButtonElement hoveredButton,
+            Map<String, String> sessionVars,
+            MotionTracker motion,
+            long screenOpenedAtMs,
+            String clickedButtonId,
+            int scrollOffset,
+            PlayerUiSession bodyCache
+    ) {
         if (pack == null) {
             return Component.empty();
         }
         long nowMs = System.currentTimeMillis();
         TextComponent.Builder out = Component.text();
 
-        // 1. Render active HUDs with per-player offsets, Adaptive Day/Night Glass themes, and smooth bar/gauge motion
-        for (UiPage hud : activeHuds) {
-            PlayerPrefs.HudLayout layout = prefs != null ? prefs.layoutFor(hud.id()) : PlayerPrefs.HudLayout.DEFAULT;
-            int ox = hud.movable() ? layout.offsetX() : 0;
-            int oy = hud.movable() ? pack.snapHudOffsetY(layout.offsetY()) : 0;
-            String theme = hud.normalizeTheme(layout.theme());
-            if (hud.adaptiveGlass() && "default".equals(theme) && hud.hasTheme("dark")) {
-                theme = resolveAdaptiveTheme(player);
+        // 1. Render active HUDs unless hidden behind a dimmed modal SCREEN (cuts cursor-move packet size ~50%)
+        boolean hideHudsBehindModal = activeScreen != null && activeScreen.dimBackground();
+        if (!hideHudsBehindModal) {
+            for (UiPage hud : activeHuds) {
+                PlayerPrefs.HudLayout layout = prefs != null ? prefs.layoutFor(hud.id()) : PlayerPrefs.HudLayout.DEFAULT;
+                int ox = hud.movable() ? layout.offsetX() : 0;
+                int oy = hud.movable() ? pack.snapHudOffsetY(layout.offsetY()) : 0;
+                String theme = hud.normalizeTheme(layout.theme());
+                if (hud.adaptiveGlass() && "default".equals(theme) && hud.hasTheme("dark")) {
+                    theme = resolveAdaptiveTheme(player);
+                }
+                renderPage(out, player, pack, hud, null, null, ox, oy, theme, sessionVars, motion, nowMs);
             }
-            renderPage(out, player, pack, hud, null, null, ox, oy, theme, sessionVars, motion, nowMs);
         }
 
-        // 2. Render active interactive Liquid Glass SCREEN on top with smooth 180ms slide-in
+        // 2. Render active interactive Liquid Glass SCREEN on top with smooth 220ms Spring slide-in & static body cache
         if (activeScreen != null) {
-            if (activeScreen.dimBackground()) {
-                BuiltPack.GlyphRef backdrop = pack.glyph(ResourcePackBuilder.backdropKey(activeScreen.id()));
-                if (backdrop != null) {
-                    emitGlyph(out, backdrop, 0, activeScreen.canvasWidth());
-                }
-            }
-
             int slideX = MotionTracker.computeSlideInOffsetX(screenOpenedAtMs, nowMs);
             String hoveredId = hoveredButton != null ? hoveredButton.id() : null;
-            renderPage(out, player, pack, activeScreen, hoveredId, clickedButtonId, slideX, 0, "default", sessionVars, motion, nowMs);
 
-            // 2b. Liquid Glass Scroll Page Indicator Capsule when maxScroll > 0
-            if (activeScreen.maxScroll() > 0) {
-                int clampedPage = Math.max(0, Math.min(Math.min(7, activeScreen.maxScroll()), scrollOffset));
-                BuiltPack.GlyphRef scrollInd = pack.scrollIndicatorGlyph(activeScreen.id(), clampedPage);
-                if (scrollInd != null) {
-                    int indW = Math.max(16, scrollInd.advance() - 1);
-                    int indX = (activeScreen.canvasWidth() - indW) / 2 + slideX;
-                    emitGlyph(out, scrollInd, indX, activeScreen.canvasWidth());
-                }
+            // Reuse cached screen body Component while cursor glides smoothly without hover/state changes
+            long refreshBucket = hoveredId != null ? (nowMs / 220L) : (nowMs / 500L);
+            String bodyKey = activeScreen.id() + "|" + scrollOffset + "|" + hoveredId + "|"
+                    + clickedButtonId + "|" + slideX + "|" + refreshBucket + "|"
+                    + (sessionVars != null ? sessionVars.hashCode() : 0);
+
+            Component screenBody = null;
+            if (bodyCache != null && bodyKey.equals(bodyCache.cachedScreenBodyKey())) {
+                screenBody = bodyCache.cachedScreenBody();
             }
 
-            // 3. Render styled hovered button Tooltip Pill + rich text above the button
-            if (hoveredButton != null && hoveredButton.tooltip() != null && !hoveredButton.tooltip().isBlank()) {
-                String tip = placeholders.resolve(hoveredButton.tooltip(), player, sessionVars);
-                int pillH = 14;
-                int pillY = Math.max(2, hoveredButton.y() - (pillH + 3));
-                BuiltPack.GlyphRef tipPill = pack.glyph(ResourcePackBuilder.tooltipKey(activeScreen.id(), hoveredButton.id()));
-                int pillW = tipPill != null ? Math.max(16, tipPill.advance() - 1) : hoveredButton.width();
-                int pillX = Math.max(2, Math.min(activeScreen.canvasWidth() - pillW - 2,
-                        hoveredButton.x() + slideX + (hoveredButton.width() - pillW) / 2));
-                if (tipPill != null) {
-                    emitGlyph(out, tipPill, pillX, activeScreen.canvasWidth());
+            if (screenBody == null) {
+                TextComponent.Builder bodyOut = Component.text();
+                if (activeScreen.dimBackground()) {
+                    BuiltPack.GlyphRef backdrop = pack.glyph(ResourcePackBuilder.backdropKey(activeScreen.id()));
+                    if (backdrop != null) {
+                        emitGlyph(bodyOut, backdrop, 0, activeScreen.canvasWidth());
+                    }
                 }
-                emitText(
-                        out,
-                        pack,
-                        config.rendering().defaultFont(),
-                        7,
-                        pillX,
-                        pillY + 3,
-                        pillW,
-                        TextAlign.CENTER,
-                        tip,
-                        new UiColor(0xFF0F172A),
-                        false,
-                        true,
-                        activeScreen.canvasWidth()
-                );
+
+                renderPage(bodyOut, player, pack, activeScreen, hoveredId, clickedButtonId, slideX, 0, "default", sessionVars, motion, nowMs);
+
+                // 2b. Liquid Glass Scroll Page Indicator Capsule when maxScroll > 0
+                if (activeScreen.maxScroll() > 0) {
+                    int clampedPage = Math.max(0, Math.min(Math.min(7, activeScreen.maxScroll()), scrollOffset));
+                    BuiltPack.GlyphRef scrollInd = pack.scrollIndicatorGlyph(activeScreen.id(), clampedPage);
+                    if (scrollInd != null) {
+                        int indW = Math.max(16, scrollInd.advance() - 1);
+                        int indX = (activeScreen.canvasWidth() - indW) / 2 + slideX;
+                        emitGlyph(bodyOut, scrollInd, indX, activeScreen.canvasWidth());
+                    }
+                }
+
+                // 3. Render styled hovered button Tooltip Pill + rich text above the button
+                if (hoveredButton != null && hoveredButton.tooltip() != null && !hoveredButton.tooltip().isBlank()) {
+                    String tip = placeholders.resolve(hoveredButton.tooltip(), player, sessionVars);
+                    int pillH = 14;
+                    int pillY = Math.max(2, hoveredButton.y() - (pillH + 3));
+                    BuiltPack.GlyphRef tipPill = pack.glyph(ResourcePackBuilder.tooltipKey(activeScreen.id(), hoveredButton.id()));
+                    int pillW = tipPill != null ? Math.max(16, tipPill.advance() - 1) : hoveredButton.width();
+                    int pillX = Math.max(2, Math.min(activeScreen.canvasWidth() - pillW - 2,
+                            hoveredButton.x() + slideX + (hoveredButton.width() - pillW) / 2));
+                    if (tipPill != null) {
+                        emitGlyph(bodyOut, tipPill, pillX, activeScreen.canvasWidth());
+                    }
+                    emitText(
+                            bodyOut,
+                            pack,
+                            config.rendering().defaultFont(),
+                            7,
+                            pillX,
+                            pillY + 3,
+                            pillW,
+                            TextAlign.CENTER,
+                            tip,
+                            new UiColor(0xFF0F172A),
+                            false,
+                            true,
+                            activeScreen.canvasWidth()
+                    );
+                }
+                screenBody = bodyOut.build();
+                if (bodyCache != null) {
+                    bodyCache.setCachedScreenBody(bodyKey, screenBody);
+                }
             }
+            out.append(screenBody);
 
             // 4. Render crisp HiDPI cursor glyph on top of everything
             Key cursorFont = pack.cursorFontKey((int) Math.round(cursorY), hoveredButton != null);
