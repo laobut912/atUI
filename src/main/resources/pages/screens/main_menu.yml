@@ -1,6 +1,7 @@
 # ==============================================================================
-#  atUI Sample SCREEN: Trung tâm điều khiển Liquid Glass 2.0 (/atui open main_menu)
-#  - Hiệu ứng mở trượt 180ms + Nút kính Hover Shimmer 6 frame + Click Ripple + Scroll Pill
+#  atUI v3.0 Sample SCREEN: Trung tâm điều khiển iOS 26 Clear Liquid Glass
+#  - Kính pha lê trong sáng Fresnel + Bo góc Squircle đồng tâm + Nút tròn ✕
+#  - Thanh chuyển trang Segmented Glass Capsule + Spring Physics mở màn hình
 # ==============================================================================
 id: main_menu
 title: "Menu chính"
@@ -17,21 +18,21 @@ canvas:
 elements:
   - id: window
     type: panel
-    x: 100
-    y: 28
-    width: 280
+    x: 96
+    y: 26
+    width: 288
     height: 214
     z: 1
-    color: "#D8091224"
-    gradient-end: "#E612213B"
-    border-color: "#B593C5FD"
+    color: "#A4F8FBFF"
+    gradient-end: "#8CEBF2FC"
+    border-color: "#FFFFFFFF"
     border-width: 1
-    radius: 12
+    radius: 16
     shadow: true
 
   - id: header_avatar
     type: player_head
-    x: 114
+    x: 112
     y: 38
     size: 16
     z: 4
@@ -39,106 +40,114 @@ elements:
 
   - id: header_title
     type: text
-    x: 136
+    x: 135
     y: 41
     z: 3
-    text: ":spark: <gradient:#7dd3fc:#c084fc>TRUNG TÂM LIQUID GLASS</gradient>"
+    text: "Trung tâm atUI"
     size: 9
-    color: "#BAE6FD"
+    color: "#FF0F172A"
     bold: true
 
   - id: btn_close
     type: button
-    x: 350
-    y: 38
+    x: 354
+    y: 37
     width: 18
-    height: 16
+    height: 18
     z: 4
     label: "✕"
     size: 8
-    color: "#B87F1D1D"
-    hover-color: "#EEEF4444"
-    border-color: "#AAEF4444"
-    hover-border-color: "#FFFCA5A5"
-    radius: 5
-    tooltip: "<red>Đóng menu</red> <gray>(Shift / F)</gray>"
+    label-color: "#FF334155"
+    hover-label-color: "#FFFFFFFF"
+    color: "#78FFFFFF"
+    hover-color: "#DCFF3B30"
+    border-color: "#FFFFFFFF"
+    hover-border-color: "#FFFFFFFF"
+    radius: 9
+    tooltip: "Đóng menu (Shift / F)"
     on-click:
       - "[close]"
 
   - id: hdr_divider
     type: panel
     x: 112
-    y: 61
+    y: 62
     width: 256
     height: 1
     z: 2
-    color: "#44BAE6FD"
+    color: "#220F172A"
     radius: 0
 
   - id: welcome_text
     type: text
-    x: 114
-    y: 69
+    x: 112
+    y: 70
     z: 3
-    text: ":player: <aqua>%player_name%</aqua> <gray>• Ghi chú:</gray> <yellow>%var_note%</yellow>"
+    text: ":player: %player_name%  •  Ghi chú: %var_note%"
     size: 7
-    color: "#CBD5E1"
+    color: "#FF475569"
 
-  # ─── Trang 1 (%scroll% == 0) ───────────────────────────────────────────
+  # ─── Trang 1 (%scroll% == 0): 4 Thẻ kính trung tính tinh khiết ──────────
   - id: btn_shop
     type: button
-    x: 114
-    y: 86
-    width: 122
+    x: 112
+    y: 88
+    width: 124
     height: 30
     z: 4
     visible-if: "%scroll% == 0"
-    label: ":coin: Cửa hàng Glass"
+    label: ":coin: Cửa hàng"
     size: 8
-    color: "#CC12233E"
-    hover-color: "#EB0284C7"
-    border-color: "#997DD3FC"
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#78FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 7
-    tooltip: ":coin: <aqua>Mở cửa hàng vật phẩm Liquid Glass</aqua>"
+    radius: 10
+    tooltip: ":coin: Mở cửa hàng vật phẩm iOS Liquid Glass"
     on-click:
       - "[open] glass_shop"
 
   - id: btn_profile
     type: button
     x: 244
-    y: 86
-    width: 122
+    y: 88
+    width: 124
     height: 30
     z: 4
     visible-if: "%scroll% == 0"
     label: ":crown: Hồ sơ RPG"
     size: 8
-    color: "#CC1B1438"
-    hover-color: "#EB7C3AED"
-    border-color: "#99C4B5FD"
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#78FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 7
-    tooltip: ":crown: <light_purple>Xem vòng chỉ số, trang bị & sinh lực</light_purple>"
+    radius: 10
+    tooltip: ":crown: Xem 3 vòng chỉ số & trang bị"
     on-click:
       - "[open] rpg_profile"
 
   - id: btn_toggle_quest
     type: button
-    x: 114
-    y: 124
-    width: 122
+    x: 112
+    y: 126
+    width: 124
     height: 30
     z: 4
     visible-if: "%scroll% == 0"
-    label: ":sword: Quest Tracker"
+    label: ":sword: Nhiệm vụ HUD"
     size: 8
-    color: "#CC0F2722"
-    hover-color: "#EB059669"
-    border-color: "#996EE7B7"
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#78FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 7
-    tooltip: ":sword: <green>Bật hoặc tắt bảng nhiệm vụ góc trái</green>"
+    radius: 10
+    tooltip: ":sword: Bật hoặc tắt bảng nhiệm vụ góc trái"
     on-click:
       - "[toggle_hud] quest_tracker"
       - "[message] <green>Đã chuyển đổi Quest Tracker HUD.</green>"
@@ -146,19 +155,21 @@ elements:
   - id: btn_hud_editor
     type: button
     x: 244
-    y: 124
-    width: 122
+    y: 126
+    width: 124
     height: 30
     z: 4
     visible-if: "%scroll% == 0"
-    label: ":spark: Chỉnh HUD"
+    label: ":spark: Tùy chỉnh HUD"
     size: 8
-    color: "#CC12233E"
-    hover-color: "#EB0284C7"
-    border-color: "#9993C5FD"
-    hover-border-color: "#FFBAE6FD"
-    radius: 7
-    tooltip: ":spark: <aqua>Kéo vị trí & đổi 4 tông màu kính HUD</aqua>"
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#78FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#FFFFFFFF"
+    hover-border-color: "#FFFFFFFF"
+    radius: 10
+    tooltip: ":spark: Kéo vị trí & đổi tông kính trực tiếp"
     on-click:
       - "[close]"
       - "[player] atui hud editor"
@@ -166,77 +177,98 @@ elements:
   # ─── Trang 2 (%scroll% == 1) ───────────────────────────────────────────
   - id: btn_note_input
     type: button
-    x: 114
-    y: 86
-    width: 252
+    x: 112
+    y: 88
+    width: 256
     height: 30
     z: 4
     visible-if: "%scroll% == 1"
-    label: ":star: Nhập ghi chú (Paper 26.1 Dialog)"
+    label: ":star: Nhập ghi chú cá nhân (Dialog)"
     size: 8
-    color: "#CC1B1438"
-    hover-color: "#EB7C3AED"
-    border-color: "#99C4B5FD"
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#78FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 7
-    tooltip: ":star: <light_purple>Mở hộp thoại nhập chữ gốc Minecraft 26.1+</light_purple>"
+    radius: 10
+    tooltip: ":star: Mở hộp thoại nhập văn bản gốc Paper 26.1+"
     on-click:
       - "[input] note | <aqua><bold>Đặt ghi chú cá nhân</bold></aqua> | <gray>Nhập nội dung hiển thị trên menu:</gray> | %var_note% | [message] <green>Đã cập nhật ghi chú:</green> <white>%var_note%</white>"
 
   - id: btn_resend_pack
     type: button
-    x: 114
-    y: 124
-    width: 252
+    x: 112
+    y: 126
+    width: 256
     height: 30
     z: 4
     visible-if: "%scroll% == 1"
     label: ":bolt: Tải lại Resource Pack"
     size: 8
-    color: "#CC12233E"
-    hover-color: "#EB0284C7"
-    border-color: "#997DD3FC"
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#78FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 7
-    tooltip: ":bolt: <aqua>Gửi lại gói tài nguyên Liquid Glass mới nhất</aqua>"
+    radius: 10
+    tooltip: ":bolt: Gửi lại gói tài nguyên Liquid Glass mới nhất"
     on-click:
       - "[close]"
       - "[player] atui pack send %player_name%"
 
-  # ─── Thanh chuyển trang (Scroll Controls) ──────────────────────────────
+  # ─── Thanh chuyển trang Floating Segmented Glass Capsule (iOS Style) ───
+  - id: seg_track
+    type: panel
+    x: 148
+    y: 169
+    width: 184
+    height: 24
+    z: 2
+    color: "#260F172A"
+    border-color: "#99FFFFFF"
+    border-width: 1
+    radius: 12
+    shadow: false
+
   - id: btn_prev_page
     type: button
-    x: 114
-    y: 168
-    width: 122
-    height: 22
+    x: 151
+    y: 171
+    width: 88
+    height: 20
     z: 4
-    label: "← Trang trước"
+    label: "Trang 1"
     size: 7
-    color: "#B814223B"
-    hover-color: "#DC334155"
-    border-color: "#6694A3B8"
-    hover-border-color: "#FFBAE6FD"
-    radius: 6
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#C4FFFFFF"
+    hover-color: "#EBFFFFFF"
+    border-color: "#FFFFFFFF"
+    hover-border-color: "#FFFFFFFF"
+    radius: 10
     on-click:
-      - "[scroll] -1"
+      - "[scroll] 0"
 
   - id: btn_next_page
     type: button
-    x: 244
-    y: 168
-    width: 122
-    height: 22
+    x: 241
+    y: 171
+    width: 88
+    height: 20
     z: 4
-    label: "Trang sau →"
+    label: "Trang 2"
     size: 7
-    color: "#B814223B"
-    hover-color: "#DC334155"
-    border-color: "#6694A3B8"
-    hover-border-color: "#FFBAE6FD"
-    radius: 6
+    label-color: "#FF334155"
+    hover-label-color: "#FF007AFF"
+    color: "#44FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#99FFFFFF"
+    hover-border-color: "#FFFFFFFF"
+    radius: 10
     on-click:
-      - "[scroll] +1"
+      - "[scroll] 1"
 
   - id: footer_divider
     type: panel
@@ -245,16 +277,16 @@ elements:
     width: 256
     height: 1
     z: 2
-    color: "#33BAE6FD"
+    color: "#1E0F172A"
     radius: 0
 
   - id: footer_hint
     type: text
-    x: 100
+    x: 96
     y: 214
-    width: 280
+    width: 288
     z: 3
-    text: "Cuộn chuột đổi trang • Click chọn • Shift thoát"
+    text: "Cuộn chuột đổi trang  •  Click chọn  •  Shift thoát"
     size: 7
     align: CENTER
-    color: "#7B8FA6"
+    color: "#FF475569"

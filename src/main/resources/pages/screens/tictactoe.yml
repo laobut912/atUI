@@ -1,5 +1,5 @@
 # ==============================================================================
-#  atUI Sample Shared SCREEN: Cờ Ca-rô 3x3 Liquid Glass 2.0 (2 người chung 1 màn hình)
+#  atUI v3.0 Sample Shared SCREEN: Cờ Ca-rô 3x3 iOS 26 Clear Liquid Glass
 #  Hỗ trợ tự động kiểm tra lượt đi, chống đánh đè ô và phát hiện Thắng / Hòa!
 #  Cách chơi: /atui invite tictactoe <tên_bạn>
 # ==============================================================================
@@ -19,51 +19,52 @@ canvas:
 elements:
   - id: board_bg
     type: panel
-    x: 144
+    x: 142
     y: 18
-    width: 192
+    width: 196
     height: 234
     z: 1
-    color: "#D8091224"
-    gradient-end: "#E612213B"
-    border-color: "#B593C5FD"
+    color: "#A4F8FBFF"
+    gradient-end: "#8CEBF2FC"
+    border-color: "#FFFFFFFF"
     border-width: 1
-    radius: 12
+    radius: 16
     shadow: true
 
   - id: title_lbl
     type: text
-    x: 144
+    x: 142
     y: 26
-    width: 192
+    width: 196
     z: 3
-    text: ":trophy: <gradient:#7dd3fc:#c084fc>CỜ CA-RÔ 3×3</gradient>"
+    text: ":trophy: CỜ CA-RÔ 3×3"
     size: 8
     align: CENTER
-    color: "#BAE6FD"
+    color: "#FF0F172A"
     bold: true
 
   - id: players_lbl
     type: text
-    x: 144
+    x: 142
     y: 39
-    width: 192
+    width: 196
     z: 3
-    text: ":player: <gray>Người chơi (%shared_count%/2):</gray> <white>%shared_players%</white>"
+    text: ":player: Người chơi (%shared_count%/2): %shared_players%"
     size: 6
     align: CENTER
-    color: "#94A3B8"
+    color: "#FF475569"
 
   - id: turn_lbl
     type: text
-    x: 144
+    x: 142
     y: 49
-    width: 192
+    width: 196
     z: 3
-    text: ":spark: <gray>Lượt:</gray> <yellow>%shared_turn%</yellow> <gray>• Bạn:</gray> <aqua>%shared_symbol%</aqua>"
+    text: ":spark: Lượt: %shared_turn%  •  Bạn: %shared_symbol%"
     size: 7
     align: CENTER
-    color: "#FDE68A"
+    color: "#FF007AFF"
+    bold: true
 
   - id: hdr_divider
     type: panel
@@ -72,7 +73,7 @@ elements:
     width: 164
     height: 1
     z: 2
-    color: "#44BAE6FD"
+    color: "#220F172A"
     radius: 0
 
   # ─── Hàng 1 (c0, c1, c2) ────────────────────────────────────────────────
@@ -85,11 +86,13 @@ elements:
     z: 4
     label: "%shared_var_c0%"
     size: 14
-    color: "#CC14223B"
-    hover-color: "#EB0284C7"
-    border-color: "#7793C5FD"
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#74FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 7
+    radius: 10
     on-click:
       - "[stop_if] %shared_is_turn% != true | [message] <yellow>Chưa tới lượt bạn! Đang là lượt của <white>%shared_turn%</white>.</yellow>"
       - "[stop_if] %shared_var_c0% != '' | [message] <red>Ô này đã được đánh!</red>"
@@ -107,11 +110,13 @@ elements:
     z: 4
     label: "%shared_var_c1%"
     size: 14
-    color: "#CC14223B"
-    hover-color: "#EB0284C7"
-    border-color: "#7793C5FD"
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#74FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 7
+    radius: 10
     on-click:
       - "[stop_if] %shared_is_turn% != true | [message] <yellow>Chưa tới lượt bạn! Đang là lượt của <white>%shared_turn%</white>.</yellow>"
       - "[stop_if] %shared_var_c1% != '' | [message] <red>Ô này đã được đánh!</red>"
@@ -129,11 +134,13 @@ elements:
     z: 4
     label: "%shared_var_c2%"
     size: 14
-    color: "#CC14223B"
-    hover-color: "#EB0284C7"
-    border-color: "#7793C5FD"
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#74FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 7
+    radius: 10
     on-click:
       - "[stop_if] %shared_is_turn% != true | [message] <yellow>Chưa tới lượt bạn! Đang là lượt của <white>%shared_turn%</white>.</yellow>"
       - "[stop_if] %shared_var_c2% != '' | [message] <red>Ô này đã được đánh!</red>"
@@ -152,11 +159,13 @@ elements:
     z: 4
     label: "%shared_var_c3%"
     size: 14
-    color: "#CC14223B"
-    hover-color: "#EB0284C7"
-    border-color: "#7793C5FD"
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#74FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 7
+    radius: 10
     on-click:
       - "[stop_if] %shared_is_turn% != true | [message] <yellow>Chưa tới lượt bạn! Đang là lượt của <white>%shared_turn%</white>.</yellow>"
       - "[stop_if] %shared_var_c3% != '' | [message] <red>Ô này đã được đánh!</red>"
@@ -174,11 +183,13 @@ elements:
     z: 4
     label: "%shared_var_c4%"
     size: 14
-    color: "#CC14223B"
-    hover-color: "#EB0284C7"
-    border-color: "#7793C5FD"
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#74FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 7
+    radius: 10
     on-click:
       - "[stop_if] %shared_is_turn% != true | [message] <yellow>Chưa tới lượt bạn! Đang là lượt của <white>%shared_turn%</white>.</yellow>"
       - "[stop_if] %shared_var_c4% != '' | [message] <red>Ô này đã được đánh!</red>"
@@ -196,11 +207,13 @@ elements:
     z: 4
     label: "%shared_var_c5%"
     size: 14
-    color: "#CC14223B"
-    hover-color: "#EB0284C7"
-    border-color: "#7793C5FD"
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#74FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 7
+    radius: 10
     on-click:
       - "[stop_if] %shared_is_turn% != true | [message] <yellow>Chưa tới lượt bạn! Đang là lượt của <white>%shared_turn%</white>.</yellow>"
       - "[stop_if] %shared_var_c5% != '' | [message] <red>Ô này đã được đánh!</red>"
@@ -219,11 +232,13 @@ elements:
     z: 4
     label: "%shared_var_c6%"
     size: 14
-    color: "#CC14223B"
-    hover-color: "#EB0284C7"
-    border-color: "#7793C5FD"
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#74FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 7
+    radius: 10
     on-click:
       - "[stop_if] %shared_is_turn% != true | [message] <yellow>Chưa tới lượt bạn! Đang là lượt của <white>%shared_turn%</white>.</yellow>"
       - "[stop_if] %shared_var_c6% != '' | [message] <red>Ô này đã được đánh!</red>"
@@ -241,11 +256,13 @@ elements:
     z: 4
     label: "%shared_var_c7%"
     size: 14
-    color: "#CC14223B"
-    hover-color: "#EB0284C7"
-    border-color: "#7793C5FD"
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#74FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 7
+    radius: 10
     on-click:
       - "[stop_if] %shared_is_turn% != true | [message] <yellow>Chưa tới lượt bạn! Đang là lượt của <white>%shared_turn%</white>.</yellow>"
       - "[stop_if] %shared_var_c7% != '' | [message] <red>Ô này đã được đánh!</red>"
@@ -263,11 +280,13 @@ elements:
     z: 4
     label: "%shared_var_c8%"
     size: 14
-    color: "#CC14223B"
-    hover-color: "#EB0284C7"
-    border-color: "#7793C5FD"
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#74FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 7
+    radius: 10
     on-click:
       - "[stop_if] %shared_is_turn% != true | [message] <yellow>Chưa tới lượt bạn! Đang là lượt của <white>%shared_turn%</white>.</yellow>"
       - "[stop_if] %shared_var_c8% != '' | [message] <red>Ô này đã được đánh!</red>"
@@ -285,10 +304,10 @@ elements:
     height: 15
     z: 7
     visible-if: "%shared_var_moves% >= 9"
-    color: "#DE475569"
-    border-color: "#CCCBD5E1"
+    color: "#B4E2E8F0"
+    border-color: "#FFFFFFFF"
     border-width: 1
-    radius: 5
+    radius: 7
 
   - id: draw_lbl
     type: text
@@ -300,7 +319,7 @@ elements:
     text: "⚖ HÒA NHAU! Bấm Ván mới để đấu lại"
     size: 6
     align: CENTER
-    color: "#F8FAFC"
+    color: "#FF0F172A"
     bold: true
 
   - id: win_x_banner
@@ -311,10 +330,10 @@ elements:
     height: 15
     z: 8
     visible-if: "(%shared_var_c0% == X && %shared_var_c1% == X && %shared_var_c2% == X) || (%shared_var_c3% == X && %shared_var_c4% == X && %shared_var_c5% == X) || (%shared_var_c6% == X && %shared_var_c7% == X && %shared_var_c8% == X) || (%shared_var_c0% == X && %shared_var_c3% == X && %shared_var_c6% == X) || (%shared_var_c1% == X && %shared_var_c4% == X && %shared_var_c7% == X) || (%shared_var_c2% == X && %shared_var_c5% == X && %shared_var_c8% == X) || (%shared_var_c0% == X && %shared_var_c4% == X && %shared_var_c8% == X) || (%shared_var_c2% == X && %shared_var_c4% == X && %shared_var_c6% == X)"
-    color: "#E4065F46"
-    border-color: "#CC6EE7B7"
+    color: "#CCDCFCE7"
+    border-color: "#FFFFFFFF"
     border-width: 1
-    radius: 5
+    radius: 7
 
   - id: win_x_lbl
     type: text
@@ -326,7 +345,7 @@ elements:
     text: ":trophy: NGƯỜI CHƠI [X] THẮNG!"
     size: 6
     align: CENTER
-    color: "#A7F3D0"
+    color: "#FF15803D"
     bold: true
 
   - id: win_o_banner
@@ -337,10 +356,10 @@ elements:
     height: 15
     z: 8
     visible-if: "(%shared_var_c0% == O && %shared_var_c1% == O && %shared_var_c2% == O) || (%shared_var_c3% == O && %shared_var_c4% == O && %shared_var_c5% == O) || (%shared_var_c6% == O && %shared_var_c7% == O && %shared_var_c8% == O) || (%shared_var_c0% == O && %shared_var_c3% == O && %shared_var_c6% == O) || (%shared_var_c1% == O && %shared_var_c4% == O && %shared_var_c7% == O) || (%shared_var_c2% == O && %shared_var_c5% == O && %shared_var_c8% == O) || (%shared_var_c0% == O && %shared_var_c4% == O && %shared_var_c8% == O) || (%shared_var_c2% == O && %shared_var_c4% == O && %shared_var_c6% == O)"
-    color: "#E41E3A8A"
-    border-color: "#CC93C5FD"
+    color: "#CCDBEAFE"
+    border-color: "#FFFFFFFF"
     border-width: 1
-    radius: 5
+    radius: 7
 
   - id: win_o_lbl
     type: text
@@ -352,24 +371,26 @@ elements:
     text: ":trophy: NGƯỜI CHƠI [O] THẮNG!"
     size: 6
     align: CENTER
-    color: "#BAE6FD"
+    color: "#FF1D4ED8"
     bold: true
 
-  # ─── Nút điều khiển ván mới & thoát ────────────────────────────────────
+  # ─── Nút điều khiển viên thuốc iOS ─────────────────────────────────────
   - id: btn_reset
     type: button
-    x: 166
+    x: 164
     y: 224
-    width: 70
+    width: 72
     height: 20
     z: 4
     label: "↻ Ván mới"
     size: 7
-    color: "#D8059669"
-    hover-color: "#EE059669"
-    border-color: "#AA6EE7B7"
+    label-color: "#FFFFFFFF"
+    hover-label-color: "#FFFFFFFF"
+    color: "#DC007AFF"
+    hover-color: "#F00A84FF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 6
+    radius: 10
     on-click:
       - "[reset_shared]"
       - "[broadcast] <green>Bàn cờ đã được làm mới!</green>"
@@ -378,15 +399,17 @@ elements:
     type: button
     x: 244
     y: 224
-    width: 70
+    width: 72
     height: 20
     z: 4
     label: "✕ Thoát"
     size: 7
-    color: "#B87F1D1D"
-    hover-color: "#EEEF4444"
-    border-color: "#AAEF4444"
-    hover-border-color: "#FFFCA5A5"
-    radius: 6
+    label-color: "#FF0F172A"
+    hover-label-color: "#FFDC2626"
+    color: "#78FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#FFFFFFFF"
+    hover-border-color: "#FFFFFFFF"
+    radius: 10
     on-click:
       - "[confirm] <red>Thoát ván đấu?</red> | <gray>Bạn có chắc muốn rời khỏi bàn Cờ Ca-rô này?</gray> | <red>Rời bàn</red> | <gray>Ở lại</gray> | [close]"

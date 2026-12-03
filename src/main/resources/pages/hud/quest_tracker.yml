@@ -1,5 +1,5 @@
 # ==============================================================================
-#  atUI Sample HUD: Liquid Glass Quest Tracker (Bảng Nhiệm vụ bên trái)
+#  atUI v3.0 Sample HUD: iOS 26 Clear Liquid Glass Quest Tracker (Adaptive Ngày/Đêm)
 #  Bật/tắt bằng: /atui hud toggle quest_tracker
 # ==============================================================================
 id: quest_tracker
@@ -7,6 +7,7 @@ title: "Nhiệm vụ đang thực hiện"
 mode: HUD
 auto-open: false
 movable: true
+adaptive-glass: true
 refresh-ticks: 10
 canvas:
   width: 480
@@ -14,51 +15,51 @@ canvas:
 
 themes:
   default:
-    card: "#CC091224"
-    card_end: "#DC12203A"
-    border: "#A893C5FD"
-    title: "#FFBAE6FD"
-    text: "#FFF1F5F9"
-    muted: "#FF94A3B8"
-    bar_bg: "#B80F1B30"
-  frost:
-    card: "#DAEAF2FA"
-    card_end: "#E8F8FAFC"
-    border: "#E6FFFFFF"
-    title: "#FF1D4ED8"
+    card: "#A0F8FBFF"
+    card_end: "#86EAF2FC"
+    border: "#FFFFFFFF"
+    title: "#FF0066D6"
     text: "#FF0F172A"
-    muted: "#FF475569"
-    bar_bg: "#B894A3B8"
+    muted: "#FF334155"
+    bar_bg: "#360F172A"
+  dark:
+    card: "#7A0E1422"
+    card_end: "#68162034"
+    border: "#DCFFFFFF"
+    title: "#FF5AC8FA"
+    text: "#FFFFFFFF"
+    muted: "#FFCBD5E1"
+    bar_bg: "#58080D18"
   aurora:
-    card: "#D40D0824"
-    card_end: "#E41C1142"
-    border: "#B8D8B4FE"
+    card: "#80140B2A"
+    card_end: "#6E23144A"
+    border: "#DCE9D5FF"
     title: "#FFF0ABFC"
     text: "#FFFFFFFF"
-    muted: "#FFC4B5FD"
-    bar_bg: "#B81E1038"
+    muted: "#FFE9D5FF"
+    bar_bg: "#541A0E38"
   emerald:
-    card: "#D2061D17"
-    card_end: "#E20B2F25"
-    border: "#B06EE7B7"
+    card: "#7E081F19"
+    card_end: "#6C0E3027"
+    border: "#CCA7F3D0"
     title: "#FF6EE7B7"
     text: "#FFECFDF5"
     muted: "#FFA7F3D0"
-    bar_bg: "#B8064E3B"
+    bar_bg: "#52063628"
 
 elements:
   - id: quest_card
     type: panel
     x: 8
     y: 64
-    width: 158
+    width: 146
     height: 60
     z: 1
     color: "@card"
     gradient-end: "@card_end"
     border-color: "@border"
     border-width: 1
-    radius: 10
+    radius: 13
     shadow: true
 
   - id: quest_icon
@@ -76,7 +77,7 @@ elements:
     x: 45
     y: 71
     z: 3
-    text: ":spark: <gradient:#7dd3fc:#c084fc>NHIỆM VỤ NGÀY</gradient>"
+    text: ":spark: NHIỆM VỤ NGÀY"
     size: 7
     color: "@title"
     bold: true
@@ -86,7 +87,7 @@ elements:
     x: 45
     y: 83
     z: 3
-    text: "Đạt cấp 30 (<gold>Lv.%player_level%</gold>)"
+    text: "Đạt cấp 30 (Lv.%player_level%)"
     size: 7
     color: "@text"
 
@@ -94,16 +95,16 @@ elements:
     type: progress_bar
     x: 45
     y: 96
-    width: 112
+    width: 100
     height: 7
     z: 2
     value: "%player_level%"
     max: "30"
     background-color: "@bar_bg"
-    fill-color: "#FF38BDF8"
-    fill-end-color: "#FFA78BFA"
+    fill-color: "#FF007AFF"
+    fill-end-color: "#FFAF52DE"
     border-color: "@border"
-    radius: 3
+    radius: 4
     steps: 20
     segments: 6
     trailing: true
@@ -113,6 +114,6 @@ elements:
     x: 15
     y: 110
     z: 3
-    text: ":coin: <gray>Thưởng:</gray> <gold>500 Xu + Táo Vàng</gold>"
+    text: ":coin: Thưởng: 500 Xu + Táo Vàng"
     size: 6
     color: "@muted"

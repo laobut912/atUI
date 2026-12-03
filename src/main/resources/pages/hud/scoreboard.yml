@@ -1,12 +1,13 @@
 # ==============================================================================
-#  atUI Sample HUD: Liquid Glass Scoreboard (4 Glass Tints: default, frost, aurora, emerald)
-#  Kéo vị trí & đổi màu kính ngay trong game: /atui hud editor scoreboard
+#  atUI v3.0 Sample HUD: iOS 26 Clear Liquid Glass Scoreboard (Adaptive Ngày/Đêm)
+#  Kéo vị trí & đổi tông kính ngay trong game: /atui hud editor scoreboard
 # ==============================================================================
 id: scoreboard
 title: "Bảng thông tin máy chủ"
 mode: HUD
 auto-open: true
 movable: true
+adaptive-glass: true
 refresh-ticks: 10
 canvas:
   width: 480
@@ -14,83 +15,84 @@ canvas:
 
 themes:
   default:
-    card: "#CC091224"
-    card_end: "#DC12203A"
-    border: "#A893C5FD"
-    divider: "#44BAE6FD"
-    accent: "#FF38BDF8"
-    accent_end: "#FFC084FC"
-    title: "#FFBAE6FD"
-    label: "#FF94A3B8"
-    value: "#FFF8FAFC"
-    muted: "#FF7B8FA6"
-  frost:
-    card: "#DAEAF2FA"
-    card_end: "#E8F8FAFC"
-    border: "#E6FFFFFF"
-    divider: "#7794A3B8"
-    accent: "#FF2563EB"
-    accent_end: "#FF7C3AED"
-    title: "#FF1D4ED8"
-    label: "#FF475569"
+    card: "#A0F8FBFF"
+    card_end: "#86EAF2FC"
+    border: "#FFFFFFFF"
+    divider: "#240F172A"
+    accent: "#FF007AFF"
+    accent_end: "#FF5AC8FA"
+    title: "#FF0F172A"
+    label: "#FF334155"
     value: "#FF0F172A"
-    muted: "#FF64748B"
+    highlight: "#FF0066D6"
+    good: "#FF15803D"
+    warn: "#FFB45309"
+    muted: "#FF475569"
+  dark:
+    card: "#7A0E1422"
+    card_end: "#68162034"
+    border: "#DCFFFFFF"
+    divider: "#30FFFFFF"
+    accent: "#FF5AC8FA"
+    accent_end: "#FFBF5AF2"
+    title: "#FFFFFFFF"
+    label: "#FFCBD5E1"
+    value: "#FFFFFFFF"
+    highlight: "#FF5AC8FA"
+    good: "#FF4ADE80"
+    warn: "#FFFBBF24"
+    muted: "#FF94A3B8"
   aurora:
-    card: "#D40D0824"
-    card_end: "#E41C1142"
-    border: "#B8D8B4FE"
-    divider: "#55C084FC"
+    card: "#80140B2A"
+    card_end: "#6E23144A"
+    border: "#DCE9D5FF"
+    divider: "#38E9D5FF"
     accent: "#FF38BDF8"
     accent_end: "#FFE879F9"
-    title: "#FFF0ABFC"
-    label: "#FFC4B5FD"
+    title: "#FFFFFFFF"
+    label: "#FFE9D5FF"
     value: "#FFFFFFFF"
-    muted: "#FFA78BFA"
+    highlight: "#FFF0ABFC"
+    good: "#FF4ADE80"
+    warn: "#FFFDE047"
+    muted: "#FFC4B5FD"
   emerald:
-    card: "#D2061D17"
-    card_end: "#E20B2F25"
-    border: "#B06EE7B7"
-    divider: "#4434D399"
+    card: "#7E081F19"
+    card_end: "#6C0E3027"
+    border: "#CCA7F3D0"
+    divider: "#34A7F3D0"
     accent: "#FF34D399"
     accent_end: "#FF38BDF8"
-    title: "#FF6EE7B7"
+    title: "#FFECFDF5"
     label: "#FFA7F3D0"
     value: "#FFECFDF5"
-    muted: "#FF5EEAD4"
+    highlight: "#FF6EE7B7"
+    good: "#FF34D399"
+    warn: "#FFFDE047"
+    muted: "#FF6EE7B7"
 
 elements:
   - id: bg_card
     type: panel
-    x: 354
+    x: 356
     y: 112
-    width: 118
-    height: 130
+    width: 116
+    height: 128
     z: 1
     color: "@card"
     gradient-end: "@card_end"
     border-color: "@border"
     border-width: 1
-    radius: 10
+    radius: 14
     shadow: true
-
-  - id: accent_bar
-    type: panel
-    x: 368
-    y: 118
-    width: 90
-    height: 2
-    z: 2
-    color: "@accent"
-    gradient-end: "@accent_end"
-    radius: 1
 
   - id: server_title
     type: text
-    x: 354
-    y: 125
-    width: 118
+    x: 356
+    y: 121
+    width: 116
     z: 3
-    text: ":crown: <gradient:#7dd3fc:#c084fc>atUI SURVIVAL</gradient>"
+    text: ":crown: atUI Survival"
     size: 8
     align: CENTER
     color: "@title"
@@ -98,9 +100,9 @@ elements:
 
   - id: hdr_divider
     type: panel
-    x: 364
-    y: 138
-    width: 98
+    x: 368
+    y: 134
+    width: 92
     height: 1
     z: 2
     color: "@divider"
@@ -108,8 +110,8 @@ elements:
 
   - id: lbl_player
     type: text
-    x: 363
-    y: 145
+    x: 365
+    y: 141
     z: 3
     text: ":player: Người chơi"
     size: 7
@@ -117,7 +119,7 @@ elements:
   - id: val_player
     type: text
     x: 463
-    y: 145
+    y: 141
     z: 3
     text: "%player_name%"
     size: 7
@@ -127,8 +129,8 @@ elements:
 
   - id: lbl_online
     type: text
-    x: 363
-    y: 159
+    x: 365
+    y: 155
     z: 3
     text: ":globe: Trực tuyến"
     size: 7
@@ -136,17 +138,18 @@ elements:
   - id: val_online
     type: text
     x: 463
-    y: 159
+    y: 155
     z: 3
-    text: "<green>%server_online%</green><gray>/%server_max%</gray>"
+    text: "%server_online%/%server_max%"
     size: 7
     align: RIGHT
-    color: "@value"
+    color: "@good"
+    bold: true
 
   - id: lbl_tps
     type: text
-    x: 363
-    y: 173
+    x: 365
+    y: 169
     z: 3
     text: ":bolt: Hiệu năng"
     size: 7
@@ -154,17 +157,18 @@ elements:
   - id: val_tps
     type: text
     x: 463
-    y: 173
+    y: 169
     z: 3
-    text: "<aqua>%server_tps%</aqua> <gray>TPS</gray>"
+    text: "%server_tps% TPS"
     size: 7
     align: RIGHT
-    color: "@title"
+    color: "@highlight"
+    bold: true
 
   - id: lbl_ping
     type: text
-    x: 363
-    y: 187
+    x: 365
+    y: 183
     z: 3
     text: ":ping: Độ trễ"
     size: 7
@@ -172,17 +176,18 @@ elements:
   - id: val_ping
     type: text
     x: 463
-    y: 187
+    y: 183
     z: 3
-    text: "<gold>%player_ping%</gold> <gray>ms</gray>"
+    text: "%player_ping% ms"
     size: 7
     align: RIGHT
-    color: "#FBBF24"
+    color: "@warn"
+    bold: true
 
   - id: lbl_coords
     type: text
-    x: 363
-    y: 201
+    x: 365
+    y: 197
     z: 3
     text: ":compass: Tọa độ"
     size: 7
@@ -190,7 +195,7 @@ elements:
   - id: val_coords
     type: text
     x: 463
-    y: 201
+    y: 197
     z: 3
     text: "%player_x%, %player_y%, %player_z%"
     size: 7
@@ -199,9 +204,9 @@ elements:
 
   - id: divider
     type: panel
-    x: 364
-    y: 217
-    width: 98
+    x: 368
+    y: 213
+    width: 92
     height: 1
     z: 2
     color: "@divider"
@@ -209,11 +214,11 @@ elements:
 
   - id: footer
     type: text
-    x: 354
-    y: 224
-    width: 118
+    x: 356
+    y: 220
+    width: 116
     z: 3
-    text: ":spark: play.example.vn"
+    text: "play.example.vn"
     size: 7
     align: CENTER
     color: "@muted"

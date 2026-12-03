@@ -142,7 +142,7 @@ class LiquidGlassV2Test {
 
         // Verify Radial Gauge glyphs across themes on boss_bar_rpg & rpg_profile
         assertNotNull(pack.radialGaugeGlyphForTheme("boss_bar_rpg", "default", "boss_phase_ring", 10, 0));
-        assertNotNull(pack.radialGaugeGlyphForTheme("boss_bar_rpg", "frost", "boss_phase_ring", 10, 0));
+        assertNotNull(pack.radialGaugeGlyphForTheme("boss_bar_rpg", "dark", "boss_phase_ring", 10, 0));
         assertNotNull(pack.radialGaugeGlyphForTheme("rpg_profile", "default", "gauge_hp", 16, 0));
 
         // Verify Button Click Ripple Pulse glyph

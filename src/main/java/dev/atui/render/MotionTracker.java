@@ -14,8 +14,10 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class MotionTracker {
 
     private static final long HIT_HOLD_MS = 180L;
-    private static final long SLIDE_IN_MS = 180L;
+    private static final long SLIDE_IN_MS = 220L;
     private static final double SLIDE_IN_PX = 16.0;
+    private static final double SPRING_ZETA = 0.72;
+    private static final double SPRING_OMEGA = 26.0;
     private static final double EPSILON = 0.004;
 
     public record BarMotion(double displayRatio, double trailRatio, boolean animating) {}
@@ -101,8 +103,8 @@ public final class MotionTracker {
     }
 
     /**
-     * Computes a crisp 180ms ease-out-cubic horizontal glide offset (16px -> 0px)
-     * when opening a Liquid Glass screen. Uses dynamic {@code SpaceGlyphs} advance at zero pack cost.
+     * Computes an iOS-style lightly underdamped Spring Physics horizontal offset (16px -&gt; subtle -1.5px
+     * elastic overshoot -&gt; 0px over 220ms) when opening a Liquid Glass screen.
      */
     public static int computeSlideInOffsetX(long screenOpenedAtMs, long nowMs) {
         if (screenOpenedAtMs <= 0L) {
@@ -112,9 +114,25 @@ public final class MotionTracker {
         if (elapsed < 0L || elapsed >= SLIDE_IN_MS) {
             return 0;
         }
-        double t = elapsed / (double) SLIDE_IN_MS;
-        double inv = 1.0 - t;
-        double easeOutCubic = 1.0 - (inv * inv * inv);
-        return (int) Math.round((1.0 - easeOutCubic) * SLIDE_IN_PX);
+        double sec = elapsed / 1000.0;
+        double omegaD = SPRING_OMEGA * Math.sqrt(1.0 - SPRING_ZETA * SPRING_ZETA);
+        double envelope = Math.exp(-SPRING_ZETA * SPRING_OMEGA * sec);
+        double displacement = envelope * (Math.cos(omegaD * sec)
+                + (SPRING_ZETA / Math.sqrt(1.0 - SPRING_ZETA * SPRING_ZETA)) * Math.sin(omegaD * sec));
+        return (int) Math.round(displacement * SLIDE_IN_PX);
+    }
+
+    /**
+     * Evaluates an adaptive day/night light-level check to decide whether an {@code adaptive-glass}
+     * HUD should render in Clear Light ({@code "default"}) or Clear Dark Crystal ({@code "dark"}).
+     */
+    public static boolean shouldUseDarkAdaptiveGlass(long worldTimeTicks, int skyLight, boolean alwaysDarkDimension) {
+        if (alwaysDarkDimension) {
+            return true;
+        }
+        long t = ((worldTimeTicks % 24000L) + 24000L) % 24000L;
+        boolean nightOrDusk = t >= 12500L && t <= 23500L;
+        boolean indoorsOrCave = skyLight < 8;
+        return nightOrDusk || indoorsOrCave;
     }
 }

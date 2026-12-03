@@ -89,6 +89,7 @@ public final class PageLoader {
         int maxScroll = Math.max(0, yaml.getInt("max-scroll", 0));
         boolean shared = yaml.getBoolean("shared", false);
         int maxPlayers = clamp(yaml.getInt("max-players", 4), 2, 16);
+        boolean adaptiveGlass = yaml.getBoolean("adaptive-glass", false);
 
         Map<String, Map<String, UiColor>> themes = parseThemes(yaml);
         Map<String, UiColor> defaultPalette = themes.getOrDefault("default", Map.of());
@@ -122,7 +123,8 @@ public final class PageLoader {
                 colorBindings,
                 maxScroll,
                 shared,
-                maxPlayers
+                maxPlayers,
+                adaptiveGlass
         );
     }
 

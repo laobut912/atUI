@@ -60,6 +60,7 @@ import java.util.function.Consumer;
 public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
 
     private static final List<String> BUNDLED_PAGES = List.of(
+            "pages/hud/dynamic_island.yml",
             "pages/hud/scoreboard.yml",
             "pages/hud/status_bar.yml",
             "pages/hud/minimap.yml",

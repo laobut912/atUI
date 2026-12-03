@@ -57,11 +57,11 @@ class MotionAndItemIconTest {
         assertEquals(0.5, settled.trailRatio(), 0.005);
         assertFalse(settled.animating());
 
-        // Screen slide-in starts at 16px, eases down, settles at 0px by 180ms
+        // Screen spring slide-in starts at 16px, glides down with subtle spring bounce, settles at 0px by 220ms
         assertEquals(16, MotionTracker.computeSlideInOffsetX(2000L, 2000L));
-        int mid = MotionTracker.computeSlideInOffsetX(2000L, 2090L);
-        assertTrue(mid > 0 && mid < 16);
-        assertEquals(0, MotionTracker.computeSlideInOffsetX(2000L, 2200L));
+        int early = MotionTracker.computeSlideInOffsetX(2000L, 2040L);
+        assertTrue(early > 0 && early < 16);
+        assertEquals(0, MotionTracker.computeSlideInOffsetX(2000L, 2220L));
     }
 
     @Test

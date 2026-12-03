@@ -13,10 +13,14 @@ import java.awt.LinearGradientPaint;
 import java.awt.Polygon;
 import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
+import java.awt.Shape;
 import java.awt.geom.Arc2D;
+import java.awt.geom.Area;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
+import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -25,19 +29,24 @@ import java.nio.file.Path;
 import java.util.logging.Logger;
 
 /**
- * Pure HiDPI (2x supersampled) Liquid Glass 2.0 Optical Graphics Engine for atUI.
- * Renders visionOS-inspired frosted translucent glass cards with true 2-pass Gaussian blur
- * drop shadows, curved radial lens specular reflections, subtle iridescent Fresnel top rims,
- * organic micro-frost, 6-frame hover shimmer ribbons, tactile click ripple frames,
- * circular Liquid Glass radial gauges, scroll page indicator pills, layered glossy/trailing
- * progress bars, 9-slice images, and HiDPI cursors.
+ * Pure HiDPI (2x supersampled) True iOS 26 Liquid Glass Optical Engine for atUI v3.0.
+ * <p>
+ * Eliminates the flat "glossy plastic" look by modeling real glass refraction physics:
+ * <ul>
+ *   <li>Apple continuous G2 Squircle corners &amp; full pill capsules ({@link #createSquircleShape}).</li>
+ *   <li>True Fresnel optical density: clearer interior center with denser frosted luminous edge thickness.</li>
+ *   <li>Directional specular rim light (bright crystal top-left, transparent fading sides, caustic lower-right bounce)
+ *       instead of a uniform plastic 4-sided stroke.</li>
+ *   <li>Subtle prismatic chromatic dispersion along curved specular corners (ice-blue &amp; soft-lavender micro-fringes).</li>
+ *   <li>Automatic light/clear vs. dark/obsidian crystal optical calibration based on fill luminance.</li>
+ * </ul>
  */
 public final class AssetBaker {
 
-    /** 2x internal supersampling for silky-smooth curves, borders, and highlights on HD/2K/4K displays. */
+    /** 2x internal supersampling for silky-smooth curves, squircles, and specular rims on HD/2K/4K displays. */
     public static final int HIDPI_SCALE = 2;
 
-    /** Number of animated diagonal light-sweep shimmer frames baked for hovered Liquid Glass buttons. */
+    /** Number of animated diagonal refraction shimmer frames baked for hovered Liquid Glass buttons. */
     public static final int SHIMMER_FRAMES = 6;
 
     private final Logger logger;
@@ -71,7 +80,10 @@ public final class AssetBaker {
     public BufferedImage bakeButton(UiElement.ButtonElement button, boolean hovered, int shimmerFrame, int shimmerTotal) {
         UiColor fill = hovered ? button.hoverFillColor() : button.fillColor();
         UiColor border = hovered ? button.hoverBorderColor() : button.borderColor();
-        UiColor gradientEnd = shiftBrightness(fill, hovered ? 0.90f : 0.78f);
+        boolean light = isLightColor(fill);
+        UiColor gradientEnd = light
+                ? shiftAlphaAndTone(fill, 0.96f, 0.97f)
+                : shiftBrightness(fill, hovered ? 0.94f : 0.86f);
         double shimmerPos = (hovered && shimmerFrame >= 0 && shimmerTotal > 0)
                 ? (shimmerFrame + 0.5) / shimmerTotal
                 : -1.0;
@@ -91,16 +103,19 @@ public final class AssetBaker {
     }
 
     /**
-     * Bakes a 140ms tactile click-ripple pulse frame for responsive physical button feedback.
+     * Bakes a 140ms tactile Glass Press Bloom frame for responsive iOS-like physical click feedback.
      */
     public BufferedImage bakeButtonClick(UiElement.ButtonElement button) {
-        UiColor fill = shiftBrightness(button.hoverFillColor(), 1.18f);
+        UiColor base = button.hoverFillColor();
+        UiColor fill = isLightColor(base)
+                ? new UiColor((Math.min(240, base.alpha() + 36) << 24) | 0xFFFFFF)
+                : shiftBrightness(base, 1.24f);
         UiColor border = new UiColor(0xFFFFFFFF);
         return bakeLiquidGlassBox(
                 button.width(),
                 button.height(),
                 fill,
-                button.hoverFillColor(),
+                base,
                 border,
                 Math.max(1, button.borderWidth()),
                 button.cornerRadius(),
@@ -111,15 +126,18 @@ public final class AssetBaker {
         );
     }
 
+    /**
+     * Bakes an iOS 26 Clear Light Liquid Glass floating capsule tooltip pill.
+     */
     public BufferedImage bakeTooltipPill(int width, int height) {
         return bakeLiquidGlassBox(
                 width,
                 height,
-                new UiColor(0xEB070E1D),
-                new UiColor(0xF212203A),
-                new UiColor(0xCC93C5FD),
+                new UiColor(0xCCF6FAFF),
+                new UiColor(0xBCE8F1FC),
+                new UiColor(0xFFFFFFFF),
                 1,
-                6,
+                Math.max(5, height / 2),
                 true,
                 true,
                 -1.0,
@@ -128,9 +146,9 @@ public final class AssetBaker {
     }
 
     /**
-     * Bakes a sleek Liquid Glass circular ring gauge ({@link UiElement.RadialGaugeElement})
-     * with frosted inner glass disk, recessed track ring, smooth gradient arc, rounded endcaps,
-     * soft arc bloom, and a luminous specular orb at the live leading tip.
+     * Bakes an Apple Fitness / iOS 26 Liquid Glass circular ring gauge ({@link UiElement.RadialGaugeElement})
+     * with adaptive clear-frosted or dark-crystal inner disc, recessed track, luminous gradient arc,
+     * subtle arc specular ridge, and a floating glass pearl at the leading endpoint.
      */
     public BufferedImage bakeRadialGaugeStep(UiElement.RadialGaugeElement gauge, int step, int totalSteps) {
         int s = gauge.size();
@@ -144,48 +162,109 @@ public final class AssetBaker {
         double cx = s / 2.0;
         double cy = s / 2.0;
         double thick = Math.min(gauge.thickness(), outerDia * 0.28);
+        boolean lightTheme = isLightColor(gauge.trackColor());
 
-        // 1. Optional frosted Liquid Glass circular core disc
+        // 1. Optional True Fresnel Liquid Glass circular core disc
         if (gauge.glassCenter()) {
             double discR = outerDia / 2.0;
             Ellipse2D disc = new Ellipse2D.Double(cx - discR, cy - discR, outerDia, outerDia);
-            g.setPaint(new GradientPaint(0, (float) (cy - discR), new Color(10, 17, 32, 210),
-                    0, (float) (cy + discR), new Color(18, 30, 54, 225)));
-            g.fill(disc);
-            g.setClip(disc);
-            g.setPaint(new RadialGradientPaint(
-                    new Point2D.Double(cx - discR * 0.35, cy - discR * 0.45),
-                    (float) (outerDia * 0.8),
-                    new float[]{ 0f, 1f },
-                    new Color[]{ new Color(255, 255, 255, 58), new Color(255, 255, 255, 0) }
-            ));
-            g.fill(disc);
-            g.setClip(null);
-            g.setColor(new Color(255, 255, 255, 55));
-            g.setStroke(new BasicStroke(0.75f));
-            g.draw(disc);
+
+            if (lightTheme) {
+                // Clear iOS Light crystal disc: clearer center, luminous frosted edge
+                g.setPaint(new RadialGradientPaint(
+                        new Point2D.Double(cx, cy),
+                        (float) discR,
+                        new float[]{ 0.0f, 0.72f, 1.0f },
+                        new Color[]{
+                                new Color(255, 255, 255, 118),
+                                new Color(244, 249, 255, 152),
+                                new Color(255, 255, 255, 215)
+                        }
+                ));
+                g.fill(disc);
+                g.setClip(disc);
+                // Top-left lens gleam
+                g.setPaint(new RadialGradientPaint(
+                        new Point2D.Double(cx - discR * 0.38, cy - discR * 0.45),
+                        (float) (outerDia * 0.72),
+                        new float[]{ 0f, 1f },
+                        new Color[]{ new Color(255, 255, 255, 145), new Color(255, 255, 255, 0) }
+                ));
+                g.fill(disc);
+                g.setClip(null);
+                // Directional crystal rim
+                g.setPaint(new LinearGradientPaint(
+                        new Point2D.Double(cx - discR, cy - discR),
+                        new Point2D.Double(cx + discR, cy + discR),
+                        new float[]{ 0.0f, 0.50f, 1.0f },
+                        new Color[]{
+                                new Color(255, 255, 255, 230),
+                                new Color(148, 163, 184, 52),
+                                new Color(255, 255, 255, 150)
+                        }
+                ));
+                g.setStroke(new BasicStroke(0.85f));
+                g.draw(disc);
+            } else {
+                // Dark smoked crystal disc (for dark / boss / obsidian themes)
+                g.setPaint(new RadialGradientPaint(
+                        new Point2D.Double(cx, cy),
+                        (float) discR,
+                        new float[]{ 0.0f, 0.74f, 1.0f },
+                        new Color[]{
+                                new Color(14, 18, 28, 128),
+                                new Color(20, 26, 40, 158),
+                                new Color(255, 255, 255, 72)
+                        }
+                ));
+                g.fill(disc);
+                g.setClip(disc);
+                g.setPaint(new RadialGradientPaint(
+                        new Point2D.Double(cx - discR * 0.35, cy - discR * 0.45),
+                        (float) (outerDia * 0.75),
+                        new float[]{ 0f, 1f },
+                        new Color[]{ new Color(255, 255, 255, 68), new Color(255, 255, 255, 0) }
+                ));
+                g.fill(disc);
+                g.setClip(null);
+                g.setPaint(new LinearGradientPaint(
+                        new Point2D.Double(cx - discR, cy - discR),
+                        new Point2D.Double(cx + discR, cy + discR),
+                        new float[]{ 0.0f, 0.50f, 1.0f },
+                        new Color[]{
+                                new Color(255, 255, 255, 175),
+                                new Color(255, 255, 255, 22),
+                                new Color(255, 255, 255, 85)
+                        }
+                ));
+                g.setStroke(new BasicStroke(0.75f));
+                g.draw(disc);
+            }
         }
 
-        // 2. Recessed glass ring track
+        // 2. Recessed frosted ring track
         double ringDia = Math.max(4.0, outerDia - thick - 1.4);
         double rx = cx - ringDia / 2.0;
         double ry = cy - ringDia / 2.0;
-        g.setColor(gauge.trackColor().toAwt());
+        Color track = gauge.trackColor().toAwt();
+        g.setColor(lightTheme
+                ? new Color(15, 23, 42, Math.min(72, Math.max(36, track.getAlpha() / 3)))
+                : track);
         g.setStroke(new BasicStroke((float) thick, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.draw(new Ellipse2D.Double(rx, ry, ringDia, ringDia));
 
-        // 3. Glowing gradient progress arc (starts at 12 o'clock = 90°, sweeps clockwise)
+        // 3. Vibrant iOS Fitness gradient progress arc (starts at 12 o'clock = 90°, sweeps clockwise)
         if (step > 0 && totalSteps > 0) {
             double ratio = Math.min(1.0, (double) step / totalSteps);
             double extent = -360.0 * ratio;
             Arc2D arc = new Arc2D.Double(rx, ry, ringDia, ringDia, 90.0, extent, Arc2D.OPEN);
 
             Color c1 = gauge.fillColor().toAwt();
-            Color c2 = gauge.fillEndColor() != null ? gauge.fillEndColor().toAwt() : mixWithWhite(c1, 0.25f);
+            Color c2 = gauge.fillEndColor() != null ? gauge.fillEndColor().toAwt() : mixWithWhite(c1, 0.22f);
 
-            // Soft outer bloom glow behind active arc
-            g.setColor(new Color(c1.getRed(), c1.getGreen(), c1.getBlue(), 56));
-            g.setStroke(new BasicStroke((float) (thick + 2.4), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            // Soft luminous ambient bloom behind active arc
+            g.setColor(new Color(c1.getRed(), c1.getGreen(), c1.getBlue(), lightTheme ? 42 : 56));
+            g.setStroke(new BasicStroke((float) (thick + 2.2), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g.draw(arc);
 
             // Crisp gradient arc
@@ -193,17 +272,17 @@ public final class AssetBaker {
             g.setStroke(new BasicStroke((float) thick, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g.draw(arc);
 
-            // Specular highlight hairline along the arc
-            g.setColor(new Color(255, 255, 255, 95));
-            g.setStroke(new BasicStroke((float) Math.max(0.7, thick * 0.26), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            // Delicate liquid glass specular ridge along the arc
+            g.setColor(new Color(255, 255, 255, 115));
+            g.setStroke(new BasicStroke((float) Math.max(0.65, thick * 0.24), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g.draw(arc);
 
-            // Luminous orb at the live leading endpoint
+            // Crystal glass pearl at the leading endpoint
             double rad = Math.toRadians(90.0 + extent);
             double tipX = cx + Math.cos(rad) * (ringDia / 2.0);
             double tipY = cy - Math.sin(rad) * (ringDia / 2.0);
-            double orbR = Math.max(1.2, thick * 0.42);
-            g.setColor(new Color(255, 255, 255, 235));
+            double orbR = Math.max(1.2, thick * 0.40);
+            g.setColor(new Color(255, 255, 255, 242));
             g.fill(new Ellipse2D.Double(tipX - orbR, tipY - orbR, orbR * 2.0, orbR * 2.0));
         }
 
@@ -213,17 +292,17 @@ public final class AssetBaker {
     }
 
     /**
-     * Bakes a compact translucent Liquid Glass scroll-page indicator capsule ({@code ● ○ ○}).
+     * Bakes a floating iOS 26 Clear Liquid Glass page-indicator capsule ({@code ● ○ ○}).
      */
     public BufferedImage bakeScrollIndicator(int activeIndex, int totalPages) {
         int pages = Math.max(2, Math.min(8, totalPages));
-        int w = 12 + pages * 9;
+        int w = 14 + pages * 9;
         int h = 10;
         BufferedImage img = bakeLiquidGlassBox(
                 w, h,
-                new UiColor(0xC808101E),
-                new UiColor(0xD812203A),
-                new UiColor(0x88BAE6FD),
+                new UiColor(0x9EF4F8FF),
+                new UiColor(0x88E4EEFC),
+                new UiColor(0xFFFFFFFF),
                 1, 5, false, false, -1.0, false
         );
         Graphics2D g = prepareGraphics(img, true);
@@ -234,13 +313,13 @@ public final class AssetBaker {
         for (int i = 0; i < pages; i++) {
             double cx = startX + i * 9.0;
             if (i == activeIndex) {
-                g.setColor(new Color(56, 189, 248, 85));
+                g.setColor(new Color(0, 122, 255, 65));
                 g.fill(new Ellipse2D.Double(cx - 3.2, cy - 3.2, 6.4, 6.4));
-                g.setColor(new Color(224, 242, 254, 250));
+                g.setColor(new Color(0, 122, 255, 245));
                 g.fill(new Ellipse2D.Double(cx - 2.0, cy - 2.0, 4.0, 4.0));
             } else {
-                g.setColor(new Color(148, 163, 184, 145));
-                g.fill(new Ellipse2D.Double(cx - 1.4, cy - 1.4, 2.8, 2.8));
+                g.setColor(new Color(15, 23, 42, 96));
+                g.fill(new Ellipse2D.Double(cx - 1.35, cy - 1.35, 2.7, 2.7));
             }
         }
         g.dispose();
@@ -248,7 +327,7 @@ public final class AssetBaker {
     }
 
     /**
-     * Bakes the recessed Liquid Glass track layer for a layered trailing progress bar.
+     * Bakes the recessed iOS 26 Liquid Glass capsule track for a layered trailing progress bar.
      */
     public BufferedImage bakeProgressTrack(UiElement.ProgressBarElement bar) {
         int w = bar.width();
@@ -258,23 +337,32 @@ public final class AssetBaker {
         g.scale(HIDPI_SCALE, HIDPI_SCALE);
 
         double r = Math.min(bar.cornerRadius(), Math.min(w, h) / 2.0);
-        RoundRectangle2D outer = new RoundRectangle2D.Double(0, 0, w - 0.25, h - 0.25, r * 2.0, r * 2.0);
+        Shape outer = createSquircleShape(0, 0, w - 0.25, h - 0.25, r);
+        boolean light = isLightColor(bar.backgroundColor());
 
         g.setColor(bar.backgroundColor().toAwt());
         g.fill(outer);
         g.setClip(outer);
-        g.setPaint(new GradientPaint(0, 0, new Color(0, 0, 0, 88), 0, Math.max(2f, h * 0.55f), new Color(0, 0, 0, 0)));
+        g.setPaint(new GradientPaint(0, 0, new Color(0, 0, 0, light ? 36 : 72),
+                0, Math.max(2f, h * 0.55f), new Color(0, 0, 0, 0)));
         g.fillRect(0, 0, w, Math.max(2, h / 2 + 1));
-        g.setColor(new Color(255, 255, 255, 36));
+        g.setColor(new Color(255, 255, 255, light ? 115 : 44));
         g.draw(new Line2D.Double(r * 0.5, h - 0.55, w - r * 0.5, h - 0.55));
         g.setClip(null);
 
-        if (bar.borderColor() != null && bar.borderColor().alpha() > 0) {
-            Color bd = mixWithWhite(bar.borderColor().toAwt(), 0.25f);
-            g.setColor(new Color(bd.getRed(), bd.getGreen(), bd.getBlue(), Math.min(185, bd.getAlpha())));
-            g.setStroke(new BasicStroke(0.75f));
-            g.draw(new RoundRectangle2D.Double(0.4, 0.4, w - 0.8, h - 0.8, r * 2.0, r * 2.0));
-        }
+        // Directional crystal hairline instead of heavy opaque border
+        g.setPaint(new LinearGradientPaint(
+                new Point2D.Double(0, 0),
+                new Point2D.Double(w, h),
+                new float[]{ 0.0f, 0.5f, 1.0f },
+                new Color[]{
+                        new Color(255, 255, 255, light ? 170 : 120),
+                        new Color(148, 163, 184, light ? 42 : 28),
+                        new Color(255, 255, 255, light ? 130 : 85)
+                }
+        ));
+        g.setStroke(new BasicStroke(0.65f));
+        g.draw(createSquircleShape(0.35, 0.35, w - 0.7, h - 0.7, Math.max(0.0, r - 0.35)));
 
         ensureRightEdgeAnchor(img);
         g.dispose();
@@ -282,7 +370,7 @@ public final class AssetBaker {
     }
 
     /**
-     * Bakes the transparent-background luminous pearlescent trailing damage bar layer.
+     * Bakes the luminous pearlescent trailing damage bar layer.
      */
     public BufferedImage bakeProgressTrailStep(UiElement.ProgressBarElement bar, int step, int totalSteps) {
         int w = bar.width();
@@ -293,16 +381,16 @@ public final class AssetBaker {
 
         if (step > 0 && totalSteps > 0) {
             double r = Math.min(bar.cornerRadius(), Math.min(w, h) / 2.0);
-            RoundRectangle2D outer = new RoundRectangle2D.Double(0, 0, w - 0.25, h - 0.25, r * 2.0, r * 2.0);
+            Shape outer = createSquircleShape(0, 0, w - 0.25, h - 0.25, r);
             double ratio = Math.min(1.0, (double) step / totalSteps);
             double fillW = Math.max(1.5, (w - 2.0) * ratio);
-            RoundRectangle2D trailShape = new RoundRectangle2D.Double(
-                    1.0, 1.0, fillW, Math.max(1.0, h - 2.0), r * 1.4, r * 1.4);
+            Shape trailShape = createSquircleShape(
+                    1.0, 1.0, fillW, Math.max(1.0, h - 2.0), Math.max(0.0, r - 1.0));
 
             g.setClip(outer);
             g.setPaint(new GradientPaint(
-                    1f, 1f, new Color(255, 251, 235, 232),
-                    1f, Math.max(2f, h - 1f), new Color(253, 224, 71, 215)
+                    1f, 1f, new Color(255, 245, 200, 232),
+                    1f, Math.max(2f, h - 1f), new Color(251, 191, 36, 212)
             ));
             g.fill(trailShape);
             g.setClip(null);
@@ -334,11 +422,11 @@ public final class AssetBaker {
         g.scale(HIDPI_SCALE, HIDPI_SCALE);
 
         double r = Math.min(bar.cornerRadius(), Math.min(w, h) / 2.0);
-        RoundRectangle2D outer = new RoundRectangle2D.Double(0, 0, w - 0.25, h - 0.25, r * 2.0, r * 2.0);
+        Shape outer = createSquircleShape(0, 0, w - 0.25, h - 0.25, r);
         g.setColor(bar.backgroundColor().toAwt());
         g.fill(outer);
         g.setClip(outer);
-        g.setPaint(new GradientPaint(0, 0, new Color(0, 0, 0, 80), 0, Math.max(2f, h * 0.5f), new Color(0, 0, 0, 0)));
+        g.setPaint(new GradientPaint(0, 0, new Color(0, 0, 0, 42), 0, Math.max(2f, h * 0.5f), new Color(0, 0, 0, 0)));
         g.fillRect(0, 0, w, Math.max(2, h / 2));
         g.setClip(null);
 
@@ -353,14 +441,14 @@ public final class AssetBaker {
         int w = bar.width();
         int h = bar.height();
         double r = Math.min(bar.cornerRadius(), Math.min(w, h) / 2.0);
-        RoundRectangle2D outer = new RoundRectangle2D.Double(0, 0, w - 0.25, h - 0.25, r * 2.0, r * 2.0);
+        Shape outer = createSquircleShape(0, 0, w - 0.25, h - 0.25, r);
 
         g.setClip(outer);
         if (step > 0 && totalSteps > 0) {
             double ratio = Math.min(1.0, (double) step / totalSteps);
             double fillW = Math.max(1.5, (w - 2.0) * ratio);
-            RoundRectangle2D fillShape = new RoundRectangle2D.Double(
-                    1.0, 1.0, fillW, Math.max(1.0, h - 2.0), r * 1.5, r * 1.5);
+            Shape fillShape = createSquircleShape(
+                    1.0, 1.0, fillW, Math.max(1.0, h - 2.0), Math.max(0.0, r - 1.0));
 
             if (bar.fillEndColor() != null) {
                 g.setPaint(new GradientPaint(1f, 0f, bar.fillColor().toAwt(),
@@ -370,25 +458,26 @@ public final class AssetBaker {
             }
             g.fill(fillShape);
 
-            // Liquid Glass glossy specular reflection
+            // Liquid crystal inner specular sheen
             g.setClip(fillShape);
             g.setPaint(new GradientPaint(
-                    0f, 1f, new Color(255, 255, 255, 128),
-                    0f, (float) Math.max(2.0, 1.0 + (h - 2.0) * 0.52), new Color(255, 255, 255, 0)
+                    0f, 1f, new Color(255, 255, 255, 132),
+                    0f, (float) Math.max(2.0, 1.0 + (h - 2.0) * 0.50), new Color(255, 255, 255, 0)
             ));
             g.fillRect(1, 1, (int) Math.ceil(fillW), Math.max(1, (h - 2) / 2 + 1));
 
-            // Luminous leading glass edge
+            // Luminous crystal tip highlight
             if (ratio < 0.99 && fillW >= 3.0) {
-                g.setColor(new Color(255, 255, 255, 185));
+                g.setColor(new Color(255, 255, 255, 200));
                 g.fillRect((int) Math.round(fillW) - 1, 1, 2, Math.max(1, h - 2));
             }
             g.setClip(outer);
         }
 
         if (bar.segments() > 1 && w >= bar.segments() * 3) {
-            g.setColor(new Color(5, 10, 20, 125));
-            g.setStroke(new BasicStroke(0.75f));
+            boolean lightTrack = isLightColor(bar.backgroundColor());
+            g.setColor(lightTrack ? new Color(255, 255, 255, 130) : new Color(5, 10, 20, 115));
+            g.setStroke(new BasicStroke(0.70f));
             double segW = (w - 2.0) / bar.segments();
             for (int i = 1; i < bar.segments(); i++) {
                 double sx = 1.0 + i * segW;
@@ -396,15 +485,6 @@ public final class AssetBaker {
             }
         }
         g.setClip(null);
-
-        if (bar.borderColor() != null && bar.borderColor().alpha() > 0) {
-            Color bdTop = mixWithWhite(bar.borderColor().toAwt(), 0.42f);
-            Color bdBot = shiftBrightness(bar.borderColor(), 0.72f).toAwt();
-            g.setPaint(new GradientPaint(0, 0, new Color(bdTop.getRed(), bdTop.getGreen(), bdTop.getBlue(), 195),
-                    0, h, new Color(bdBot.getRed(), bdBot.getGreen(), bdBot.getBlue(), 135)));
-            g.setStroke(new BasicStroke(0.75f));
-            g.draw(new RoundRectangle2D.Double(0.4, 0.4, w - 0.8, h - 0.8, r * 2.0, r * 2.0));
-        }
     }
 
     public BufferedImage bakeImage(UiElement.ImageElement elem) {
@@ -417,8 +497,8 @@ public final class AssetBaker {
         BufferedImage src = loadImageSafe(elem.source());
         if (src != null) {
             if (elem.cornerRadius() > 0) {
-                int r = Math.min(elem.cornerRadius(), Math.min(w, h) / 2);
-                g.setClip(new RoundRectangle2D.Double(0, 0, w, h, r * 2.0, r * 2.0));
+                double r = Math.min(elem.cornerRadius(), Math.min(w, h) / 2.0);
+                g.setClip(createSquircleShape(0, 0, w, h, r));
             }
             if (elem.slice() > 0) {
                 drawNineSlice(g, src, w, h, elem.slice());
@@ -440,15 +520,18 @@ public final class AssetBaker {
         return out;
     }
 
+    /**
+     * Bakes a delicate iOS-style ambient dimming veil (much lighter than dark opaque scrims)
+     * so the vibrant Minecraft world remains visible behind Clear Liquid Glass sheets.
+     */
     public BufferedImage bakeDimBackdrop(int width, int height) {
         BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();
-        // Subtle radial vignette dim backdrop so the center Liquid Glass window glows forward
         g.setPaint(new RadialGradientPaint(
                 new Point2D.Double(width / 2.0, height / 2.0),
                 (float) Math.hypot(width / 2.0, height / 2.0),
                 new float[]{ 0.0f, 1.0f },
-                new Color[]{ new Color(4, 8, 18, 118), new Color(2, 5, 14, 178) }
+                new Color[]{ new Color(10, 16, 28, 34), new Color(6, 11, 22, 82) }
         ));
         g.fillRect(0, 0, width, height);
         g.dispose();
@@ -466,21 +549,21 @@ public final class AssetBaker {
         Polygon arrow = new Polygon(xs, ys, xs.length);
 
         if (hoveringButton) {
-            g.setColor(new Color(125, 211, 252, 95));
-            g.setStroke(new BasicStroke(2.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.setColor(new Color(0, 122, 255, 88));
+            g.setStroke(new BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g.drawPolygon(arrow);
         }
         g.translate(0.9, 1.0);
-        g.setColor(new Color(2, 6, 23, 125));
+        g.setColor(new Color(2, 6, 23, 115));
         g.fillPolygon(arrow);
         g.translate(-0.9, -1.0);
 
         g.setPaint(hoveringButton
-                ? new GradientPaint(1, 1, new Color(240, 249, 255), 10, 12, new Color(56, 189, 248))
-                : new GradientPaint(1, 1, new Color(255, 255, 255), 10, 12, new Color(226, 232, 240)));
+                ? new GradientPaint(1, 1, new Color(255, 255, 255), 10, 12, new Color(186, 230, 253))
+                : new GradientPaint(1, 1, new Color(255, 255, 255), 10, 12, new Color(241, 245, 249)));
         g.fillPolygon(arrow);
 
-        g.setColor(new Color(10, 16, 30, 248));
+        g.setColor(new Color(15, 23, 42, 245));
         g.setStroke(new BasicStroke(1.05f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.drawPolygon(arrow);
 
@@ -494,10 +577,48 @@ public final class AssetBaker {
     }
 
     /**
-     * Liquid Glass 2.0 Optical Surface Renderer (HiDPI 2x).
-     * Features true 2-pass Gaussian blur drop shadow, radial curved-lens specular sheen,
-     * subtle organic 1px frosted texture (zero polka-dot pattern), iridescent Fresnel top rim,
-     * animated hover shimmer ribbon, and tactile click ripple burst.
+     * Constructs an Apple-style continuous G2 Squircle path (superellipse corner smoothing).
+     * Automatically degrades cleanly to a pure rectangle when {@code r <= 0.5} or a true
+     * full capsule / circle when {@code r >= min(w, h) / 2}.
+     */
+    public static Shape createSquircleShape(double x, double y, double w, double h, double r) {
+        double maxR = Math.min(w, h) / 2.0;
+        double cr = Math.max(0.0, Math.min(r, maxR));
+        if (cr <= 0.5) {
+            return new Rectangle2D.Double(x, y, w, h);
+        }
+        if (cr >= maxR - 0.15) {
+            return new RoundRectangle2D.Double(x, y, w, h, cr * 2.0, cr * 2.0);
+        }
+        // Apple HIG corner smoothing: extend tangent anchor ~1.28x radius with soft cubic handles
+        double s = Math.min(cr * 1.28, maxR);
+        double k = s * 0.42;
+
+        double x0 = x, y0 = y, x1 = x + w, y1 = y + h;
+        Path2D.Double p = new Path2D.Double();
+        p.moveTo(x0 + s, y0);
+        // Top edge -> Top-right squircle corner
+        p.lineTo(x1 - s, y0);
+        p.curveTo(x1 - k, y0, x1, y0 + k, x1, y0 + s);
+        // Right edge -> Bottom-right squircle corner
+        p.lineTo(x1, y1 - s);
+        p.curveTo(x1, y1 - k, x1 - k, y1, x1 - s, y1);
+        // Bottom edge -> Bottom-left squircle corner
+        p.lineTo(x0 + s, y1);
+        p.curveTo(x0 + k, y1, x0, y1 - k, x0, y1 - s);
+        // Left edge -> Top-left squircle corner
+        p.lineTo(x0, y0 + s);
+        p.curveTo(x0, y0 + k, x0 + k, y0, x0 + s, y0);
+        p.closePath();
+        return p;
+    }
+
+    /**
+     * True iOS 26 Liquid Glass Optical Surface Renderer (HiDPI 2x).
+     * <p>
+     * Uses authentic Fresnel optics (clearer center, frosted luminous perimeter), directional specular
+     * crystal rims (no uniform 4-sided plastic stroke), prismatic chromatic micro-dispersion, caustic
+     * lower-right bounce lighting, and soft 2-pass Gaussian ambient elevation shadows.
      */
     public static BufferedImage bakeLiquidGlassBox(
             int w,
@@ -532,20 +653,39 @@ public final class AssetBaker {
         int pxH = h * HIDPI_SCALE;
         BufferedImage img = new BufferedImage(pxW, pxH, BufferedImage.TYPE_INT_ARGB);
 
+        // Ultrathin dividers (height <= 2 or width <= 2) render cleanly without glass padding or shadows
+        if (w <= 2 || h <= 2) {
+            Graphics2D g = prepareGraphics(img, true);
+            g.scale(HIDPI_SCALE, HIDPI_SCALE);
+            if (gradientEnd != null) {
+                g.setPaint(new GradientPaint(0, 0, fill.toAwt(), w, h, gradientEnd.toAwt()));
+            } else {
+                g.setColor(fill.toAwt());
+            }
+            g.fill(createSquircleShape(0, 0, w, h, Math.min(radius, Math.min(w, h) / 2.0)));
+            ensureRightEdgeAnchor(img);
+            g.dispose();
+            return img;
+        }
+
         double pad = (shadow && w > 12 && h > 12) ? 3.0 : 0.0;
         double boxW = Math.max(2.0, w - pad);
         double boxH = Math.max(2.0, h - pad);
         double r = Math.min(radius, Math.min(boxW, boxH) / 2.0);
+        boolean isLight = isLightColor(fill);
 
-        // 1. True 2-pass Gaussian blur drop shadow (cinema-grade floating visionOS elevation)
+        // 1. Soft 2-pass Gaussian ambient elevation shadow (airy on iOS Clear Light, deep on Dark Crystal)
         if (pad > 0) {
             BufferedImage shadowLayer = new BufferedImage(pxW, pxH, BufferedImage.TYPE_INT_ARGB);
             Graphics2D sg = prepareGraphics(shadowLayer, true);
             sg.scale(HIDPI_SCALE, HIDPI_SCALE);
-            sg.setColor(new Color(2, 6, 20, emphasizeHover ? 130 : 108));
-            sg.fill(new RoundRectangle2D.Double(1.0, 1.8, boxW - 0.5, boxH - 0.5, r * 2.0, r * 2.0));
+            int shadowAlpha = isLight
+                    ? (emphasizeHover ? 66 : 48)
+                    : (emphasizeHover ? 115 : 88);
+            sg.setColor(new Color(8, 15, 32, shadowAlpha));
+            sg.fill(createSquircleShape(1.0, 2.0, boxW - 0.5, boxH - 0.5, r));
             sg.dispose();
-            BufferedImage blurred = boxBlur3Pass(shadowLayer, 2);
+            BufferedImage blurred = boxBlurGaussian(shadowLayer, 2, isLight ? 0x0A1224 : 0x020612);
             Graphics2D bg = img.createGraphics();
             bg.drawImage(blurred, 0, 0, null);
             bg.dispose();
@@ -554,63 +694,93 @@ public final class AssetBaker {
         Graphics2D g = prepareGraphics(img, true);
         g.scale(HIDPI_SCALE, HIDPI_SCALE);
 
-        // Soft outer luminous halo on hovered/clicked glass buttons
-        if (emphasizeHover && border != null && w > 12 && h > 10) {
-            Color halo = border.toAwt();
-            g.setColor(new Color(halo.getRed(), halo.getGreen(), halo.getBlue(), clickRipple ? 78 : 38));
-            g.setStroke(new BasicStroke(clickRipple ? 2.8f : 2.0f));
-            g.draw(new RoundRectangle2D.Double(0.5, 0.5, boxW - 1.0, boxH - 1.0, r * 2.0, r * 2.0));
-        }
+        Shape outerShape = createSquircleShape(0, 0, boxW - 0.25, boxH - 0.25, r);
 
-        // 2. Translucent tinted smoked/frosted glass body
-        RoundRectangle2D shape = new RoundRectangle2D.Double(0, 0, boxW - 0.25, boxH - 0.25, r * 2.0, r * 2.0);
+        // 2. Base translucent Liquid Glass body (with authentic center-clearer-than-edge Fresnel optical depth)
         if (gradientEnd != null) {
-            g.setPaint(new GradientPaint(0, 0, fill.toAwt(), 0, (float) boxH, gradientEnd.toAwt()));
+            g.setPaint(new GradientPaint(0, 0, fill.toAwt(), (float) (boxW * 0.2), (float) boxH, gradientEnd.toAwt()));
         } else {
             g.setColor(fill.toAwt());
         }
-        g.fill(shape);
+        g.fill(outerShape);
 
-        // 3. Clipped optical glass reflections
-        g.setClip(shape);
+        // 3. Clipped physical glass optics inside the squircle
+        g.setClip(outerShape);
 
-        // Curved radial upper-left lens specular reflection (realistic curved glass optics)
-        float lensR = (float) Math.max(12.0, Math.hypot(boxW, boxH) * 0.72);
-        g.setPaint(new RadialGradientPaint(
-                new Point2D.Double(boxW * 0.16, -boxH * 0.12),
-                lensR,
-                new float[]{ 0.0f, 0.45f, 1.0f },
-                new Color[]{
-                        new Color(255, 255, 255, emphasizeHover ? 76 : 52),
-                        new Color(220, 240, 255, emphasizeHover ? 24 : 14),
-                        new Color(255, 255, 255, 0)
-                }
-        ));
-        g.fill(shape);
-
-        // Soft lower-right ambient bounce reflection
-        if (boxH >= 16) {
-            g.setPaint(new RadialGradientPaint(
-                    new Point2D.Double(boxW * 0.85, boxH * 1.15),
-                    (float) Math.max(10.0, Math.max(boxW, boxH) * 0.55),
-                    new float[]{ 0.0f, 1.0f },
-                    new Color[]{ new Color(186, 230, 253, emphasizeHover ? 36 : 22), new Color(186, 230, 253, 0) }
+        // 3a. True Fresnel inner edge thickness band (perimeter is denser/brighter than the transparent center!)
+        if (boxW >= 16 && boxH >= 12) {
+            double thickness = Math.min(4.2, Math.min(boxW, boxH) * 0.14);
+            Shape innerClear = createSquircleShape(
+                    thickness, thickness,
+                    Math.max(1.0, boxW - thickness * 2.0), Math.max(1.0, boxH - thickness * 2.0),
+                    Math.max(0.0, r - thickness)
+            );
+            Area fresnelRing = new Area(outerShape);
+            fresnelRing.subtract(new Area(innerClear));
+            g.setPaint(new LinearGradientPaint(
+                    new Point2D.Double(0, 0),
+                    new Point2D.Double(boxW, boxH),
+                    new float[]{ 0.0f, 0.45f, 1.0f },
+                    isLight
+                            ? new Color[]{
+                                    new Color(255, 255, 255, emphasizeHover ? 115 : 88),
+                                    new Color(255, 255, 255, emphasizeHover ? 38 : 24),
+                                    new Color(235, 245, 255, emphasizeHover ? 78 : 56)
+                              }
+                            : new Color[]{
+                                    new Color(255, 255, 255, emphasizeHover ? 58 : 40),
+                                    new Color(255, 255, 255, 10),
+                                    new Color(210, 232, 255, emphasizeHover ? 42 : 26)
+                              }
             ));
-            g.fill(shape);
+            g.fill(fresnelRing);
         }
 
-        // Tactile click ripple radial burst
+        // 3b. Subtle upper-left specular lens gleam (NOT a harsh diagonal plastic stripe!)
+        float gleamR = (float) Math.max(10.0, Math.hypot(boxW, boxH) * 0.56);
+        g.setPaint(new RadialGradientPaint(
+                new Point2D.Double(boxW * 0.14, -boxH * 0.18),
+                gleamR,
+                new float[]{ 0.0f, 0.50f, 1.0f },
+                isLight
+                        ? new Color[]{
+                                new Color(255, 255, 255, emphasizeHover ? 96 : 68),
+                                new Color(255, 255, 255, emphasizeHover ? 26 : 16),
+                                new Color(255, 255, 255, 0)
+                          }
+                        : new Color[]{
+                                new Color(255, 255, 255, emphasizeHover ? 62 : 38),
+                                new Color(224, 242, 254, emphasizeHover ? 18 : 10),
+                                new Color(255, 255, 255, 0)
+                          }
+        ));
+        g.fill(outerShape);
+
+        // 3c. Signature iOS 26 lower-right caustic bounce light (ambient light bent through glass base)
+        if (boxH >= 14) {
+            g.setPaint(new RadialGradientPaint(
+                    new Point2D.Double(boxW * 0.86, boxH * 1.12),
+                    (float) Math.max(10.0, Math.max(boxW, boxH) * 0.48),
+                    new float[]{ 0.0f, 1.0f },
+                    isLight
+                            ? new Color[]{ new Color(255, 255, 255, emphasizeHover ? 74 : 52), new Color(255, 255, 255, 0) }
+                            : new Color[]{ new Color(186, 230, 253, emphasizeHover ? 40 : 24), new Color(186, 230, 253, 0) }
+            ));
+            g.fill(outerShape);
+        }
+
+        // 3d. Tactile Glass Press Bloom (on 140ms click pulse)
         if (clickRipple) {
             g.setPaint(new RadialGradientPaint(
                     new Point2D.Double(boxW * 0.5, boxH * 0.5),
-                    (float) Math.max(8.0, boxW * 0.55),
-                    new float[]{ 0.0f, 0.7f, 1.0f },
-                    new Color[]{ new Color(255, 255, 255, 115), new Color(186, 230, 253, 45), new Color(255, 255, 255, 0) }
+                    (float) Math.max(8.0, boxW * 0.52),
+                    new float[]{ 0.0f, 0.65f, 1.0f },
+                    new Color[]{ new Color(255, 255, 255, 138), new Color(224, 242, 254, 52), new Color(255, 255, 255, 0) }
             ));
-            g.fill(shape);
+            g.fill(outerShape);
         }
 
-        // Animated diagonal hover shimmer ribbon gliding smoothly across the button
+        // 3e. Animated crystal hover refraction sweep (soft white prism ribbon across glass surface)
         if (shimmerProgress >= 0.0 && !clickRipple) {
             double sweepCenter = -boxW * 0.35 + shimmerProgress * (boxW * 1.7);
             double bandW = Math.max(14.0, boxW * 0.28);
@@ -626,71 +796,79 @@ public final class AssetBaker {
             );
             g.setPaint(new GradientPaint(
                     (float) (sweepCenter - bandW * 0.5), 0f, new Color(255, 255, 255, 0),
-                    (float) sweepCenter, (float) (boxH * 0.5), new Color(240, 249, 255, 86),
+                    (float) sweepCenter, (float) (boxH * 0.5), new Color(255, 255, 255, isLight ? 105 : 82),
                     true
             ));
             g.fillPolygon(band);
         }
 
-        // Subtle iridescent Fresnel top-edge glass refraction (white -> soft cyan -> whisper violet)
-        if (boxH >= 6 && boxW >= 8) {
+        // 3f. Micro prismatic chromatic dispersion rim (ultra-subtle ice-cyan top-left & lavender bottom-right)
+        if (boxW >= 16 && boxH >= 12) {
+            Shape innerPrism = createSquircleShape(
+                    1.15, 1.15,
+                    Math.max(1.0, boxW - 2.3), Math.max(1.0, boxH - 2.3),
+                    Math.max(0.0, r - 1.15)
+            );
             g.setPaint(new LinearGradientPaint(
-                    new Point2D.Double(0, 0.85),
-                    new Point2D.Double(boxW, 0.85),
-                    new float[]{ 0.0f, 0.25f, 0.55f, 0.82f, 1.0f },
+                    new Point2D.Double(0, 0),
+                    new Point2D.Double(boxW, boxH),
+                    new float[]{ 0.0f, 0.26f, 0.50f, 0.76f, 1.0f },
                     new Color[]{
-                            new Color(255, 255, 255, 32),
-                            new Color(255, 255, 255, emphasizeHover ? 195 : 155),
-                            new Color(224, 242, 254, emphasizeHover ? 165 : 125),
-                            new Color(233, 213, 255, emphasizeHover ? 135 : 95),
-                            new Color(255, 255, 255, 28)
+                            new Color(125, 211, 252, emphasizeHover ? 96 : 62),
+                            new Color(255, 255, 255, emphasizeHover ? 54 : 30),
+                            new Color(255, 255, 255, 0),
+                            new Color(232, 121, 249, emphasizeHover ? 48 : 30),
+                            new Color(196, 181, 253, emphasizeHover ? 72 : 48)
                     }
             ));
-            g.setStroke(new BasicStroke(0.95f));
-            g.draw(new Line2D.Double(Math.max(1.0, r * 0.3), 0.9, boxW - Math.max(1.0, r * 0.3), 0.9));
-        }
-
-        // Delicate recessed dark inner rim for crystal legibility over bright sky/clouds
-        if (boxW >= 12 && boxH >= 10) {
-            g.setColor(new Color(0, 0, 0, 34));
-            g.setStroke(new BasicStroke(0.7f));
-            g.draw(new RoundRectangle2D.Double(
-                    1.2, 1.2, Math.max(1.0, boxW - 2.4), Math.max(1.0, boxH - 2.4),
-                    Math.max(0.0, (r - 1.0) * 2.0), Math.max(0.0, (r - 1.0) * 2.0)));
+            g.setStroke(new BasicStroke(0.72f));
+            g.draw(innerPrism);
         }
 
         g.setClip(null);
 
-        // 4. Refined translucent Fresnel cut-glass outer border (luminous top -> delicate translucent sides/base)
+        // 4. Directional Specular Crystal Rim (bright top-left -> fading transparent mid-sides -> caustic lower-right)
+        // Replaces the uniform 4-sided plastic stroke!
         if (border != null && borderWidth > 0 && border.alpha() > 0) {
-            float half = borderWidth / 2.0f;
+            float strokeW = Math.max(0.8f, Math.min(1.35f, borderWidth * 0.88f));
+            double inset = strokeW * 0.5;
+            Shape rimShape = createSquircleShape(
+                    inset, inset,
+                    Math.max(1.0, boxW - strokeW), Math.max(1.0, boxH - strokeW),
+                    Math.max(0.0, r - inset)
+            );
+
+            // Hairline contrast separator on bright sky/snow for Clear Light glass (almost invisible, prevents wash-out)
+            if (isLight) {
+                g.setColor(new Color(15, 23, 42, emphasizeHover ? 36 : 24));
+                g.setStroke(new BasicStroke(strokeW + 0.45f));
+                g.draw(rimShape);
+            }
+
             Color raw = border.toAwt();
-            Color topRim = mixWithWhite(raw, emphasizeHover ? 0.62f : 0.48f);
-            Color midRim = new Color(raw.getRed(), raw.getGreen(), raw.getBlue(),
-                    Math.min(raw.getAlpha(), emphasizeHover ? 210 : 152));
-            Color botRim = new Color(
-                    Math.min(255, (raw.getRed() + 255) / 2),
-                    Math.min(255, (raw.getGreen() + 255) / 2),
-                    Math.min(255, (raw.getBlue() + 255) / 2),
-                    Math.min(raw.getAlpha(), emphasizeHover ? 165 : 112));
+            Color topLeft = mixWithWhite(raw, isLight ? 0.82f : 0.68f);
+            Color botRight = mixWithWhite(raw, isLight ? 0.65f : 0.45f);
+            int topAlpha = Math.min(250, emphasizeHover ? 248 : (isLight ? 236 : 196));
+            int midAlpha = isLight ? (emphasizeHover ? 46 : 26) : (emphasizeHover ? 34 : 18);
+            int botAlpha = Math.min(210, emphasizeHover ? 185 : (isLight ? 148 : 96));
+
             g.setPaint(new LinearGradientPaint(
                     new Point2D.Double(0, 0),
-                    new Point2D.Double(0, boxH),
-                    new float[]{ 0.0f, 0.55f, 1.0f },
+                    new Point2D.Double(boxW, boxH),
+                    new float[]{ 0.0f, 0.28f, 0.50f, 0.74f, 1.0f },
                     new Color[]{
-                            new Color(topRim.getRed(), topRim.getGreen(), topRim.getBlue(), Math.min(245, emphasizeHover ? 245 : 210)),
-                            midRim,
-                            botRim
+                            new Color(topLeft.getRed(), topLeft.getGreen(), topLeft.getBlue(), topAlpha),
+                            new Color(topLeft.getRed(), topLeft.getGreen(), topLeft.getBlue(), Math.max(midAlpha, topAlpha / 3)),
+                            new Color(raw.getRed(), raw.getGreen(), raw.getBlue(), midAlpha),
+                            new Color(botRight.getRed(), botRight.getGreen(), botRight.getBlue(), Math.max(midAlpha, botAlpha / 2)),
+                            new Color(botRight.getRed(), botRight.getGreen(), botRight.getBlue(), botAlpha)
                     }
             ));
-            g.setStroke(new BasicStroke(Math.max(0.85f, borderWidth * 0.9f)));
-            g.draw(new RoundRectangle2D.Double(
-                    half, half,
-                    Math.max(1.0, boxW - borderWidth), Math.max(1.0, boxH - borderWidth),
-                    r * 2.0, r * 2.0));
+            g.setStroke(new BasicStroke(strokeW));
+            g.draw(rimShape);
         }
 
-        // 5. Ultra-subtle organic 1px frosted micro-grain directly on raster (imperceptible individually, silky frosted feel)
+        // 5. Imperceptible 1px high-frequency organic frosted luminosity variation (silky optical frost)
         if (pxW >= 32 && pxH >= 28) {
             applyOrganicFrostNoise(img, (int) (boxW * HIDPI_SCALE), (int) (boxH * HIDPI_SCALE));
         }
@@ -701,9 +879,15 @@ public final class AssetBaker {
     }
 
     /**
-     * Fast 3-pass separable box blur approximating a true Gaussian kernel for silky-smooth glass shadows.
+     * Returns true when the glass surface uses a light/clear palette (luminance &gt;= 0.52).
      */
-    private static BufferedImage boxBlur3Pass(BufferedImage src, int radius) {
+    public static boolean isLightColor(UiColor c) {
+        if (c == null) return false;
+        double lum = (0.299 * c.red() + 0.587 * c.green() + 0.114 * c.blue()) / 255.0;
+        return lum >= 0.52;
+    }
+
+    private static BufferedImage boxBlurGaussian(BufferedImage src, int radius, int shadowRgb) {
         int w = src.getWidth();
         int h = src.getHeight();
         int[] cur = src.getRGB(0, 0, w, h, null, 0, w);
@@ -711,7 +895,6 @@ public final class AssetBaker {
         int window = radius * 2 + 1;
 
         for (int pass = 0; pass < 2; pass++) {
-            // Horizontal pass (alpha only — shadow RGB is constant dark navy)
             for (int y = 0; y < h; y++) {
                 int row = y * w;
                 int sumA = 0;
@@ -721,13 +904,12 @@ public final class AssetBaker {
                 }
                 for (int x = 0; x < w; x++) {
                     int avgA = sumA / window;
-                    tmp[row + x] = (avgA << 24) | 0x020614;
+                    tmp[row + x] = (avgA << 24) | shadowRgb;
                     int remX = Math.max(0, x - radius);
                     int addX = Math.min(w - 1, x + radius + 1);
                     sumA += ((cur[row + addX] >>> 24) & 0xFF) - ((cur[row + remX] >>> 24) & 0xFF);
                 }
             }
-            // Vertical pass
             for (int x = 0; x < w; x++) {
                 int sumA = 0;
                 for (int ky = -radius; ky <= radius; ky++) {
@@ -736,7 +918,7 @@ public final class AssetBaker {
                 }
                 for (int y = 0; y < h; y++) {
                     int avgA = sumA / window;
-                    cur[y * w + x] = (avgA << 24) | 0x020614;
+                    cur[y * w + x] = (avgA << 24) | shadowRgb;
                     int remY = Math.max(0, y - radius);
                     int addY = Math.min(h - 1, y + radius + 1);
                     sumA += ((tmp[addY * w + x] >>> 24) & 0xFF) - ((tmp[remY * w + x] >>> 24) & 0xFF);
@@ -748,10 +930,6 @@ public final class AssetBaker {
         return out;
     }
 
-    /**
-     * Applies imperceptible 1px high-frequency organic frosted luminosity variation (+/- 3 levels)
-     * to opaque glass interior pixels — eliminates flat banding without any visible dot grid.
-     */
     private static void applyOrganicFrostNoise(BufferedImage img, int maxW, int maxH) {
         int seed = (maxW * 73856093) ^ (maxH * 19349663) ^ 0x27D4EB2D;
         int w = Math.min(img.getWidth() - 2, maxW - 2);
@@ -760,9 +938,9 @@ public final class AssetBaker {
             for (int x = 3; x < w; x++) {
                 int argb = img.getRGB(x, y);
                 int a = (argb >>> 24) & 0xFF;
-                if (a < 140) continue;
+                if (a < 64) continue;
                 seed = seed * 1664525 + 1013904223;
-                int delta = ((seed >>> 29) & 0x7) - 3; // -3..+4
+                int delta = ((seed >>> 30) & 0x3) - 1; // -1..+2 silky subtle frost
                 if (delta == 0) continue;
                 int r = clampByte(((argb >>> 16) & 0xFF) + delta);
                 int g = clampByte(((argb >>> 8) & 0xFF) + delta);
@@ -846,6 +1024,14 @@ public final class AssetBaker {
         int g = Math.min(255, Math.max(0, Math.round(c.green() * factor)));
         int b = Math.min(255, Math.max(0, Math.round(c.blue() * factor)));
         return new UiColor((c.alpha() << 24) | (r << 16) | (g << 8) | b);
+    }
+
+    private static UiColor shiftAlphaAndTone(UiColor c, float toneFactor, float alphaFactor) {
+        int a = Math.min(255, Math.max(0, Math.round(c.alpha() * alphaFactor)));
+        int r = Math.min(255, Math.max(0, Math.round(c.red() * toneFactor)));
+        int g = Math.min(255, Math.max(0, Math.round(c.green() * toneFactor)));
+        int b = Math.min(255, Math.max(0, Math.round(c.blue() * toneFactor)));
+        return new UiColor((a << 24) | (r << 16) | (g << 8) | b);
     }
 
     public static int computeAdvance(BufferedImage img) {

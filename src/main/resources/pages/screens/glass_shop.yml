@@ -1,6 +1,6 @@
 # ==============================================================================
-#  atUI Sample SCREEN: Cửa hàng Liquid Glass 2.0 phân trang (/atui open glass_shop)
-#  - Lăn chuột để chuyển trang 1/2 • Click vật phẩm để mở hộp thoại xác nhận mua
+#  atUI v3.0 Sample SCREEN: Cửa hàng iOS 26 Clear Liquid Glass (/atui open glass_shop)
+#  - Thẻ kính pha lê trong suốt đồng tâm + Nút viên thuốc iOS + Primary Blue CTA
 # ==============================================================================
 id: glass_shop
 title: "Cửa hàng Liquid Glass"
@@ -17,22 +17,22 @@ canvas:
 elements:
   - id: shop_win
     type: panel
-    x: 76
-    y: 24
-    width: 328
-    height: 220
+    x: 74
+    y: 22
+    width: 332
+    height: 222
     z: 1
-    color: "#D8091224"
-    gradient-end: "#E612213B"
-    border-color: "#B593C5FD"
+    color: "#A4F8FBFF"
+    gradient-end: "#8CEBF2FC"
+    border-color: "#FFFFFFFF"
     border-width: 1
-    radius: 12
+    radius: 16
     shadow: true
 
   - id: hdr_icon
     type: item_icon
     x: 90
-    y: 32
+    y: 31
     size: 20
     z: 4
     material: emerald
@@ -42,55 +42,57 @@ elements:
   - id: hdr_title
     type: text
     x: 116
-    y: 37
+    y: 36
     z: 4
-    text: "<gradient:#7dd3fc:#c084fc>CỬA HÀNG LIQUID GLASS • TRANG %scroll_page%/2</gradient>"
+    text: "Cửa hàng vật phẩm  •  Trang %scroll_page%/2"
     size: 8
-    color: "#BAE6FD"
+    color: "#FF0F172A"
     bold: true
 
   - id: btn_close
     type: button
     x: 374
-    y: 34
+    y: 32
     width: 18
-    height: 16
+    height: 18
     z: 4
     label: "✕"
     size: 8
-    color: "#B87F1D1D"
-    hover-color: "#EEEF4444"
-    border-color: "#AAEF4444"
-    hover-border-color: "#FFFCA5A5"
-    radius: 5
-    tooltip: "<red>Đóng cửa hàng</red>"
+    label-color: "#FF334155"
+    hover-label-color: "#FFFFFFFF"
+    color: "#78FFFFFF"
+    hover-color: "#DCFF3B30"
+    border-color: "#FFFFFFFF"
+    hover-border-color: "#FFFFFFFF"
+    radius: 9
+    tooltip: "Đóng cửa hàng"
     on-click:
       - "[close]"
 
   - id: hdr_divider
     type: panel
-    x: 88
-    y: 58
-    width: 304
+    x: 90
+    y: 57
+    width: 300
     height: 1
     z: 2
-    color: "#44BAE6FD"
+    color: "#220F172A"
     radius: 0
 
   # ─── Trang 1 (%scroll% == 0): Trang bị & Vũ khí ─────────────────────────
   - id: card_sword
     type: panel
     x: 90
-    y: 67
+    y: 66
     width: 146
     height: 60
     z: 2
     visible-if: "%scroll% == 0"
-    color: "#C40E1C36"
-    gradient-end: "#D8162B4E"
-    border-color: "#997DD3FC"
+    color: "#68FFFFFF"
+    gradient-end: "#4CEEF5FF"
+    border-color: "#FFFFFFFF"
     border-width: 1
-    radius: 9
+    radius: 11
     shadow: true
 
   - id: ico_sword
@@ -110,51 +112,56 @@ elements:
     y: 75
     z: 3
     visible-if: "%scroll% == 0"
-    text: "<aqua>Kiếm Kim Cương</aqua>"
+    text: "Kiếm Kim Cương"
     size: 7
+    color: "#FF0F172A"
     bold: true
 
   - id: price_sword
     type: text
     x: 130
-    y: 87
+    y: 86
     z: 3
     visible-if: "%scroll% == 0"
-    text: ":coin: <gold>1,500 Xu</gold>"
+    text: ":coin: 1,500 Xu"
     size: 7
+    color: "#FFB45309"
+    bold: true
 
   - id: buy_sword
     type: button
     x: 130
-    y: 101
+    y: 100
     width: 96
     height: 18
     z: 4
     visible-if: "%scroll% == 0"
     label: "Mua ngay"
     size: 7
-    color: "#D80284C7"
-    hover-color: "#F00EA5E9"
-    border-color: "#AA7DD3FC"
+    label-color: "#FF007AFF"
+    hover-label-color: "#FFFFFFFF"
+    color: "#88FFFFFF"
+    hover-color: "#E0007AFF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 5
-    tooltip: ":sword: <aqua>Kiếm Kim Cương Sắc Bén V</aqua>"
+    radius: 9
+    tooltip: ":sword: Kiếm Kim Cương Sắc Bén V"
     on-click:
       - "[confirm] <aqua>Xác nhận mua</aqua> | <gray>Mua <aqua>Kiếm Kim Cương</aqua> với giá <gold>1,500 Xu</gold>?</gray> | <green>Mua ngay</green> | <gray>Hủy</gray> | [message] <green>✦ Đã mua Kiếm Kim Cương thành công!</green>"
 
   - id: card_apple
     type: panel
     x: 244
-    y: 67
+    y: 66
     width: 146
     height: 60
     z: 2
     visible-if: "%scroll% == 0"
-    color: "#C4181930"
-    gradient-end: "#D824223E"
-    border-color: "#99FCD34D"
+    color: "#68FFFFFF"
+    gradient-end: "#4CEEF5FF"
+    border-color: "#FFFFFFFF"
     border-width: 1
-    radius: 9
+    radius: 11
     shadow: true
 
   - id: ico_apple
@@ -174,57 +181,62 @@ elements:
     y: 75
     z: 3
     visible-if: "%scroll% == 0"
-    text: "<gold>Táo Vàng VIP</gold>"
+    text: "Táo Vàng VIP"
     size: 7
+    color: "#FF0F172A"
     bold: true
 
   - id: price_apple
     type: text
     x: 284
-    y: 87
+    y: 86
     z: 3
     visible-if: "%scroll% == 0"
-    text: ":coin: <gold>800 Xu</gold>"
+    text: ":coin: 800 Xu"
     size: 7
+    color: "#FFB45309"
+    bold: true
 
   - id: buy_apple
     type: button
     x: 284
-    y: 101
+    y: 100
     width: 96
     height: 18
     z: 4
     visible-if: "%scroll% == 0"
     label: "Mua ngay"
     size: 7
-    color: "#D8D97706"
-    hover-color: "#F5F59E0B"
-    border-color: "#AAFDE047"
+    label-color: "#FF007AFF"
+    hover-label-color: "#FFFFFFFF"
+    color: "#88FFFFFF"
+    hover-color: "#E0007AFF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 5
-    tooltip: ":heart: <gold>Hồi phục tức thì & Hấp thụ IV</gold>"
+    radius: 9
+    tooltip: ":heart: Hồi phục tức thì & Hấp thụ IV"
     on-click:
       - "[confirm] <gold>Xác nhận mua</gold> | <gray>Mua <gold>Táo Vàng VIP</gold> với giá <gold>800 Xu</gold>?</gray> | <green>Mua ngay</green> | <gray>Hủy</gray> | [message] <green>✦ Đã mua Táo Vàng VIP!</green>"
 
   - id: card_star
     type: panel
     x: 90
-    y: 135
+    y: 134
     width: 300
     height: 56
     z: 2
     visible-if: "%scroll% == 0"
-    color: "#CC140F32"
-    gradient-end: "#DE22164C"
-    border-color: "#AAD8B4FE"
+    color: "#74FFFFFF"
+    gradient-end: "#58F2ECFF"
+    border-color: "#FFFFFFFF"
     border-width: 1
-    radius: 9
+    radius: 11
     shadow: true
 
   - id: ico_star
     type: item_icon
     x: 100
-    y: 149
+    y: 148
     size: 28
     z: 3
     visible-if: "%scroll% == 0"
@@ -235,38 +247,42 @@ elements:
   - id: txt_star
     type: text
     x: 136
-    y: 147
+    y: 146
     z: 3
     visible-if: "%scroll% == 0"
-    text: "<gradient:#f0abfc:#7dd3fc>GÓI ĐẶC QUYỀN SAO NETHER</gradient>"
+    text: "Gói Đặc Quyền Sao Nether"
     size: 8
+    color: "#FF0F172A"
     bold: true
 
   - id: desc_star
     type: text
     x: 136
-    y: 162
+    y: 161
     z: 3
     visible-if: "%scroll% == 0"
-    text: ":spark: <gray>Hiệu ứng cánh & 3 Waypoint VIP</gray>"
+    text: ":spark: Hiệu ứng cánh & 3 Waypoint VIP"
     size: 7
+    color: "#FF475569"
 
   - id: buy_star
     type: button
-    x: 312
-    y: 152
-    width: 70
+    x: 310
+    y: 151
+    width: 72
     height: 22
     z: 4
     visible-if: "%scroll% == 0"
     label: ":coin: 5,000"
     size: 7
-    color: "#DC7C3AED"
-    hover-color: "#F5A855F7"
-    border-color: "#CCE9D5FF"
+    label-color: "#FFFFFFFF"
+    hover-label-color: "#FFFFFFFF"
+    color: "#DC007AFF"
+    hover-color: "#F00A84FF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 6
-    tooltip: ":crown: <light_purple>Vật phẩm giới hạn mùa giải</light_purple>"
+    radius: 11
+    tooltip: ":crown: Vật phẩm giới hạn mùa giải"
     on-click:
       - "[confirm] <light_purple>Mua Sao Nether?</light_purple> | <gray>Xác nhận đổi <gold>5,000 Xu</gold> lấy Sao Nether?</gray> | <green>Đồng ý</green> | <gray>Hủy</gray> | [message] <light_purple>★ Chúc mừng bạn sở hữu Sao Nether!</light_purple>"
 
@@ -274,22 +290,22 @@ elements:
   - id: card_book
     type: panel
     x: 90
-    y: 67
+    y: 66
     width: 300
     height: 58
     z: 2
     visible-if: "%scroll% == 1"
-    color: "#CC161133"
-    gradient-end: "#DE241B4D"
-    border-color: "#AAC4B5FD"
+    color: "#68FFFFFF"
+    gradient-end: "#4CEEF5FF"
+    border-color: "#FFFFFFFF"
     border-width: 1
-    radius: 9
+    radius: 11
     shadow: true
 
   - id: ico_book
     type: item_icon
     x: 100
-    y: 82
+    y: 81
     size: 28
     z: 3
     visible-if: "%scroll% == 1"
@@ -300,50 +316,53 @@ elements:
   - id: txt_book
     type: text
     x: 136
-    y: 80
+    y: 79
     z: 3
     visible-if: "%scroll% == 1"
-    text: "<light_purple>Sách Phù Phép Sửa Chữa (Mending)</light_purple>"
+    text: "Sách Phù Phép Sửa Chữa (Mending)"
     size: 8
+    color: "#FF0F172A"
     bold: true
 
   - id: buy_book
     type: button
     x: 136
-    y: 96
+    y: 95
     width: 112
     height: 20
     z: 4
     visible-if: "%scroll% == 1"
     label: ":coin: Mua — 2,200 Xu"
     size: 7
-    color: "#D86D28D9"
-    hover-color: "#F58B5CF6"
-    border-color: "#AAC4B5FD"
+    label-color: "#FFFFFFFF"
+    hover-label-color: "#FFFFFFFF"
+    color: "#DC007AFF"
+    hover-color: "#F00A84FF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 6
+    radius: 10
     on-click:
       - "[message] <light_purple>✦ Đã mua Sách Mending!</light_purple>"
 
   - id: card_xp
     type: panel
     x: 90
-    y: 133
+    y: 132
     width: 300
     height: 58
     z: 2
     visible-if: "%scroll% == 1"
-    color: "#CC0A221B"
-    gradient-end: "#DE0F3328"
-    border-color: "#AA6EE7B7"
+    color: "#68FFFFFF"
+    gradient-end: "#4CEEF5FF"
+    border-color: "#FFFFFFFF"
     border-width: 1
-    radius: 9
+    radius: 11
     shadow: true
 
   - id: ico_xp
     type: item_icon
     x: 100
-    y: 148
+    y: 147
     size: 28
     z: 3
     visible-if: "%scroll% == 1"
@@ -354,79 +373,101 @@ elements:
   - id: txt_xp
     type: text
     x: 136
-    y: 146
+    y: 145
     z: 3
     visible-if: "%scroll% == 1"
-    text: "<green>Bộ 64 Lọ Kinh Nghiệm</green>"
+    text: "Bộ 64 Lọ Kinh Nghiệm"
     size: 8
+    color: "#FF0F172A"
     bold: true
 
   - id: buy_xp
     type: button
     x: 136
-    y: 162
+    y: 161
     width: 112
     height: 20
     z: 4
     visible-if: "%scroll% == 1"
     label: ":coin: Mua — 450 Xu"
     size: 7
-    color: "#D8059669"
-    hover-color: "#F510B981"
-    border-color: "#AA6EE7B7"
+    label-color: "#FF007AFF"
+    hover-label-color: "#FFFFFFFF"
+    color: "#88FFFFFF"
+    hover-color: "#E0007AFF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 6
+    radius: 10
     on-click:
       - "[message] <green>✦ Đã mua 64 Lọ Kinh Nghiệm!</green>"
 
-  # ─── Thanh chuyển trang ────────────────────────────────────────────────
+  # ─── Thanh điều hướng Floating Capsule Pill ────────────────────────────
+  - id: nav_pill_bg
+    type: panel
+    x: 102
+    y: 203
+    width: 276
+    height: 26
+    z: 2
+    color: "#240F172A"
+    border-color: "#99FFFFFF"
+    border-width: 1
+    radius: 13
+    shadow: false
+
   - id: btn_prev
     type: button
-    x: 90
-    y: 204
-    width: 92
-    height: 22
+    x: 106
+    y: 206
+    width: 84
+    height: 20
     z: 4
-    label: "← Trang 1"
+    label: "Trang 1"
     size: 7
-    color: "#B814223B"
-    hover-color: "#E02563EB"
-    border-color: "#6694A3B8"
-    hover-border-color: "#FF93C5FD"
-    radius: 6
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#C4FFFFFF"
+    hover-color: "#EBFFFFFF"
+    border-color: "#FFFFFFFF"
+    hover-border-color: "#FFFFFFFF"
+    radius: 10
     on-click:
       - "[scroll] 0"
 
   - id: btn_back_main
     type: button
-    x: 194
-    y: 204
-    width: 92
-    height: 22
+    x: 196
+    y: 206
+    width: 88
+    height: 20
     z: 4
-    label: ":compass: Menu chính"
+    label: ":compass: Menu"
     size: 7
-    color: "#B814223B"
-    hover-color: "#E00284C7"
-    border-color: "#997DD3FC"
+    label-color: "#FF0F172A"
+    hover-label-color: "#FF007AFF"
+    color: "#74FFFFFF"
+    hover-color: "#D4FFFFFF"
+    border-color: "#AAFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 6
+    radius: 10
     on-click:
       - "[open] main_menu"
 
   - id: btn_next
     type: button
-    x: 298
-    y: 204
-    width: 92
-    height: 22
+    x: 290
+    y: 206
+    width: 84
+    height: 20
     z: 4
-    label: "Trang 2 →"
+    label: "Trang 2"
     size: 7
-    color: "#B814223B"
-    hover-color: "#E02563EB"
-    border-color: "#6694A3B8"
-    hover-border-color: "#FF93C5FD"
-    radius: 6
+    label-color: "#FF334155"
+    hover-label-color: "#FF007AFF"
+    color: "#44FFFFFF"
+    hover-color: "#D4FFFFFF"
+    border-color: "#99FFFFFF"
+    hover-border-color: "#FFFFFFFF"
+    radius: 10
     on-click:
       - "[scroll] 1"

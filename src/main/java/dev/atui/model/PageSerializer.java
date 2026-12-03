@@ -32,6 +32,9 @@ public final class PageSerializer {
         yaml.set("close-on-sneak", page.closeOnSneak());
         yaml.set("dim-background", page.dimBackground());
         yaml.set("movable", page.movable());
+        if (page.adaptiveGlass()) {
+            yaml.set("adaptive-glass", true);
+        }
         if (page.maxScroll() > 0) {
             yaml.set("max-scroll", page.maxScroll());
         }

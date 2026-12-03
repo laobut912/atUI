@@ -1,6 +1,6 @@
 # ==============================================================================
-#  atUI Sample SCREEN: Hồ sơ nhân vật RPG Liquid Glass 2.0 (/atui open rpg_profile)
-#  - 3 Vòng tròn chỉ số Liquid Glass (Radial Gauge) + Avatar 32px + 5 Slot Trang bị
+#  atUI v3.0 Sample SCREEN: Hồ sơ nhân vật kiểu Apple Fitness / iOS 26 Clear Glass
+#  - 3 Vòng tròn kính pha lê trong suốt (Radial Gauge) + Avatar 32px + 5 Ô trang bị
 # ==============================================================================
 id: rpg_profile
 title: "Hồ sơ nhân vật"
@@ -16,16 +16,16 @@ canvas:
 elements:
   - id: profile_card
     type: panel
-    x: 84
+    x: 82
     y: 20
-    width: 312
+    width: 316
     height: 230
     z: 1
-    color: "#D8091224"
-    gradient-end: "#E612213B"
-    border-color: "#B593C5FD"
+    color: "#A4F8FBFF"
+    gradient-end: "#8CEBF2FC"
+    border-color: "#FFFFFFFF"
     border-width: 1
-    radius: 12
+    radius: 16
     shadow: true
 
   - id: avatar_frame
@@ -35,11 +35,11 @@ elements:
     width: 42
     height: 42
     z: 2
-    color: "#CC0F1D36"
-    gradient-end: "#DC192E52"
-    border-color: "#AA93C5FD"
+    color: "#7CFFFFFF"
+    gradient-end: "#62EAF2FC"
+    border-color: "#FFFFFFFF"
     border-width: 1
-    radius: 9
+    radius: 11
     shadow: true
 
   - id: avatar_big
@@ -55,8 +55,9 @@ elements:
     x: 150
     y: 34
     z: 3
-    text: ":crown: <gradient:#7dd3fc:#c084fc>%player_name%</gradient>"
+    text: ":crown: %player_name%"
     size: 10
+    color: "#FF0F172A"
     bold: true
 
   - id: ply_meta
@@ -64,46 +65,50 @@ elements:
     x: 150
     y: 50
     z: 3
-    text: ":star: <gold>Cấp %player_level%</gold> <gray>• Thế giới:</gray> <aqua>%player_world%</aqua>"
+    text: ":star: Cấp %player_level%  •  Thế giới: %player_world%"
     size: 7
+    color: "#FF334155"
 
   - id: ply_biome
     type: text
     x: 150
     y: 62
     z: 3
-    text: ":compass: <green>%player_biome%</green> <gray>• Ping:</gray> <gold>%player_ping%ms</gold>"
+    text: ":compass: %player_biome%  •  Ping: %player_ping%ms"
     size: 7
+    color: "#FF475569"
 
   - id: btn_x
     type: button
     x: 366
     y: 32
     width: 18
-    height: 16
+    height: 18
     z: 4
     label: "✕"
     size: 8
-    color: "#B87F1D1D"
-    hover-color: "#EEEF4444"
-    border-color: "#AAEF4444"
-    hover-border-color: "#FFFCA5A5"
-    radius: 5
-    tooltip: "<red>Đóng hồ sơ</red>"
+    label-color: "#FF334155"
+    hover-label-color: "#FFFFFFFF"
+    color: "#78FFFFFF"
+    hover-color: "#DCFF3B30"
+    border-color: "#FFFFFFFF"
+    hover-border-color: "#FFFFFFFF"
+    radius: 9
+    tooltip: "Đóng hồ sơ"
     on-click:
       - "[close]"
 
   - id: hdr_divider
     type: panel
-    x: 96
+    x: 98
     y: 82
-    width: 288
+    width: 284
     height: 1
     z: 2
-    color: "#44BAE6FD"
+    color: "#220F172A"
     radius: 0
 
-  # ─── 3 Vòng tròn chỉ số Liquid Glass (Radial Gauges) ───────────────────
+  # ─── 3 Vòng tròn kính pha lê Apple Fitness (Clear Light Disc) ──────────
   - id: gauge_hp
     type: radial_gauge
     x: 112
@@ -112,9 +117,9 @@ elements:
     z: 2
     value: "%player_health%"
     max: "%player_max_health%"
-    track-color: "#88192742"
-    fill-color: "#FFFB7185"
-    fill-end-color: "#FFE11D48"
+    track-color: "#55E2E8F0"
+    fill-color: "#FFFF2D55"
+    fill-end-color: "#FFFF6B81"
     thickness: 4
     steps: 24
     glass-center: true
@@ -128,7 +133,7 @@ elements:
     text: "%player_health%"
     size: 7
     align: CENTER
-    color: "#FECDD3"
+    color: "#FF0F172A"
     bold: true
 
   - id: gauge_hp_lbl
@@ -137,9 +142,11 @@ elements:
     y: 136
     width: 68
     z: 3
-    text: ":heart: <gray>Sinh lực</gray>"
+    text: ":heart: Sinh lực"
     size: 6
     align: CENTER
+    color: "#FF1E293B"
+    bold: true
 
   - id: gauge_xp
     type: radial_gauge
@@ -149,9 +156,9 @@ elements:
     z: 2
     value: "%player_exp_pct%"
     max: "100"
-    track-color: "#88192742"
-    fill-color: "#FF38BDF8"
-    fill-end-color: "#FF818CF8"
+    track-color: "#55E2E8F0"
+    fill-color: "#FF007AFF"
+    fill-end-color: "#FF5AC8FA"
     thickness: 4
     steps: 24
     glass-center: true
@@ -165,7 +172,7 @@ elements:
     text: "%player_exp_pct%%"
     size: 7
     align: CENTER
-    color: "#BAE6FD"
+    color: "#FF0F172A"
     bold: true
 
   - id: gauge_xp_lbl
@@ -174,9 +181,11 @@ elements:
     y: 136
     width: 68
     z: 3
-    text: ":bolt: <gray>Kinh nghiệm</gray>"
+    text: ":bolt: Kinh nghiệm"
     size: 6
     align: CENTER
+    color: "#FF1E293B"
+    bold: true
 
   - id: gauge_lv
     type: radial_gauge
@@ -186,9 +195,9 @@ elements:
     z: 2
     value: "%player_level%"
     max: "50"
-    track-color: "#88192742"
-    fill-color: "#FF34D399"
-    fill-end-color: "#FFFBBF24"
+    track-color: "#55E2E8F0"
+    fill-color: "#FF34C759"
+    fill-end-color: "#FFFFCC00"
     thickness: 4
     steps: 24
     glass-center: true
@@ -202,7 +211,7 @@ elements:
     text: "Lv.%player_level%"
     size: 7
     align: CENTER
-    color: "#A7F3D0"
+    color: "#FF0F172A"
     bold: true
 
   - id: gauge_lv_lbl
@@ -211,28 +220,31 @@ elements:
     y: 136
     width: 68
     z: 3
-    text: ":star: <gray>Đẳng cấp</gray>"
+    text: ":star: Đẳng cấp"
     size: 6
     align: CENTER
+    color: "#FF1E293B"
+    bold: true
 
   - id: mid_divider
     type: panel
-    x: 96
+    x: 98
     y: 150
-    width: 288
+    width: 284
     height: 1
     z: 2
-    color: "#33BAE6FD"
+    color: "#1E0F172A"
     radius: 0
 
-  # ─── 5 Slot Trang bị HiDPI đối xứng ────────────────────────────────────
+  # ─── 5 Slot Trang bị kính pha lê đối xứng ──────────────────────────────
   - id: equip_hdr
     type: text
     x: 98
     y: 156
     z: 3
-    text: ":spark: <aqua>Bộ trang bị tiêu biểu</aqua>"
+    text: ":spark: Bộ trang bị tiêu biểu"
     size: 7
+    color: "#FF0F172A"
     bold: true
 
   - id: slot_1
@@ -294,12 +306,14 @@ elements:
     z: 4
     label: ":coin: Mở Cửa hàng"
     size: 8
-    color: "#D80284C7"
-    hover-color: "#F00EA5E9"
-    border-color: "#AA7DD3FC"
+    label-color: "#FFFFFFFF"
+    hover-label-color: "#FFFFFFFF"
+    color: "#DC007AFF"
+    hover-color: "#F00A84FF"
+    border-color: "#FFFFFFFF"
     hover-border-color: "#FFFFFFFF"
-    radius: 7
-    tooltip: ":coin: <aqua>Chuyển sang Cửa hàng Liquid Glass</aqua>"
+    radius: 12
+    tooltip: ":coin: Chuyển sang Cửa hàng iOS Liquid Glass"
     on-click:
       - "[open] glass_shop"
 
@@ -310,12 +324,14 @@ elements:
     width: 138
     height: 24
     z: 4
-    label: "✕ Đóng hồ sơ"
+    label: "Đóng hồ sơ"
     size: 8
-    color: "#B87F1D1D"
-    hover-color: "#EEEF4444"
-    border-color: "#AAEF4444"
-    hover-border-color: "#FFFCA5A5"
-    radius: 7
+    label-color: "#FF0F172A"
+    hover-label-color: "#FFDC2626"
+    color: "#78FFFFFF"
+    hover-color: "#D0FFFFFF"
+    border-color: "#FFFFFFFF"
+    hover-border-color: "#FFFFFFFF"
+    radius: 12
     on-click:
       - "[close]"

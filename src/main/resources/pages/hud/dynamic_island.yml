@@ -1,0 +1,92 @@
+# ==============================================================================
+#  atUI v3.0 Sample HUD: iOS 26 Dynamic Island Pill (Thanh trạng thái nổi đỉnh màn hình)
+#  - Viên thuốc pha lê nổi siêu gọn chuẩn Apple Dynamic Island
+#  - Bật/tắt: /atui hud toggle dynamic_island  |  Đổi tông: /atui hud theme dynamic_island clear
+# ==============================================================================
+id: dynamic_island
+title: "iOS Dynamic Island"
+mode: HUD
+auto-open: true
+movable: true
+adaptive-glass: false
+refresh-ticks: 10
+canvas:
+  width: 480
+  height: 270
+
+themes:
+  default:
+    pill: "#B80A0E18"
+    pill_end: "#A4121928"
+    rim: "#CCFFFFFF"
+    text: "#FFFFFFFF"
+    muted: "#FFCBD5E1"
+    accent: "#FF5AC8FA"
+  clear:
+    pill: "#A2F8FBFF"
+    pill_end: "#8AEBF2FC"
+    rim: "#FFFFFFFF"
+    text: "#FF0F172A"
+    muted: "#FF475569"
+    accent: "#FF007AFF"
+  aurora:
+    pill: "#96140D2C"
+    pill_end: "#8422144A"
+    rim: "#CCE9D5FF"
+    text: "#FFFFFFFF"
+    muted: "#FFE9D5FF"
+    accent: "#FFF0ABFC"
+  emerald:
+    pill: "#94081E18"
+    pill_end: "#820D2E25"
+    rim: "#CCA7F3D0"
+    text: "#FFECFDF5"
+    muted: "#FFA7F3D0"
+    accent: "#FF34D399"
+
+elements:
+  - id: island_pill
+    type: panel
+    x: 162
+    y: 6
+    width: 156
+    height: 22
+    z: 1
+    color: "@pill"
+    gradient-end: "@pill_end"
+    border-color: "@rim"
+    border-width: 1
+    radius: 11
+    shadow: true
+
+  - id: island_left
+    type: text
+    x: 172
+    y: 12
+    z: 3
+    text: ":compass: %player_facing%"
+    size: 7
+    color: "@accent"
+    bold: true
+
+  - id: island_coords
+    type: text
+    x: 162
+    y: 12
+    width: 156
+    z: 3
+    text: "%player_x%, %player_y%, %player_z%"
+    size: 7
+    align: CENTER
+    color: "@text"
+    bold: true
+
+  - id: island_right
+    type: text
+    x: 308
+    y: 12
+    z: 3
+    text: ":ping: %player_ping%ms"
+    size: 7
+    align: RIGHT
+    color: "@muted"

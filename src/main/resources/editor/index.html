@@ -64,16 +64,16 @@
 
   /* Center Canvas */
   .viewport { position: relative; background: radial-gradient(circle at center, #131c31 0%, #070b14 80%); overflow: auto; display: flex; align-items: center; justify-content: center; padding: 24px; }
-  .canvas-frame { position: relative; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(148, 163, 184, 0.25); background: linear-gradient(180deg, #1b3152 0%, #2b4e70 42%, #2b3f2f 43%, #1a2720 100%); overflow: hidden; transform-origin: center center; transition: background 0.25s ease; }
-  .canvas-frame.sky-sunset { background: linear-gradient(180deg, #18204a 0%, #be7094 52%, #fbbf88 60%, #385e48 61%, #1a302a 100%); }
-  .canvas-frame.sky-daylight { background: linear-gradient(180deg, #60affa 0%, #cde8ff 56%, #5e9e54 57%, #305c34 100%); }
-  .canvas-frame.sky-night { background: linear-gradient(180deg, #070b1c 0%, #182244 58%, #12202e 59%, #09101a 100%); }
-  .canvas-frame.sky-cave { background: linear-gradient(180deg, #0d0f14 0%, #1b1f27 55%, #12141a 100%); }
-  .scroll-pill-preview { position: absolute; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; background: rgba(9,18,36,0.82); border: 1px solid rgba(186,230,253,0.65); box-shadow: 0 2px 8px rgba(0,0,0,0.45); pointer-events: none; z-index: 9990; }
-  .scroll-pill-dot { width: 5px; height: 5px; border-radius: 50%; background: rgba(148,163,184,0.45); }
-  .scroll-pill-dot.active { background: #ffffff; box-shadow: 0 0 6px #7dd3fc; }
+  .canvas-frame { position: relative; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(148, 163, 184, 0.25); background: linear-gradient(180deg, #3898f8 0%, #c4e8ff 54%, #eef6ff 56%, #bad4ee 100%); overflow: hidden; transform-origin: center center; transition: background 0.25s ease; }
+  .canvas-frame.sky-snow_day { background: linear-gradient(180deg, #3898f8 0%, #c4e8ff 54%, #eef6ff 56%, #bad4ee 100%); }
+  .canvas-frame.sky-sunset { background: linear-gradient(180deg, #222e62 0%, #d684a6 52%, #fdc68a 60%, #447254 61%, #224034 100%); }
+  .canvas-frame.sky-night { background: linear-gradient(180deg, #060a18 0%, #162040 58%, #101c2a 59%, #080e18 100%); }
+  .canvas-frame.sky-forest { background: linear-gradient(180deg, #4ca0ec 0%, #ace0f8 46%, #4a8a3e 48%, #224824 100%); }
+  .scroll-pill-preview { position: absolute; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: rgba(244,248,255,0.74); border: 1px solid rgba(255,255,255,0.88); backdrop-filter: blur(10px); box-shadow: 0 2px 10px rgba(15,23,42,0.22); pointer-events: none; z-index: 9990; }
+  .scroll-pill-dot { width: 5px; height: 5px; border-radius: 50%; background: rgba(15,23,42,0.34); }
+  .scroll-pill-dot.active { background: #007aff; box-shadow: 0 0 6px rgba(0,122,255,0.65); }
   .canvas-grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px); }
-  .canvas-dim { position: absolute; inset: 0; background: rgba(5, 8, 16, 0.56); pointer-events: none; }
+  .canvas-dim { position: absolute; inset: 0; background: rgba(10, 16, 28, 0.22); pointer-events: none; }
   .el-node { position: absolute; cursor: move; }
   .el-node.selected { outline: 1px solid #38bdf8; outline-offset: 0px; }
   .handle { position: absolute; width: 7px; height: 7px; background: #fff; border: 1px solid #0284c7; border-radius: 1px; z-index: 9999; }
@@ -85,7 +85,7 @@
   .handle[data-dir="s"]  { left: calc(50% - 3.5px); bottom: -4px; cursor: ns-resize; }
   .handle[data-dir="w"]  { left: -4px; top: calc(50% - 3.5px); cursor: ew-resize; }
   .handle[data-dir="e"]  { right: -4px; top: calc(50% - 3.5px); cursor: ew-resize; }
-  .tooltip-preview { position: absolute; pointer-events: none; color: #fde68a; background: rgba(8,15,30,0.94); border: 1px solid #38bdf8; border-radius: 4px; padding: 2px 7px; box-shadow: 0 4px 14px rgba(0,0,0,0.6); text-shadow: 0 1px 2px rgba(0,0,0,0.85); white-space: nowrap; z-index: 9998; }
+  .tooltip-preview { position: absolute; pointer-events: none; color: #0f172a; background: rgba(246,250,255,0.86); border: 1px solid rgba(255,255,255,0.92); backdrop-filter: blur(10px); border-radius: 999px; padding: 2px 8px; box-shadow: 0 4px 14px rgba(15,23,42,0.22); white-space: nowrap; z-index: 9998; }
   .icon-bar { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
   .icon-chip { padding: 2px 5px; font-size: 11px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-2); cursor: pointer; }
   .icon-chip:hover { border-color: var(--accent); background: var(--bg-3); }
@@ -135,7 +135,7 @@
 <div class="app">
   <div class="topbar">
     <span class="brand">atUI Studio</span>
-    <span id="versionBadge" class="badge">v2.0.0</span>
+    <span id="versionBadge" class="badge">v3.0.0</span>
     <div class="sep"></div>
     <button class="btn sm" onclick="addElement('panel')">+ Panel</button>
     <button class="btn sm" onclick="addElement('text')">+ Text</button>
@@ -202,10 +202,10 @@
     <div class="spacer"></div>
     <label>Bối cảnh:
       <select id="skySelect" onchange="state.skyMode = this.value; renderCanvas();">
-        <option value="sunset" selected>Hoàng hôn</option>
-        <option value="daylight">Ngày nắng</option>
+        <option value="snow_day" selected>Trời nắng / Tuyết</option>
+        <option value="sunset">Hoàng hôn</option>
         <option value="night">Đêm sao</option>
-        <option value="cave">Hang tối</option>
+        <option value="forest">Rừng rậm</option>
       </select>
     </label>
     <label>Snap:
@@ -318,7 +318,7 @@ const state = {
   tab: 'element',
   zoom: 2,
   snap: 2,
-  skyMode: 'sunset',
+  skyMode: 'snow_day',
   showGrid: true,
   hoverPreview: false,
   mockPreview: true,
@@ -378,7 +378,7 @@ async function bootstrap() {
     state.fonts = data.fonts && data.fonts.length ? data.fonts : ['bevietnam'];
     state.defaultFont = data.defaultFont || 'bevietnam';
     state.allowImageUpload = !!data.allowImageUpload;
-    document.getElementById('versionBadge').textContent = 'v' + (data.pluginVersion || '2.0.0');
+    document.getElementById('versionBadge').textContent = 'v' + (data.pluginVersion || '3.0.0');
     document.getElementById('actorInfo').textContent = 'Phiên: ' + (data.actor || 'Admin');
     document.getElementById('btnUploadPng').style.display = state.allowImageUpload ? '' : 'none';
     if (state.pages.length > 0) {
@@ -582,15 +582,15 @@ const ITEM_PREVIEW = {
 };
 
 function applyLiquidGlassPreview(div, borderHex, shadow, hoverShimmer, z) {
-  const bd = borderHex ? argbToCss(borderHex) : 'rgba(56,189,248,0.85)';
   const shadows = [
-    `inset 0 ${Math.max(1, z)}px 0 rgba(255,255,255,0.52)`,
-    `inset 0 ${-Math.max(1, z * 0.5)}px ${Math.max(2, 3 * z)}px rgba(186,230,253,0.14)`
+    `inset 0 ${Math.max(1, z)}px ${Math.max(2, 2 * z)}px rgba(255,255,255,0.72)`,
+    `inset 0 ${-Math.max(1, z * 0.6)}px ${Math.max(3, 3.5 * z)}px rgba(255,255,255,0.34)`,
+    `inset ${Math.max(1, z * 0.6)}px 0 ${Math.max(2, 2 * z)}px rgba(125,211,252,0.22)`
   ];
-  if (shadow) shadows.push(`0 ${3 * z}px ${8 * z}px rgba(2,6,23,0.55)`);
-  if (hoverShimmer) shadows.push(`0 0 ${5 * z}px ${bd}`);
+  if (shadow) shadows.push(`0 ${3 * z}px ${10 * z}px rgba(15,23,42,0.22)`);
+  if (hoverShimmer) shadows.push(`0 0 ${6 * z}px rgba(255,255,255,0.55)`);
   div.style.boxShadow = shadows.join(', ');
-  div.style.backdropFilter = 'blur(4px)';
+  div.style.backdropFilter = 'blur(12px) saturate(145%)';
 }
 
 function buildCanvasElement(el, z) {
@@ -748,10 +748,12 @@ function buildCanvasElement(el, z) {
     div.style.justifyContent = 'center';
     div.style.fontSize = Math.max(10, s * 0.58 * z) + 'px';
     if (el.slotFrame !== false) {
-      div.style.background = 'linear-gradient(180deg, rgba(10,18,34,0.86), rgba(20,34,59,0.92))';
-      div.style.borderRadius = (Math.max(3, s / 5) * z) + 'px';
-      div.style.border = `1px solid ${el.glint ? '#c084fc' : '#475569'}`;
-      applyLiquidGlassPreview(div, el.glint ? '#FFC084FC' : '#FF475569', true, !!el.glint, z);
+      div.style.background = el.glint
+        ? 'linear-gradient(180deg, rgba(246,236,255,0.68), rgba(230,220,250,0.52))'
+        : 'linear-gradient(180deg, rgba(255,255,255,0.64), rgba(232,240,252,0.48))';
+      div.style.borderRadius = (Math.max(4, s / 4) * z) + 'px';
+      div.style.border = `1px solid rgba(255,255,255,0.86)`;
+      applyLiquidGlassPreview(div, '#FFFFFFFF', true, !!el.glint, z);
     }
     div.textContent = ITEM_PREVIEW[el.material] || '💠';
   } else if (el.type === 'radial_gauge') {
@@ -776,7 +778,7 @@ function buildCanvasElement(el, z) {
     const tipX = cx + r * Math.cos(angle);
     const tipY = cy + r * Math.sin(angle);
     const centerDisk = el.glassCenter !== false
-      ? `<circle cx="${cx}" cy="${cy}" r="${Math.max(2, r - thick * 0.65)}" fill="rgba(10,19,38,0.72)" stroke="rgba(186,230,253,0.28)" stroke-width="${Math.max(1, z * 0.5)}" />`
+      ? `<circle cx="${cx}" cy="${cy}" r="${Math.max(2, r - thick * 0.65)}" fill="rgba(255,255,255,0.58)" stroke="rgba(255,255,255,0.85)" stroke-width="${Math.max(1, z * 0.5)}" />`
       : '';
     div.innerHTML = `<svg width="${px}" height="${px}" viewBox="0 0 ${px} ${px}" style="overflow:visible;filter:drop-shadow(0 ${2*z}px ${4*z}px rgba(2,6,23,0.5))">
       <defs><linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>
@@ -899,6 +901,7 @@ function renderInspector() {
         <div class="field"><label>Max Players (Shared)</label><input type="number" min="1" max="16" value="${p.maxPlayers || 2}" oninput="updatePageField('maxPlayers', Number(this.value))" /></div>
       </div>
       <div class="check-row"><input type="checkbox" id="chkAutoOpen" ${p.autoOpen?'checked':''} onchange="updatePageField('autoOpen', this.checked)" /><label for="chkAutoOpen">Tự động mở khi vào server (HUD)</label></div>
+      <div class="check-row"><input type="checkbox" id="chkAdaptive" ${p.adaptiveGlass?'checked':''} onchange="updatePageField('adaptiveGlass', this.checked)" /><label for="chkAdaptive">Adaptive Glass (Tự thích ứng Ngày sáng / Đêm tối)</label></div>
       <div class="check-row"><input type="checkbox" id="chkShared" ${p.shared?'checked':''} onchange="updatePageField('shared', this.checked)" /><label for="chkShared">Phiên nhiều người chơi (shared: true)</label></div>
       <div class="check-row"><input type="checkbox" id="chkDim" ${p.dimBackground?'checked':''} onchange="updatePageField('dimBackground', this.checked)" /><label for="chkDim">Làm tối nền phía sau (SCREEN)</label></div>
       <div class="check-row"><input type="checkbox" id="chkSneak" ${p.closeOnSneak?'checked':''} onchange="updatePageField('closeOnSneak', this.checked)" /><label for="chkSneak">Nhấn Shift để đóng (SCREEN)</label></div>
@@ -1171,16 +1174,16 @@ function addElement(type) {
   const cy = Math.round(p.canvasHeight / 2) - 16;
 
   const templates = {
-    panel: { id, type: 'panel', x: cx, y: cy, width: 120, height: 64, zIndex: maxZ + 1, visibleIf: '', style: 'GLASS', fillColor: '#CC091224', gradientEndColor: '#DC12203A', borderColor: '#A893C5FD', borderWidth: 1, cornerRadius: 10, shadow: true },
-    text: { id, type: 'text', x: cx, y: cy, width: 120, height: 9, zIndex: maxZ + 1, visibleIf: '', text: ':spark: <gradient:#7dd3fc:#c084fc>Văn bản mới</gradient>', font: state.defaultFont, fontSize: 9, align: 'LEFT', color: '#FFFFFFFF', bold: false, shadow: true },
-    button: { id, type: 'button', x: cx, y: cy, width: 110, height: 24, zIndex: maxZ + 1, visibleIf: '', style: 'GLASS', label: ':star: Nút bấm', font: state.defaultFont, fontSize: 8, labelColor: '#FFE2E8F0', hoverLabelColor: '#FFFFFFFF', fillColor: '#CC12233E', hoverFillColor: '#EB0284C7', borderColor: '#997DD3FC', hoverBorderColor: '#FFFFFFFF', borderWidth: 1, cornerRadius: 7, tooltip: '', clickSound: '', onClick: ['[message] <aqua>Đã bấm nút!</aqua>'] },
-    progress_bar: { id, type: 'progress_bar', x: cx, y: cy, width: 100, height: 8, zIndex: maxZ + 1, visibleIf: '', valueExpr: '%player_health%', maxExpr: '%player_max_health%', backgroundColor: '#B80F1B30', fillColor: '#FF38BDF8', fillEndColor: '#FF818CF8', borderColor: '#A893C5FD', cornerRadius: 4, steps: 20, segments: 10, trailing: true },
-    radial_gauge: { id, type: 'radial_gauge', x: cx, y: cy, size: 42, width: 42, height: 42, zIndex: maxZ + 1, visibleIf: '', valueExpr: '%player_exp_pct%', maxExpr: '100', trackColor: '#88192742', fillColor: '#FF38BDF8', fillEndColor: '#FFC084FC', thickness: 4, steps: 20, glassCenter: true },
-    item_icon: { id, type: 'item_icon', x: cx, y: cy, size: 24, width: 24, height: 24, zIndex: maxZ + 1, visibleIf: '', material: 'diamond_sword', glint: true, slotFrame: true, customTexture: '' },
+    panel: { id, type: 'panel', x: cx, y: cy, width: 132, height: 68, zIndex: maxZ + 1, visibleIf: '', style: 'GLASS', fillColor: '#A0F8FBFF', gradientEndColor: '#86EAF2FC', borderColor: '#FFFFFFFF', borderWidth: 1, cornerRadius: 14, shadow: true },
+    text: { id, type: 'text', x: cx, y: cy, width: 120, height: 9, zIndex: maxZ + 1, visibleIf: '', text: ':spark: Văn bản mới', font: state.defaultFont, fontSize: 9, align: 'LEFT', color: '#FF0F172A', bold: true, shadow: true },
+    button: { id, type: 'button', x: cx, y: cy, width: 112, height: 24, zIndex: maxZ + 1, visibleIf: '', style: 'GLASS', label: ':star: Nút kính', font: state.defaultFont, fontSize: 8, labelColor: '#FF0F172A', hoverLabelColor: '#FF007AFF', fillColor: '#78FFFFFF', hoverFillColor: '#D0FFFFFF', borderColor: '#FFFFFFFF', hoverBorderColor: '#FFFFFFFF', borderWidth: 1, cornerRadius: 12, tooltip: '', clickSound: '', onClick: ['[message] <aqua>Đã bấm nút!</aqua>'] },
+    progress_bar: { id, type: 'progress_bar', x: cx, y: cy, width: 100, height: 8, zIndex: maxZ + 1, visibleIf: '', valueExpr: '%player_health%', maxExpr: '%player_max_health%', backgroundColor: '#360F172A', fillColor: '#FF007AFF', fillEndColor: '#FF5AC8FA', borderColor: '#FFFFFFFF', cornerRadius: 4, steps: 20, segments: 10, trailing: true },
+    radial_gauge: { id, type: 'radial_gauge', x: cx, y: cy, size: 44, width: 44, height: 44, zIndex: maxZ + 1, visibleIf: '', valueExpr: '%player_exp_pct%', maxExpr: '100', trackColor: '#55E2E8F0', fillColor: '#FF007AFF', fillEndColor: '#FF5AC8FA', thickness: 4, steps: 24, glassCenter: true },
+    item_icon: { id, type: 'item_icon', x: cx, y: cy, size: 26, width: 26, height: 26, zIndex: maxZ + 1, visibleIf: '', material: 'diamond_sword', glint: true, slotFrame: true, customTexture: '' },
     image: { id, type: 'image', x: cx, y: cy, width: 32, height: 32, zIndex: maxZ + 1, visibleIf: '', source: state.images.find(i => i.endsWith('.png')) || '', cornerRadius: 0, slice: 0 },
     gif: { id, type: 'gif', x: cx, y: cy, width: 32, height: 32, zIndex: maxZ + 1, visibleIf: '', source: state.images.find(i => i.endsWith('.gif')) || '', cornerRadius: 0, maxFrames: 32, speed: 1.0 },
     player_head: { id, type: 'player_head', x: cx, y: cy, size: 16, width: 16, height: 16, zIndex: maxZ + 1, visibleIf: '', showHat: true },
-    minimap: { id, type: 'minimap', x: cx, y: cy, size: 60, width: 60, height: 60, gridSize: 20, blocksPerCell: 2, zIndex: maxZ + 1, visibleIf: '', rotate: true, showPlayers: true, showWaypoints: true, borderColor: '#A893C5FD', cornerRadius: 4 }
+    minimap: { id, type: 'minimap', x: cx, y: cy, size: 60, width: 60, height: 60, gridSize: 20, blocksPerCell: 2, zIndex: maxZ + 1, visibleIf: '', rotate: true, showPlayers: true, showWaypoints: true, borderColor: '#FFFFFFFF', cornerRadius: 7 }
   };
 
   p.elements.push(templates[type]);
@@ -1288,7 +1291,7 @@ function confirmCreateNewPage() {
   }
 
   const page = {
-    id, title: id, mode: isScreen ? 'SCREEN' : 'HUD', autoOpen: !isScreen, permission: '',
+    id, title: id, mode: isScreen ? 'SCREEN' : 'HUD', autoOpen: !isScreen, adaptiveGlass: !isScreen, permission: '',
     refreshTicks: isScreen ? 1 : 10, canvasWidth: 480, canvasHeight: 270,
     closeOnSneak: true, dimBackground: isScreen, maxScroll: 0, shared: isShared, maxPlayers: 2,
     elements

@@ -98,12 +98,15 @@ public final class BossBarCanvasRenderer {
         long nowMs = System.currentTimeMillis();
         TextComponent.Builder out = Component.text();
 
-        // 1. Render active HUDs with per-player offsets, glass themes, and smooth bar/gauge motion
+        // 1. Render active HUDs with per-player offsets, Adaptive Day/Night Glass themes, and smooth bar/gauge motion
         for (UiPage hud : activeHuds) {
             PlayerPrefs.HudLayout layout = prefs != null ? prefs.layoutFor(hud.id()) : PlayerPrefs.HudLayout.DEFAULT;
             int ox = hud.movable() ? layout.offsetX() : 0;
             int oy = hud.movable() ? pack.snapHudOffsetY(layout.offsetY()) : 0;
             String theme = hud.normalizeTheme(layout.theme());
+            if (hud.adaptiveGlass() && "default".equals(theme) && hud.hasTheme("dark")) {
+                theme = resolveAdaptiveTheme(player);
+            }
             renderPage(out, player, pack, hud, null, null, ox, oy, theme, sessionVars, motion, nowMs);
         }
 
@@ -153,7 +156,7 @@ public final class BossBarCanvasRenderer {
                         pillW,
                         TextAlign.CENTER,
                         tip,
-                        new UiColor(0xFFFDE68A),
+                        new UiColor(0xFF0F172A),
                         false,
                         true,
                         activeScreen.canvasWidth()
@@ -500,18 +503,41 @@ public final class BossBarCanvasRenderer {
         int startOffset = drawX - (canvasWidth / 2);
         out.append(SpaceGlyphs.advance(startOffset));
 
-        ShadowColor textShadow = shadow ? ShadowColor.shadowColor(0x88000000) : ShadowColor.none();
         for (RichTextParser.StyledRun run : runs) {
             boolean useTrueBold = run.bold() && !run.isIcon() && hasTrueBold;
             Key runKey = useTrueBold ? boldFontKey : (regularFontKey != null ? regularFontKey : baseKey);
+            ShadowColor runShadow = ShadowColor.none();
+            if (shadow && !run.isIcon()) {
+                int rgb = run.color().value();
+                double lum = (0.299 * ((rgb >> 16) & 0xFF) + 0.587 * ((rgb >> 8) & 0xFF) + 0.114 * (rgb & 0xFF)) / 255.0;
+                // Dark/medium ink on Clear Light glass gets a whisper-thin crystal emboss; bright text gets a dark readability halo
+                runShadow = lum < 0.62
+                        ? ShadowColor.shadowColor(0x30FFFFFF)
+                        : ShadowColor.shadowColor(0x7C040814);
+            }
             Component part = Component.text(run.text())
                     .font(runKey)
                     .color(run.isIcon() ? NamedTextColor.WHITE : run.color())
                     .decoration(TextDecoration.BOLD, !run.isIcon() && run.bold() && !useTrueBold)
-                    .shadowColor(run.isIcon() ? ShadowColor.none() : textShadow);
+                    .shadowColor(runShadow);
             out.append(part);
         }
 
         out.append(SpaceGlyphs.advance(-(startOffset + measured)));
+    }
+
+    private static String resolveAdaptiveTheme(Player player) {
+        if (player == null || player.getWorld() == null) {
+            return "default";
+        }
+        var world = player.getWorld();
+        boolean darkEnv = world.getEnvironment() != org.bukkit.World.Environment.NORMAL;
+        int skyLight = 15;
+        try {
+            skyLight = player.getLocation().getBlock().getLightFromSky();
+        } catch (Throwable ignored) {
+            // Folia region safety guard
+        }
+        return MotionTracker.shouldUseDarkAdaptiveGlass(world.getTime(), skyLight, darkEnv) ? "dark" : "default";
     }
 }

@@ -7,9 +7,10 @@ Plugin Minecraft mã nguồn mở, nhẹ và không phụ thuộc NMS, cho phép
 - **Không cần Core Shader dễ xung đột:** Định vị pixel chính xác bằng font `space` nhị phân + multi-ascent bitmap atlas và `ShadowColor.none()`, tương thích cả khi người chơi bật shaderpacks (Iris / Sodium / OptiFine).
 - **Hỗ trợ đầy đủ Tiếng Việt UTF-8 — Tích hợp sẵn `Be Vietnam Pro` (Medium + Bold, SIL OFL):** Đóng gói sẵn font Tiếng Việt chuẩn quốc tế ngay trong JAR, tự động rasterize **3× supersampling** chống lem dấu tuyệt đối (không chạm dấu trên/dưới ở `Ắ`, `Ế`, `Ố`, `Ứ`, `Ệ`, `Ự`), hỗ trợ **True Bold** sắc nét và bổ sung đầy đủ ký hiệu `×`, `↻`, `⚖`, `◈` (vẫn cho phép tải thêm font từ `/atui font` hoặc đặt `.ttf`/`.otf` vào `plugins/atUI/fonts/`).
 - **Resource Pack tự động & đa phiên bản:** Tự sinh `pack.mcmeta` (`min_format: 84`, `max_format: 120`), ẩn duy nhất kênh BossBar được cấu hình (`WHITE` mặc định), kèm **HTTP server nhúng (JDK 25 Virtual Threads)** để tự phát pack cho người chơi.
-- **Web Visual Editor 2.0 tự host (`/atui editor`):** Trình thiết kế giao diện kéo-thả trực tiếp trên trình duyệt (chạy ngay trên HTTP server nhúng của plugin, không phụ thuộc dịch vụ ngoài), hỗ trợ đủ **10 loại phần tử** (gồm `radial_gauge`, `item_icon`, `gif`, `player_head`, `minimap`), **bộ chuyển 4 bối cảnh ánh sáng** (`Hoàng hôn`, `Ngày nắng`, `Đêm sao`, `Hang tối`), căn lề nhanh theo Canvas, tạo trang từ mẫu, tải font Tiếng Việt SIL OFL, upload PNG/GIF và bấm **Save & Publish Live**.
-- **Thẩm mỹ Liquid Glass 2.0 HiDPI 2× độc bản (`AssetBaker`):** Tập trung 100% vào thiết kế kính mờ Liquid Glass cao cấp: **bóng đổ Gaussian 2-pass mềm mịn**, **viền khúc xạ cầu vồng Fresnel**, **phản chiếu ống kính cong**, **vân mờ hữu cơ 1px không hạt chấm bi**, **Hover Shimmer 6 khung hình**, **Click Ripple Pulse 140ms** khi bấm nút, **Scroll Indicator Pill** (`● ○`) ở đáy màn hình nhiều trang, **9-Slice Scaling** (`slice:`) và **Tooltip Pill** kính mờ tự động.
-- **Vòng tròn chỉ số Liquid Glass (`type: radial_gauge`):** Phần tử vòng tròn kính mờ HiDPI 2× với tâm kính bán trong suốt (`glass-center`), cung chuyển sắc mượt, hào quang phát sáng và chấm sáng đầu cung tròn — hỗ trợ hoạt ảnh **smooth lerp** thời gian thực.
+- **Web Visual Editor 3.0 tự host (`/atui editor`):** Trình thiết kế giao diện kéo-thả trực tiếp trên trình duyệt (chạy ngay trên HTTP server nhúng của plugin, không phụ thuộc dịch vụ ngoài), hỗ trợ đủ **10 loại phần tử** (gồm `radial_gauge`, `item_icon`, `gif`, `player_head`, `minimap`), bật/tắt **Adaptive Glass (Ngày/Đêm)**, **bộ chuyển 4 bối cảnh thực tế** (`Trời nắng / Tuyết`, `Hoàng hôn`, `Đêm sao`, `Rừng rậm`), căn lề nhanh theo Canvas, tạo trang từ mẫu, tải font Tiếng Việt SIL OFL, upload PNG/GIF và bấm **Save & Publish Live**.
+- **Thẩm mỹ True iOS 26 Clear Liquid Glass (`AssetBaker` v3.0):** Thiết kế lại toàn diện theo phong cách **iOS 26 Light / Clear Glass** — đường cong **Apple Squircle G2** liên tục & bo góc đồng tâm, vật lý **Fresnel thật** (tâm trong veo hơn viền để thấy cảnh game phía sau), **viền sáng định hướng + tán sắc lăng kính siêu mảnh** (bỏ hoàn toàn viền nhựa 4 cạnh), bóng đổ Gaussian 2-pass thanh thoát, nút kính trung tính + nút tròn `✕` + thanh **Segmented Glass Capsule**, **Hover Shimmer 6 khung hình**, **Glass Press Bloom 140ms** và **Scroll Indicator Pill (`● ○`)**.
+- **Adaptive Glass (Ngày / Đêm) & iOS Dynamic Island:** HUD hỗ trợ `adaptive-glass: true` tự đọc độ sáng trời & thời gian trong game để tự động chuyển giữa **iOS Clear Light** (ban ngày sáng) và **Clear Dark Crystal** (đêm / hang tối / Nether / End), kèm thanh **Dynamic Island HUD** (`dynamic_island.yml`) nổi trên đỉnh màn hình và **Spring Physics** đàn hồi nhẹ khi mở giao diện.
+- **Vòng tròn chỉ số Apple Fitness (`type: radial_gauge`):** Phần tử vòng tròn kính pha lê HiDPI 2× với tâm kính trong sáng thích ứng (`glass-center`), cung chuyển sắc mượt, ánh phản chiếu sống cung, chấm ngọc sáng đầu cung và chuyển động **smooth lerp** thời gian thực.
 - **Smooth Motion Engine (`MotionTracker`):** Thanh `progress_bar` trượt mượt (**smooth lerp**) + **Trailing Damage Bar** (vệt tụt máu trắng-vàng tụt chậm kiểu RPG có 180ms hit-stop) + **vạch chia đốt** (`segments:`) + hiệu ứng **trượt mở màn hình mượt 180ms**.
 - **Biểu tượng Vật phẩm Minecraft (`type: item_icon`):** Tích hợp sẵn 20+ vật phẩm HiDPI (`diamond_sword`, `netherite_sword`, `golden_apple`, `nether_star`, `enchanted_book`, `emerald`, `totem_of_undying`...), hỗ trợ ảnh PNG riêng, khung ô kính (`slot-frame: true`) và **phát sáng phù phép động 4 frame (`glint: true`)**.
 - **Rich Text MiniMessage & 16 Icon Vector màu tích hợp sẵn:** Hỗ trợ đa màu, `<gradient:#a:#b>...</gradient>` từng ký tự ngay trong `text`/`label`/`tooltip`, kèm 16 icon HiDPI nhiều màu (`:heart:`, `:coin:`, `:sword:`, `:shield:`, `:crown:`, `:star:`, `:compass:`, `:clock:`, `:ping:`, `:player:`, `:globe:`, `:bolt:`, `:fire:`, `:trophy:`, `:chest:`, `:spark:`) vẽ bằng vector thuần không làm nặng JAR.
@@ -39,14 +40,14 @@ Dự án đã kèm sẵn **Gradle Wrapper (`9.9.3`)**, bạn chỉ cần có **J
 cd d:\__WS_atUI__\atUI
 .\gradlew.bat clean build
 ```
-File plugin hoàn chỉnh sẽ nằm tại `build/libs/atUI-2.0.0.jar`.
+File plugin hoàn chỉnh sẽ nằm tại `build/libs/atUI-3.0.0.jar`.
 
 ---
 
 ## Cài đặt nhanh lên Server
-1. Chép `atUI-2.0.0.jar` vào thư mục `plugins/` của server Paper `26.1–26.3` (hoặc Velocity `4.x` cho chế độ mạng proxy).
-2. Khởi động server để plugin tự tạo `plugins/atUI/config.yml` và **9 trang mẫu Liquid Glass 2.0**:
-   - HUD: `scoreboard.yml`, `status_bar.yml`, `minimap.yml`, `quest_tracker.yml`, `boss_bar_rpg.yml` (mỗi HUD có 4 tông kính: `default`, `frost`, `aurora`, `emerald`)
+1. Chép `atUI-3.0.0.jar` vào thư mục `plugins/` của server Paper `26.1–26.3` (hoặc Velocity `4.x` cho chế độ mạng proxy).
+2. Khởi động server để plugin tự tạo `plugins/atUI/config.yml` và **10 trang mẫu iOS 26 Clear Liquid Glass**:
+   - HUD (tự thích ứng Ngày/Đêm): `dynamic_island.yml`, `scoreboard.yml`, `status_bar.yml`, `minimap.yml`, `quest_tracker.yml`, `boss_bar_rpg.yml` (`default`, `dark`, `aurora`, `emerald`)
    - SCREEN: `main_menu.yml`, `glass_shop.yml`, `rpg_profile.yml` (3 vòng tròn `radial_gauge`), `tictactoe.yml`
 3. Mở `plugins/atUI/config.yml`, đặt `resource-pack.self-host.public-host` thành IP/domain công khai của server (và mở port `8192` TCP, hoặc điền `external-url` nếu tự host ngoài).
 4. Vào game và thử:

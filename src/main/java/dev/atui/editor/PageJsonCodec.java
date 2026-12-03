@@ -39,6 +39,7 @@ public final class PageJsonCodec {
         obj.addProperty("maxScroll", page.maxScroll());
         obj.addProperty("shared", page.shared());
         obj.addProperty("maxPlayers", page.maxPlayers());
+        obj.addProperty("adaptiveGlass", page.adaptiveGlass());
 
         JsonArray elems = new JsonArray();
         for (UiElement elem : page.elements()) {
@@ -184,6 +185,7 @@ public final class PageJsonCodec {
         int maxScroll = clamp(num(obj, "maxScroll", 0), 0, 100);
         boolean shared = bool(obj, "shared", false);
         int maxPlayers = clamp(num(obj, "maxPlayers", 2), 1, 16);
+        boolean adaptiveGlass = bool(obj, "adaptiveGlass", false);
 
         List<UiElement> elements = new ArrayList<>();
         if (obj.has("elements") && obj.get("elements").isJsonArray()) {
@@ -213,7 +215,8 @@ public final class PageJsonCodec {
                 java.util.Map.of(),
                 maxScroll,
                 shared,
-                maxPlayers
+                maxPlayers,
+                adaptiveGlass
         );
     }
 

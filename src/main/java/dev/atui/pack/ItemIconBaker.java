@@ -57,15 +57,15 @@ public final class ItemIconBaker {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
 
-        // 1. Optional Liquid Glass square item slot behind the icon
+        // 1. Optional iOS 26 Clear Liquid Glass squircle item slot behind the icon
         if (elem.slotFrame()) {
             BufferedImage slot = AssetBaker.bakeLiquidGlassBox(
                     size, size,
-                    new UiColor(0xD80A1222),
-                    new UiColor(0xE614223B),
-                    elem.glint() ? new UiColor(0xFFC084FC) : new UiColor(0xFF475569),
+                    elem.glint() ? new UiColor(0x96F6ECFF) : new UiColor(0x94FFFFFF),
+                    elem.glint() ? new UiColor(0x7EE6DCFA) : new UiColor(0x7AE4EEF8),
+                    elem.glint() ? new UiColor(0xFFD8B4FE) : new UiColor(0xFFFFFFFF),
                     1,
-                    Math.max(3, size / 5),
+                    Math.max(4, size / 4),
                     true,
                     elem.glint(),
                     -1.0

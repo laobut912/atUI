@@ -1,5 +1,5 @@
 # ==============================================================================
-#  atUI Sample HUD: Liquid Glass RPG Boss Bar (Thanh máu Boss + Vòng Phase)
+#  atUI v3.0 Sample HUD: iOS 26 Clear Liquid Glass Boss Bar (Tự thích ứng Ngày/Đêm)
 #  Bật bằng: /atui hud on boss_bar_rpg
 # ==============================================================================
 id: boss_bar_rpg
@@ -7,6 +7,7 @@ title: "Thanh máu Boss RPG"
 mode: HUD
 auto-open: false
 movable: true
+adaptive-glass: true
 refresh-ticks: 4
 canvas:
   width: 480
@@ -14,65 +15,65 @@ canvas:
 
 themes:
   default:
-    card: "#D2180A1A"
-    card_end: "#E229112A"
-    border: "#B5FDA4AF"
-    title: "#FFFECDD3"
-    muted: "#FFCBD5E1"
-    bar_bg: "#C81C0E20"
-    ring_track: "#88321428"
-    ring_fill: "#FFFB7185"
-    ring_end: "#FFFBBF24"
-  frost:
-    card: "#DAEAF2FA"
-    card_end: "#E8F8FAFC"
-    border: "#E6FFFFFF"
-    title: "#FFBE123C"
+    card: "#A2F8FBFF"
+    card_end: "#88EAF2FC"
+    border: "#FFFFFFFF"
+    title: "#FF0F172A"
     muted: "#FF475569"
-    bar_bg: "#B8CBD5E1"
-    ring_track: "#99CBD5E1"
-    ring_fill: "#FFE11D48"
-    ring_end: "#FFF59E0B"
+    bar_bg: "#380F172A"
+    ring_track: "#55E2E8F0"
+    ring_fill: "#FFFF2D55"
+    ring_end: "#FFFF9500"
+  dark:
+    card: "#7E121622"
+    card_end: "#6C1A2032"
+    border: "#DCFFFFFF"
+    title: "#FFFFFFFF"
+    muted: "#FFCBD5E1"
+    bar_bg: "#58090D18"
+    ring_track: "#601E293B"
+    ring_fill: "#FFFF375F"
+    ring_end: "#FFFF9F0A"
   aurora:
-    card: "#D6120928"
-    card_end: "#E424124A"
-    border: "#B8E879F9"
-    title: "#FFF5D0FE"
-    muted: "#FFC4B5FD"
-    bar_bg: "#C81E103C"
-    ring_track: "#882E1065"
+    card: "#82140B2A"
+    card_end: "#7024144C"
+    border: "#DCE9D5FF"
+    title: "#FFFFFFFF"
+    muted: "#FFE9D5FF"
+    bar_bg: "#58160C2E"
+    ring_track: "#662E1065"
     ring_fill: "#FFE879F9"
     ring_end: "#FF38BDF8"
   emerald:
-    card: "#D2061E18"
-    card_end: "#E20B3227"
-    border: "#B06EE7B7"
-    title: "#FFA7F3D0"
-    muted: "#FF6EE7B7"
-    bar_bg: "#C8063628"
-    ring_track: "#88064E3B"
+    card: "#80081F19"
+    card_end: "#6E0E3027"
+    border: "#CCA7F3D0"
+    title: "#FFECFDF5"
+    muted: "#FFA7F3D0"
+    bar_bg: "#54062E22"
+    ring_track: "#66064E3B"
     ring_fill: "#FF34D399"
     ring_end: "#FF38BDF8"
 
 elements:
   - id: boss_card
     type: panel
-    x: 174
-    y: 8
-    width: 204
+    x: 162
+    y: 34
+    width: 196
     height: 36
     z: 1
     color: "@card"
     gradient-end: "@card_end"
     border-color: "@border"
     border-width: 1
-    radius: 10
+    radius: 14
     shadow: true
 
   - id: boss_phase_ring
     type: radial_gauge
-    x: 181
-    y: 14
+    x: 169
+    y: 40
     size: 24
     z: 2
     value: "%boss_hp%"
@@ -86,8 +87,8 @@ elements:
 
   - id: boss_phase_pct
     type: text
-    x: 181
-    y: 23
+    x: 169
+    y: 49
     width: 24
     z: 3
     text: "II"
@@ -98,20 +99,20 @@ elements:
 
   - id: boss_name_lbl
     type: text
-    x: 211
-    y: 14
+    x: 199
+    y: 40
     z: 3
-    text: ":crown: <gradient:#fda4af:#fde68a>RỒNG HẮC ÁM</gradient>"
+    text: ":crown: Rồng Hắc Ám"
     size: 7
     color: "@title"
     bold: true
 
   - id: boss_hp_txt
     type: text
-    x: 370
-    y: 14
+    x: 349
+    y: 40
     z: 3
-    text: "<red>%boss_hp%</red><gray>/%boss_max%</gray>"
+    text: "%boss_hp% / %boss_max%"
     size: 6
     align: RIGHT
     color: "@muted"
@@ -119,16 +120,16 @@ elements:
 
   - id: boss_hp_bar
     type: progress_bar
-    x: 211
-    y: 27
-    width: 159
+    x: 199
+    y: 53
+    width: 150
     height: 8
     z: 2
     value: "%boss_hp%"
     max: "%boss_max%"
     background-color: "@bar_bg"
-    fill-color: "#FFE11D48"
-    fill-end-color: "#FFFB923C"
+    fill-color: "#FFFF2D55"
+    fill-end-color: "#FFFF9500"
     border-color: "@border"
     radius: 4
     steps: 24

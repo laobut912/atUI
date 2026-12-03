@@ -50,16 +50,17 @@ class ThemeAndHudPackTest {
         UiPage scoreboard = loader.loadPage(tempDir.resolve("pages"), sbFile);
 
         assertTrue(scoreboard.movable());
-        assertEquals(List.of("default", "frost", "aurora", "emerald"), scoreboard.themeNames());
+        assertTrue(scoreboard.adaptiveGlass());
+        assertEquals(List.of("default", "dark", "aurora", "emerald"), scoreboard.themeNames());
 
         UiElement.PanelElement defaultCard = (UiElement.PanelElement) scoreboard.elements().stream()
                 .filter(e -> e.id().equals("bg_card")).findFirst().orElseThrow();
         UiElement.PanelElement auroraCard = (UiElement.PanelElement) scoreboard.resolveElementForTheme(defaultCard, "aurora");
-        UiElement.PanelElement frostCard = (UiElement.PanelElement) scoreboard.resolveElementForTheme(defaultCard, "frost");
+        UiElement.PanelElement darkCard = (UiElement.PanelElement) scoreboard.resolveElementForTheme(defaultCard, "dark");
         assertNotEquals(defaultCard.borderColor(), auroraCard.borderColor());
-        assertEquals(UiColor.parse("#B8D8B4FE", null), auroraCard.borderColor());
+        assertEquals(UiColor.parse("#DCE9D5FF", null), auroraCard.borderColor());
         assertEquals(UiStyle.GLASS, auroraCard.style());
-        assertEquals(UiStyle.GLASS, frostCard.style());
+        assertEquals(UiStyle.GLASS, darkCard.style());
 
         // Round-trip via PageSerializer preserves themes and @token bindings
         String savedYaml = PageSerializer.toYamlString(scoreboard);
@@ -86,7 +87,7 @@ class ThemeAndHudPackTest {
         assertTrue(zipNames.contains("assets/atui/font/ui_dy_n48.json"));
         assertTrue(zipNames.contains("assets/atui/font/ui_dy_p48.json"));
         assertTrue(zipNames.contains("assets/atui/textures/ui/scoreboard_aurora_bg_card.png"));
-        assertTrue(zipNames.contains("assets/atui/textures/ui/scoreboard_frost_bg_card.png"));
+        assertTrue(zipNames.contains("assets/atui/textures/ui/scoreboard_dark_bg_card.png"));
         assertTrue(zipNames.contains("assets/atui/textures/ui/scoreboard_emerald_bg_card.png"));
     }
 }
