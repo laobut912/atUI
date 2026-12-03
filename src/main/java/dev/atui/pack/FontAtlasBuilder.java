@@ -7,11 +7,11 @@ import net.kyori.adventure.key.Key;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontFormatException;
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -22,13 +22,17 @@ import java.util.Set;
 import java.util.logging.Logger;
 
 /**
- * Generates shared bitmap font atlases (full ASCII + Vietnamese Unicode + common UI symbols)
- * via Java2D and emits lightweight multi-ascent JSON descriptors sharing the exact same PNG.
+ * Generates razor-sharp 3x supersampled bitmap font atlases (ASCII + full Vietnamese Unicode +
+ * comprehensive UI symbols + embedded 16-icon multi-color sprite sheet) with strict per-cell
+ * clipping (zero vertical diacritic bleeding) and genuine bold font weight support.
+ *
+ * <p>Bundles SIL OFL {@code Be Vietnam Pro} (Medium + Bold) inside the plugin JAR so every server
+ * (Windows, Linux, headless Docker) gets clean Vietnamese typography out of the box.
  */
 public final class FontAtlasBuilder {
 
     /**
-     * Curated glyph table: Printable ASCII + full Vietnamese precomposed Latin diacritics + UI icons.
+     * Complete curated glyph table: Printable ASCII + full Vietnamese precomposed Latin diacritics + UI & math symbols.
      */
     private static final String CHARSET =
             "!\"#$%&'()*+,-./0123456789:;<=>?@"
@@ -40,18 +44,20 @@ public final class FontAtlasBuilder {
             + "ẸẹẺẻẼẽẾếỀềỂểỄễỆệỈỉỊị"
             + "ỌọỎỏỐốỒồỔổỖỗỘộỚớỜờỞởỠỡỢợ"
             + "ỤụỦủỨứỪừỬửỮữỰựỲỳỴỵỶỷỸỹ"
-            + "•·★☆♥♦♣♠✓✗✕✖➜➔→←↑↓▸▾◆◇■□●○⚡⚔✦°§";
+            + "•·★☆♥♦♣♠✓✗✕✖×÷↻↺⚖—–…«»‹›➜➔→←↑↓▸▾◆◇◈■□●○⚡⚔✦°§±∞";
 
     private static final int GRID_COLS = 16;
-    private static final int SUPERSAMPLE = 2;
+    private static final int SUPERSAMPLE = 3;
 
     private final Logger logger;
     private final Path fontsDir;
     private final Map<String, Font> customFonts = new HashMap<>();
+    private final Map<String, Font> bundledFonts = new HashMap<>();
 
     public FontAtlasBuilder(Logger logger, Path fontsDir) {
         this.logger = logger;
         this.fontsDir = fontsDir;
+        loadBundledFonts();
         loadCustomFonts();
     }
 
@@ -104,7 +110,7 @@ public final class FontAtlasBuilder {
             bitmapProvider.addProperty("ascent", clampedAscent);
             bitmapProvider.add("chars", charsArray);
 
-            // Embedded crisp multi-color HiDPI inline vector icons sharing the same ascent & size
+            // Embedded crisp multi-color HiDPI inline vector icons sharing the exact same ascent & size
             JsonArray iconChars = new JsonArray();
             for (String iconRow : VectorIconBaker.bitmapRows()) {
                 iconChars.add(iconRow);
@@ -139,8 +145,24 @@ public final class FontAtlasBuilder {
         }
     }
 
+    private void loadBundledFonts() {
+        loadBundledResource("bevietnam", "/fonts/bevietnam.ttf");
+        loadBundledResource("bevietnam_bold", "/fonts/bevietnam_bold.ttf");
+    }
+
+    private void loadBundledResource(String key, String resourcePath) {
+        try (InputStream is = FontAtlasBuilder.class.getResourceAsStream(resourcePath)) {
+            if (is != null) {
+                Font f = Font.createFont(Font.TRUETYPE_FONT, is);
+                bundledFonts.put(key, f);
+            }
+        } catch (FontFormatException | IOException ex) {
+            logger.warning("Could not load bundled font " + resourcePath + ": " + ex.getMessage());
+        }
+    }
+
     private void loadCustomFonts() {
-        if (!Files.exists(fontsDir)) {
+        if (fontsDir == null || !Files.exists(fontsDir)) {
             return;
         }
         try (var stream = Files.list(fontsDir)) {
@@ -163,15 +185,26 @@ public final class FontAtlasBuilder {
 
     public static String sanitize(String fontName) {
         if (fontName == null || fontName.isBlank()) {
-            return "sansserif";
+            return "bevietnam";
         }
         return fontName.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
     }
 
+    public static String familyKey(String fontName, boolean bold) {
+        String base = sanitize(fontName);
+        return bold ? base + "_b" : base;
+    }
+
     public BakedFontAtlas buildAtlas(String fontName, int fontSize) {
-        String familyKey = sanitize(fontName);
+        return buildAtlas(fontName, fontSize, false);
+    }
+
+    public BakedFontAtlas buildAtlas(String fontName, int fontSize, boolean bold) {
+        String baseKey = sanitize(fontName);
+        String effFamilyKey = bold ? baseKey + "_b" : baseKey;
+
         int cellH = fontSize * SUPERSAMPLE;
-        int cellW = Math.max(cellH, (int) Math.ceil(fontSize * 1.35 * SUPERSAMPLE));
+        int cellW = Math.max(cellH, (int) Math.ceil(fontSize * 1.32 * SUPERSAMPLE));
 
         int totalChars = CHARSET.length();
         int gridRows = (totalChars + GRID_COLS - 1) / GRID_COLS;
@@ -182,16 +215,17 @@ public final class FontAtlasBuilder {
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_OFF);
+        g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
 
-        Font base = resolveFont(fontName, familyKey);
-        float drawPt = Math.max(8f, cellH * 0.78f);
-        Font sized = base.deriveFont(Font.PLAIN, drawPt);
-        g.setFont(sized);
+        // Generous vertical headroom (0.72x cell height, baseline at 0.79) delivers crisp, full-bodied
+        // Vietnamese typography (Ắ, Ế, Ố, Ứ, Ạ, Ệ, Ộ, Ự) with zero clipping or cross-row bleed.
+        float drawPt = Math.max(10f, cellH * 0.72f);
+        Font primaryFont = resolveFont(fontName, baseKey, bold, drawPt);
+        Font symbolFallback = new Font(Font.SANS_SERIF, bold ? Font.BOLD : Font.PLAIN, Math.round(drawPt));
         g.setColor(Color.WHITE);
 
-        FontMetrics fm = g.getFontMetrics(sized);
-        int baselineY = Math.min(cellH - 2, Math.max(fm.getAscent(), (cellH - fm.getHeight()) / 2 + fm.getAscent()));
+        int baselineY = (int) Math.round(cellH * 0.79);
 
         String[] rows = new String[gridRows];
         Map<Character, Integer> advances = new LinkedHashMap<>();
@@ -210,11 +244,17 @@ public final class FontAtlasBuilder {
 
                 int cellX = col * cellW;
                 int cellY = row * cellH;
-                Font glyphFont = sized.canDisplay(c)
-                        ? sized
-                        : new Font(Font.SANS_SERIF, Font.PLAIN, Math.round(drawPt));
+                Font glyphFont = primaryFont.canDisplay(c) ? primaryFont : symbolFallback;
+
+                // Strict per-cell clip prevents ANY pixel from bleeding into adjacent cells!
+                g.setClip(cellX, cellY, cellW, cellH);
                 g.setFont(glyphFont);
-                g.drawString(String.valueOf(c), cellX + 1, cellY + baselineY);
+                g.drawString(String.valueOf(c), cellX, cellY + baselineY);
+                g.setClip(null);
+
+                // Strip faint sub-pixel AA fringe (alpha < 26) and left-align ink so Minecraft's
+                // BitmapProvider measures tight, natural proportional kerning instead of loose gaps.
+                normalizeCellBounds(img, cellX, cellY, cellW, cellH);
 
                 int actualPixelWidth = scanActualGlyphWidth(img, cellX, cellY, cellW, cellH);
                 int mcAdvance = (int) (0.5 + actualPixelWidth * scale) + 1;
@@ -224,22 +264,67 @@ public final class FontAtlasBuilder {
         }
         g.dispose();
 
-        int spaceAdvance = Math.max(3, (int) Math.round(fontSize * 0.42));
-        String texRes = "atui:font/atlas_" + familyKey + "_" + fontSize + ".png";
-        String texZip = "assets/atui/textures/font/atlas_" + familyKey + "_" + fontSize + ".png";
+        int spaceAdvance = Math.max(2, (int) Math.round(fontSize * 0.32));
+        String texRes = "atui:font/atlas_" + effFamilyKey + "_" + fontSize + ".png";
+        String texZip = "assets/atui/textures/font/atlas_" + effFamilyKey + "_" + fontSize + ".png";
 
-        return new BakedFontAtlas(familyKey, fontSize, texRes, texZip, img, rows, spaceAdvance, advances);
+        return new BakedFontAtlas(effFamilyKey, fontSize, texRes, texZip, img, rows, spaceAdvance, advances);
     }
 
-    private Font resolveFont(String originalName, String familyKey) {
-        Font custom = customFonts.get(familyKey);
+    private Font resolveFont(String originalName, String baseKey, boolean bold, float drawPt) {
+        if (bold) {
+            Font customBold = customFonts.get(baseKey + "_bold");
+            if (customBold != null) return customBold.deriveFont(Font.PLAIN, drawPt);
+            Font customBoldDash = customFonts.get(baseKey + "_semibold");
+            if (customBoldDash != null) return customBoldDash.deriveFont(Font.PLAIN, drawPt);
+        }
+        Font custom = customFonts.get(baseKey);
         if (custom != null) {
-            return custom;
+            return custom.deriveFont(bold ? Font.BOLD : Font.PLAIN, drawPt);
         }
+
+        // Bundled SIL OFL Be Vietnam Pro (Medium + Bold) for default / bevietnam / sansserif
+        if (baseKey.equals("bevietnam") || baseKey.equals("default") || baseKey.equals("sansserif")) {
+            Font bundled = bold ? bundledFonts.get("bevietnam_bold") : bundledFonts.get("bevietnam");
+            if (bundled != null) {
+                return bundled.deriveFont(Font.PLAIN, drawPt);
+            }
+        }
+
         if (originalName != null && !originalName.isBlank()) {
-            return new Font(originalName, Font.PLAIN, 16);
+            return new Font(originalName, bold ? Font.BOLD : Font.PLAIN, Math.round(drawPt)).deriveFont(drawPt);
         }
-        return new Font(Font.SANS_SERIF, Font.PLAIN, 16);
+        return new Font(Font.SANS_SERIF, bold ? Font.BOLD : Font.PLAIN, Math.round(drawPt)).deriveFont(drawPt);
+    }
+
+    /**
+     * Removes ultra-faint anti-aliasing fringe (alpha &lt; 26) and trims redundant leading empty
+     * columns inside a cell so Minecraft's {@code BitmapProvider} computes tight, natural kerning.
+     */
+    private static void normalizeCellBounds(BufferedImage img, int startX, int startY, int cellW, int cellH) {
+        int minX = cellW;
+        for (int y = 0; y < cellH; y++) {
+            for (int x = 0; x < cellW; x++) {
+                int argb = img.getRGB(startX + x, startY + y);
+                int a = (argb >>> 24) & 0xFF;
+                if (a < 26) {
+                    if (a != 0) {
+                        img.setRGB(startX + x, startY + y, 0);
+                    }
+                } else if (x < minX) {
+                    minX = x;
+                }
+            }
+        }
+        if (minX > 0 && minX < cellW) {
+            for (int y = 0; y < cellH; y++) {
+                for (int x = 0; x < cellW; x++) {
+                    int srcX = x + minX;
+                    int val = srcX < cellW ? img.getRGB(startX + srcX, startY + y) : 0;
+                    img.setRGB(startX + x, startY + y, val);
+                }
+            }
+        }
     }
 
     /**

@@ -57,7 +57,7 @@ class ThemeAndHudPackTest {
         UiElement.PanelElement auroraCard = (UiElement.PanelElement) scoreboard.resolveElementForTheme(defaultCard, "aurora");
         UiElement.PanelElement frostCard = (UiElement.PanelElement) scoreboard.resolveElementForTheme(defaultCard, "frost");
         assertNotEquals(defaultCard.borderColor(), auroraCard.borderColor());
-        assertEquals(UiColor.parse("#FFC084FC", null), auroraCard.borderColor());
+        assertEquals(UiColor.parse("#B8D8B4FE", null), auroraCard.borderColor());
         assertEquals(UiStyle.GLASS, auroraCard.style());
         assertEquals(UiStyle.GLASS, frostCard.style());
 

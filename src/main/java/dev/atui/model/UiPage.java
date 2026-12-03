@@ -188,6 +188,14 @@ public record UiPage(
             case UiElement.GifElement gif -> gif;
             case UiElement.PlayerHeadElement head -> head;
             case UiElement.ItemIconElement item -> item;
+            case UiElement.RadialGaugeElement rg -> new UiElement.RadialGaugeElement(
+                    rg.id(), rg.x(), rg.y(), rg.size(), rg.zIndex(), rg.visibleIf(),
+                    rg.valueExpr(), rg.maxExpr(),
+                    pick(palette, bindings, "track-color", rg.trackColor()),
+                    pick(palette, bindings, "fill-color", rg.fillColor()),
+                    pick(palette, bindings, "fill-end-color", rg.fillEndColor()),
+                    rg.thickness(), rg.steps(), rg.glassCenter()
+            );
             case UiElement.MinimapElement mm -> new UiElement.MinimapElement(
                     mm.id(), mm.x(), mm.y(), mm.size(), mm.gridSize(), mm.blocksPerCell(),
                     mm.zIndex(), mm.visibleIf(), mm.rotate(), mm.showPlayers(), mm.showWaypoints(),

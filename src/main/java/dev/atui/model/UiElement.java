@@ -12,6 +12,7 @@ public sealed interface UiElement permits
         UiElement.PlayerHeadElement,
         UiElement.MinimapElement,
         UiElement.ItemIconElement,
+        UiElement.RadialGaugeElement,
         UiElement.TextElement,
         UiElement.ProgressBarElement,
         UiElement.ButtonElement {
@@ -177,6 +178,38 @@ public sealed interface UiElement permits
             boolean glint,
             boolean slotFrame,
             String customTexture
+    ) implements UiElement {
+
+        @Override
+        public int width() {
+            return size;
+        }
+
+        @Override
+        public int height() {
+            return size;
+        }
+    }
+
+    /**
+     * Liquid Glass circular ring progress gauge baked at HiDPI 2x with rounded endcaps,
+     * gradient sweep arc, luminous leading orb, and optional frosted circular center glass disk.
+     */
+    record RadialGaugeElement(
+            String id,
+            int x,
+            int y,
+            int size,
+            int zIndex,
+            String visibleIf,
+            String valueExpr,
+            String maxExpr,
+            UiColor trackColor,
+            UiColor fillColor,
+            UiColor fillEndColor,
+            int thickness,
+            int steps,
+            boolean glassCenter
     ) implements UiElement {
 
         @Override

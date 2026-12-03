@@ -656,6 +656,7 @@ public final class SessionManager {
         AtUiConfig cfg = configSupplier.get();
         String sound = hovered.clickSound() != null ? hovered.clickSound() : cfg.cursor().clickSound();
         ActionExecutor.playSound(player, sound, 0.7f, cfg.cursor().clickSoundPitch());
+        session.recordButtonClick(hovered.id());
 
         if (cfg.debug().logInteractions()) {
             plugin.getLogger().info("[Interaction] " + player.getName()
@@ -762,7 +763,9 @@ public final class SessionManager {
                 hovered,
                 vars,
                 session.motion(),
-                session.screenOpenedAtMs()
+                session.screenOpenedAtMs(),
+                session.activeClickedButtonId(System.currentTimeMillis()),
+                session.scrollOffset()
         );
 
         session.updateBossBarIfChanged(frame);

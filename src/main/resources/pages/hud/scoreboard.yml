@@ -14,70 +14,70 @@ canvas:
 
 themes:
   default:
-    card: "#DD08101E"
-    card_end: "#EA111E36"
-    border: "#FF38BDF8"
-    divider: "#6638BDF8"
+    card: "#CC091224"
+    card_end: "#DC12203A"
+    border: "#A893C5FD"
+    divider: "#44BAE6FD"
     accent: "#FF38BDF8"
-    accent_end: "#FF818CF8"
-    title: "#FF7DD3FC"
+    accent_end: "#FFC084FC"
+    title: "#FFBAE6FD"
     label: "#FF94A3B8"
     value: "#FFF8FAFC"
-    muted: "#FF64748B"
+    muted: "#FF7B8FA6"
   frost:
-    card: "#D6E2E8F0"
-    card_end: "#E6F8FAFC"
-    border: "#FFFFFFFF"
-    divider: "#9994A3B8"
+    card: "#DAEAF2FA"
+    card_end: "#E8F8FAFC"
+    border: "#E6FFFFFF"
+    divider: "#7794A3B8"
     accent: "#FF2563EB"
-    accent_end: "#FF6366F1"
+    accent_end: "#FF7C3AED"
     title: "#FF1D4ED8"
     label: "#FF475569"
     value: "#FF0F172A"
     muted: "#FF64748B"
   aurora:
-    card: "#E20B0720"
-    card_end: "#EE1B1040"
-    border: "#FFC084FC"
-    divider: "#8038BDF8"
+    card: "#D40D0824"
+    card_end: "#E41C1142"
+    border: "#B8D8B4FE"
+    divider: "#55C084FC"
     accent: "#FF38BDF8"
     accent_end: "#FFE879F9"
-    title: "#FFE879F9"
+    title: "#FFF0ABFC"
     label: "#FFC4B5FD"
     value: "#FFFFFFFF"
     muted: "#FFA78BFA"
   emerald:
-    card: "#DC061A14"
-    card_end: "#E80B2B22"
-    border: "#FF34D399"
-    divider: "#6610B981"
+    card: "#D2061D17"
+    card_end: "#E20B2F25"
+    border: "#B06EE7B7"
+    divider: "#4434D399"
     accent: "#FF34D399"
-    accent_end: "#FF06B6D4"
+    accent_end: "#FF38BDF8"
     title: "#FF6EE7B7"
     label: "#FFA7F3D0"
     value: "#FFECFDF5"
-    muted: "#FF34D399"
+    muted: "#FF5EEAD4"
 
 elements:
   - id: bg_card
     type: panel
-    x: 358
-    y: 62
-    width: 116
-    height: 132
+    x: 354
+    y: 112
+    width: 118
+    height: 130
     z: 1
     color: "@card"
     gradient-end: "@card_end"
     border-color: "@border"
     border-width: 1
-    radius: 8
+    radius: 10
     shadow: true
 
   - id: accent_bar
     type: panel
     x: 368
-    y: 69
-    width: 96
+    y: 118
+    width: 90
     height: 2
     z: 2
     color: "@accent"
@@ -86,28 +86,38 @@ elements:
 
   - id: server_title
     type: text
-    x: 358
-    y: 76
-    width: 116
+    x: 354
+    y: 125
+    width: 118
     z: 3
-    text: ":crown: <gradient:#38bdf8:#c084fc>atUI SURVIVAL</gradient>"
+    text: ":crown: <gradient:#7dd3fc:#c084fc>atUI SURVIVAL</gradient>"
     size: 8
     align: CENTER
     color: "@title"
     bold: true
 
+  - id: hdr_divider
+    type: panel
+    x: 364
+    y: 138
+    width: 98
+    height: 1
+    z: 2
+    color: "@divider"
+    radius: 0
+
   - id: lbl_player
     type: text
-    x: 366
-    y: 94
+    x: 363
+    y: 145
     z: 3
     text: ":player: Người chơi"
     size: 7
     color: "@label"
   - id: val_player
     type: text
-    x: 466
-    y: 94
+    x: 463
+    y: 145
     z: 3
     text: "%player_name%"
     size: 7
@@ -117,16 +127,16 @@ elements:
 
   - id: lbl_online
     type: text
-    x: 366
-    y: 108
+    x: 363
+    y: 159
     z: 3
     text: ":globe: Trực tuyến"
     size: 7
     color: "@label"
   - id: val_online
     type: text
-    x: 466
-    y: 108
+    x: 463
+    y: 159
     z: 3
     text: "<green>%server_online%</green><gray>/%server_max%</gray>"
     size: 7
@@ -135,16 +145,16 @@ elements:
 
   - id: lbl_tps
     type: text
-    x: 366
-    y: 122
+    x: 363
+    y: 173
     z: 3
     text: ":bolt: Hiệu năng"
     size: 7
     color: "@label"
   - id: val_tps
     type: text
-    x: 466
-    y: 122
+    x: 463
+    y: 173
     z: 3
     text: "<aqua>%server_tps%</aqua> <gray>TPS</gray>"
     size: 7
@@ -153,16 +163,16 @@ elements:
 
   - id: lbl_ping
     type: text
-    x: 366
-    y: 136
+    x: 363
+    y: 187
     z: 3
     text: ":ping: Độ trễ"
     size: 7
     color: "@label"
   - id: val_ping
     type: text
-    x: 466
-    y: 136
+    x: 463
+    y: 187
     z: 3
     text: "<gold>%player_ping%</gold> <gray>ms</gray>"
     size: 7
@@ -171,16 +181,16 @@ elements:
 
   - id: lbl_coords
     type: text
-    x: 366
-    y: 150
+    x: 363
+    y: 201
     z: 3
     text: ":compass: Tọa độ"
     size: 7
     color: "@label"
   - id: val_coords
     type: text
-    x: 466
-    y: 150
+    x: 463
+    y: 201
     z: 3
     text: "%player_x%, %player_y%, %player_z%"
     size: 7
@@ -189,9 +199,9 @@ elements:
 
   - id: divider
     type: panel
-    x: 366
-    y: 168
-    width: 100
+    x: 364
+    y: 217
+    width: 98
     height: 1
     z: 2
     color: "@divider"
@@ -199,9 +209,9 @@ elements:
 
   - id: footer
     type: text
-    x: 358
-    y: 176
-    width: 116
+    x: 354
+    y: 224
+    width: 118
     z: 3
     text: ":spark: play.example.vn"
     size: 7

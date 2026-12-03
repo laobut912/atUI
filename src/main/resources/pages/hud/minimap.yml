@@ -14,30 +14,30 @@ canvas:
 
 themes:
   default:
-    card: "#DF08101E"
-    card_end: "#EC121E36"
-    border: "#FF38BDF8"
-    title: "#FF7DD3FC"
+    card: "#CC091224"
+    card_end: "#DC12203A"
+    border: "#A893C5FD"
+    title: "#FFBAE6FD"
     text: "#FFE2E8F0"
     muted: "#FF94A3B8"
   frost:
-    card: "#D6E2E8F0"
-    card_end: "#E6F8FAFC"
-    border: "#FFFFFFFF"
+    card: "#DAEAF2FA"
+    card_end: "#E8F8FAFC"
+    border: "#E6FFFFFF"
     title: "#FF1D4ED8"
     text: "#FF0F172A"
     muted: "#FF475569"
   aurora:
-    card: "#E20B0720"
-    card_end: "#EE1B1040"
-    border: "#FFC084FC"
-    title: "#FFE879F9"
+    card: "#D40D0824"
+    card_end: "#E41C1142"
+    border: "#B8D8B4FE"
+    title: "#FFF0ABFC"
     text: "#FFFFFFFF"
     muted: "#FFC4B5FD"
   emerald:
-    card: "#DC061A14"
-    card_end: "#E80B2B22"
-    border: "#FF34D399"
+    card: "#D2061D17"
+    card_end: "#E20B2F25"
+    border: "#B06EE7B7"
     title: "#FF6EE7B7"
     text: "#FFECFDF5"
     muted: "#FFA7F3D0"
@@ -45,25 +45,25 @@ themes:
 elements:
   - id: frame
     type: panel
-    x: 398
+    x: 386
     y: 8
-    width: 74
-    height: 94
+    width: 86
+    height: 96
     z: 1
     color: "@card"
     gradient-end: "@card_end"
     border-color: "@border"
     border-width: 1
-    radius: 8
+    radius: 10
     shadow: true
 
   - id: header_dir
     type: text
-    x: 398
+    x: 386
     y: 12
-    width: 74
+    width: 86
     z: 3
-    text: ":compass: <aqua>%player_facing%</aqua> <gray>• %player_biome%</gray>"
+    text: ":compass: <aqua>%player_facing%</aqua> <gray>• %player_world%</gray>"
     size: 6
     align: CENTER
     color: "@title"
@@ -71,7 +71,7 @@ elements:
 
   - id: terrain
     type: minimap
-    x: 405
+    x: 399
     y: 23
     size: 60
     grid-size: 20
@@ -84,9 +84,9 @@ elements:
 
   - id: coords_line
     type: text
-    x: 398
-    y: 88
-    width: 74
+    x: 386
+    y: 89
+    width: 86
     z: 3
     text: "%player_x%, %player_y%, %player_z%"
     size: 6

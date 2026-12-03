@@ -115,19 +115,21 @@ class MotionAndItemIconTest {
         ResourcePackBuilder builder = new ResourcePackBuilder(Logger.getAnonymousLogger(), tempDir);
         BuiltPack pack = builder.build(cfg, pages);
 
-        // Verify item glint frames, trailing bar track+trail, and 6 hover shimmer frames
+        // Verify item glint frames, trailing bar track+trail, radial gauge, and 6 hover shimmer frames
         assertNotNull(pack.itemIconGlyph("glass_shop", "ico_sword", true, 320L, 0));
         assertNotNull(pack.buttonHoverShimmerGlyph("glass_shop", "buy_sword", 285L));
-        assertNotNull(pack.progressTrackGlyphForTheme("rpg_profile", "default", "hp_bar", 0));
-        assertNotNull(pack.progressTrailGlyph("rpg_profile", "hp_bar", 12, 0));
+        assertNotNull(pack.progressTrackGlyphForTheme("quest_tracker", "default", "quest_bar", 0));
+        assertNotNull(pack.progressTrailGlyph("quest_tracker", "quest_bar", 12, 0));
+        assertNotNull(pack.radialGaugeGlyphForTheme("rpg_profile", "default", "gauge_hp", 12, 0));
 
         try (ZipFile zf = new ZipFile(pack.zipPath().toFile())) {
             assertNotNull(zf.getEntry("assets/atui/textures/ui/glass_shop_ico_sword_g0.png"));
             assertNotNull(zf.getEntry("assets/atui/textures/ui/glass_shop_ico_sword_g3.png"));
             assertNotNull(zf.getEntry("assets/atui/textures/ui/glass_shop_buy_sword_hover_s0.png"));
             assertNotNull(zf.getEntry("assets/atui/textures/ui/glass_shop_buy_sword_hover_s5.png"));
-            assertNotNull(zf.getEntry("assets/atui/textures/ui/rpg_profile_hp_bar_track.png"));
-            assertNotNull(zf.getEntry("assets/atui/textures/ui/rpg_profile_hp_bar_tr12.png"));
+            assertNotNull(zf.getEntry("assets/atui/textures/ui/quest_tracker_quest_bar_track.png"));
+            assertNotNull(zf.getEntry("assets/atui/textures/ui/quest_tracker_quest_bar_tr12.png"));
+            assertNotNull(zf.getEntry("assets/atui/textures/ui/rpg_profile_gauge_hp_rg12.png"));
         }
     }
 }

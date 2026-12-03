@@ -64,7 +64,14 @@
 
   /* Center Canvas */
   .viewport { position: relative; background: radial-gradient(circle at center, #131c31 0%, #070b14 80%); overflow: auto; display: flex; align-items: center; justify-content: center; padding: 24px; }
-  .canvas-frame { position: relative; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(148, 163, 184, 0.25); background: linear-gradient(180deg, #1b3152 0%, #2b4e70 42%, #2b3f2f 43%, #1a2720 100%); overflow: hidden; transform-origin: center center; }
+  .canvas-frame { position: relative; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(148, 163, 184, 0.25); background: linear-gradient(180deg, #1b3152 0%, #2b4e70 42%, #2b3f2f 43%, #1a2720 100%); overflow: hidden; transform-origin: center center; transition: background 0.25s ease; }
+  .canvas-frame.sky-sunset { background: linear-gradient(180deg, #18204a 0%, #be7094 52%, #fbbf88 60%, #385e48 61%, #1a302a 100%); }
+  .canvas-frame.sky-daylight { background: linear-gradient(180deg, #60affa 0%, #cde8ff 56%, #5e9e54 57%, #305c34 100%); }
+  .canvas-frame.sky-night { background: linear-gradient(180deg, #070b1c 0%, #182244 58%, #12202e 59%, #09101a 100%); }
+  .canvas-frame.sky-cave { background: linear-gradient(180deg, #0d0f14 0%, #1b1f27 55%, #12141a 100%); }
+  .scroll-pill-preview { position: absolute; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; background: rgba(9,18,36,0.82); border: 1px solid rgba(186,230,253,0.65); box-shadow: 0 2px 8px rgba(0,0,0,0.45); pointer-events: none; z-index: 9990; }
+  .scroll-pill-dot { width: 5px; height: 5px; border-radius: 50%; background: rgba(148,163,184,0.45); }
+  .scroll-pill-dot.active { background: #ffffff; box-shadow: 0 0 6px #7dd3fc; }
   .canvas-grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px); }
   .canvas-dim { position: absolute; inset: 0; background: rgba(5, 8, 16, 0.56); pointer-events: none; }
   .el-node { position: absolute; cursor: move; }
@@ -128,12 +135,13 @@
 <div class="app">
   <div class="topbar">
     <span class="brand">atUI Studio</span>
-    <span id="versionBadge" class="badge">v1.9.0</span>
+    <span id="versionBadge" class="badge">v2.0.0</span>
     <div class="sep"></div>
     <button class="btn sm" onclick="addElement('panel')">+ Panel</button>
     <button class="btn sm" onclick="addElement('text')">+ Text</button>
     <button class="btn sm" onclick="addElement('button')">+ Button</button>
     <button class="btn sm" onclick="addElement('progress_bar')">+ Bar</button>
+    <button class="btn sm" onclick="addElement('radial_gauge')">+ Gauge</button>
     <button class="btn sm" onclick="addElement('item_icon')">+ Item</button>
     <button class="btn sm" onclick="addElement('image')">+ Image</button>
     <button class="btn sm" onclick="addElement('gif')">+ GIF</button>
@@ -192,6 +200,14 @@
     <span id="actorInfo">Chưa kết nối</span>
     <span id="cursorCoord">Canvas: 480×270</span>
     <div class="spacer"></div>
+    <label>Bối cảnh:
+      <select id="skySelect" onchange="state.skyMode = this.value; renderCanvas();">
+        <option value="sunset" selected>Hoàng hôn</option>
+        <option value="daylight">Ngày nắng</option>
+        <option value="night">Đêm sao</option>
+        <option value="cave">Hang tối</option>
+      </select>
+    </label>
     <label>Snap:
       <select id="snapSelect" onchange="state.snap = Number(this.value)">
         <option value="1">1px</option>
@@ -280,20 +296,21 @@
 
 <script>
 const MOCK_VARS = {
-  player_name: 'Steve', player_ping: '18', player_health: '16.5', player_max_health: '20.0',
-  player_food: '19', player_level: '34', player_exp_pct: '68', player_x: '124', player_y: '72',
-  player_z: '-310', player_world: 'world', player_biome: 'Cherry Grove', player_facing: 'N',
-  player_gamemode: 'SURVIVAL', server_online: '42', server_max: '100', server_tps: '20.0', server_mspt: '9.4',
-  scroll: '0', scroll_page: '1', shared_host: 'Steve', shared_players: 'Steve, Alex',
-  shared_count: '2', shared_turn: 'Steve', shared_is_turn: 'true', shared_symbol: 'X'
+  player_name: 'LaoBu912', player_ping: '18', player_health: '13.5', player_max_health: '20.0',
+  player_food: '19', player_level: '24', player_exp_pct: '72', player_x: '128', player_y: '74',
+  player_z: '-312', player_world: 'world', player_biome: 'Cherry Grove', player_facing: 'NW',
+  player_gamemode: 'SURVIVAL', server_online: '48', server_max: '100', server_tps: '20.0', server_mspt: '9.4',
+  scroll: '0', scroll_page: '1', shared_host: 'LaoBu912', shared_players: 'LaoBu912, Steve',
+  shared_count: '2', shared_turn: 'LaoBu912', shared_is_turn: 'true', shared_symbol: 'X',
+  boss_hp: '640', boss_max: '1000', var_note: 'Sẵn sàng đi Boss!'
 };
 
 const state = {
   token: new URLSearchParams(location.search).get('token') || '',
   pages: [],
   images: [],
-  fonts: ['SansSerif'],
-  defaultFont: 'SansSerif',
+  fonts: ['bevietnam'],
+  defaultFont: 'bevietnam',
   allowImageUpload: true,
   selectedPageId: null,
   selectedElementId: null,
@@ -301,6 +318,7 @@ const state = {
   tab: 'element',
   zoom: 2,
   snap: 2,
+  skyMode: 'sunset',
   showGrid: true,
   hoverPreview: false,
   mockPreview: true,
@@ -357,10 +375,10 @@ async function bootstrap() {
     const data = await api('/api/editor/state');
     state.pages = data.pages || [];
     state.images = data.images || [];
-    state.fonts = data.fonts && data.fonts.length ? data.fonts : ['SansSerif'];
-    state.defaultFont = data.defaultFont || 'SansSerif';
+    state.fonts = data.fonts && data.fonts.length ? data.fonts : ['bevietnam'];
+    state.defaultFont = data.defaultFont || 'bevietnam';
     state.allowImageUpload = !!data.allowImageUpload;
-    document.getElementById('versionBadge').textContent = 'v' + (data.pluginVersion || '1.1.0');
+    document.getElementById('versionBadge').textContent = 'v' + (data.pluginVersion || '2.0.0');
     document.getElementById('actorInfo').textContent = 'Phiên: ' + (data.actor || 'Admin');
     document.getElementById('btnUploadPng').style.display = state.allowImageUpload ? '' : 'none';
     if (state.pages.length > 0) {
@@ -461,7 +479,7 @@ function renderLayers() {
   const p = currentPage();
   if (!p) return;
   const sorted = [...p.elements].sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
-  const icons = { panel: '■', text: 'T', button: '⬚', progress_bar: '▬', item_icon: '◈', image: '▣', gif: '▶', player_head: '☺', minimap: '⌖' };
+  const icons = { panel: '■', text: 'T', button: '⬚', progress_bar: '▬', radial_gauge: '◎', item_icon: '◈', image: '▣', gif: '▶', player_head: '☺', minimap: '⌖' };
   for (const el of sorted) {
     const div = document.createElement('div');
     div.className = 'layer-item' + (el.id === state.selectedElementId ? ' selected' : '');
@@ -493,6 +511,7 @@ function renderCanvas() {
   const frame = document.getElementById('canvasFrame');
   const p = currentPage();
   frame.innerHTML = '';
+  frame.className = 'canvas-frame sky-' + (state.skyMode || 'sunset');
   if (!p) return;
 
   const z = state.zoom;
@@ -519,6 +538,19 @@ function renderCanvas() {
   for (const el of ordered) {
     const node = buildCanvasElement(el, z);
     frame.appendChild(node);
+  }
+
+  if (p.mode === 'SCREEN' && (p.maxScroll || 0) > 0) {
+    const pill = document.createElement('div');
+    pill.className = 'scroll-pill-preview';
+    pill.style.top = ((h - 18) * z) + 'px';
+    const count = Math.min(8, (p.maxScroll || 0) + 1);
+    for (let i = 0; i < count; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'scroll-pill-dot' + (i === 0 ? ' active' : '');
+      pill.appendChild(dot);
+    }
+    frame.appendChild(pill);
   }
 }
 
@@ -722,6 +754,38 @@ function buildCanvasElement(el, z) {
       applyLiquidGlassPreview(div, el.glint ? '#FFC084FC' : '#FF475569', true, !!el.glint, z);
     }
     div.textContent = ITEM_PREVIEW[el.material] || '💠';
+  } else if (el.type === 'radial_gauge') {
+    const s = el.size || 36;
+    const px = s * z;
+    div.style.width = px + 'px';
+    div.style.height = px + 'px';
+    const val = parseFloat(resolvePreviewText(el.valueExpr)) || 72;
+    const max = parseFloat(resolvePreviewText(el.maxExpr)) || 100;
+    const ratio = Math.max(0, Math.min(1, val / Math.max(0.001, max)));
+    const thick = Math.max(2, el.thickness || 4) * z;
+    const pad = Math.max(3 * z, thick * 0.65);
+    const r = Math.max(4, (px / 2) - pad);
+    const cx = px / 2, cy = px / 2;
+    const circ = 2 * Math.PI * r;
+    const dash = circ * ratio;
+    const gid = 'rg_' + el.id.replace(/[^a-z0-9]/gi, '_') + '_' + Math.round(px);
+    const c1 = argbToCss(el.fillColor || '#FF38BDF8');
+    const c2 = argbToCss(el.fillEndColor || el.fillColor || '#FFC084FC');
+    const trk = argbToCss(el.trackColor || '#88192742');
+    const angle = (-90 + ratio * 360) * Math.PI / 180;
+    const tipX = cx + r * Math.cos(angle);
+    const tipY = cy + r * Math.sin(angle);
+    const centerDisk = el.glassCenter !== false
+      ? `<circle cx="${cx}" cy="${cy}" r="${Math.max(2, r - thick * 0.65)}" fill="rgba(10,19,38,0.72)" stroke="rgba(186,230,253,0.28)" stroke-width="${Math.max(1, z * 0.5)}" />`
+      : '';
+    div.innerHTML = `<svg width="${px}" height="${px}" viewBox="0 0 ${px} ${px}" style="overflow:visible;filter:drop-shadow(0 ${2*z}px ${4*z}px rgba(2,6,23,0.5))">
+      <defs><linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>
+      ${centerDisk}
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${trk}" stroke-width="${thick}" />
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="url(#${gid})" stroke-width="${thick}" stroke-linecap="round"
+        stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" transform="rotate(-90 ${cx} ${cy})" />
+      ${ratio > 0.02 ? `<circle cx="${tipX.toFixed(1)}" cy="${tipY.toFixed(1)}" r="${(thick * 0.48).toFixed(1)}" fill="#ffffff" />` : ''}
+    </svg>`;
   }
 
   div.onmousedown = (ev) => startDrag(ev, el);
@@ -789,7 +853,7 @@ function startResize(ev, el, dir) {
       el.y = oy + (oh - nh);
       el.height = nh;
     }
-    if (el.type === 'minimap' || el.type === 'player_head' || el.type === 'item_icon') {
+    if (el.type === 'minimap' || el.type === 'player_head' || el.type === 'item_icon' || el.type === 'radial_gauge') {
       const side = Math.max(el.width || 16, el.height || 16);
       el.size = side;
       el.width = side;
@@ -982,6 +1046,21 @@ function renderInspector() {
       <div class="field"><label>Ảnh PNG tùy chỉnh (images/..., tùy chọn)</label><input type="text" placeholder="VD: items/my_sword.png" value="${esc(el.customTexture || '')}" oninput="updateEl('customTexture', this.value)" /></div>
       <div class="check-row"><input type="checkbox" id="chkItemSlot" ${el.slotFrame!==false?'checked':''} onchange="updateEl('slotFrame', this.checked)" /><label for="chkItemSlot">Khung ô kính Liquid Glass (slot-frame)</label></div>
       <div class="check-row"><input type="checkbox" id="chkItemGlint" ${el.glint?'checked':''} onchange="updateEl('glint', this.checked)" /><label for="chkItemGlint">Phát sáng phù phép động 4 frame (glint)</label></div>`;
+  } else if (el.type === 'radial_gauge') {
+    html += `<div class="section-title">Vòng tròn kính Liquid Glass (Radial Gauge)</div>
+      <div class="row2">
+        <div class="field"><label>Giá trị (Value)</label><input type="text" value="${esc(el.valueExpr || '75')}" oninput="updateEl('valueExpr', this.value)" /></div>
+        <div class="field"><label>Tối đa (Max)</label><input type="text" value="${esc(el.maxExpr || '100')}" oninput="updateEl('maxExpr', this.value)" /></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label>Đường kính (16-96)</label><input type="number" min="16" max="96" value="${el.size || 40}" oninput="const v=Number(this.value); updateEl('size', v); updateEl('width', v); updateEl('height', v);" /></div>
+        <div class="field"><label>Độ dày (2-10)</label><input type="number" min="2" max="10" value="${el.thickness || 4}" oninput="updateEl('thickness', Number(this.value))" /></div>
+        <div class="field"><label>Mức bake (8-32)</label><input type="number" min="8" max="32" value="${el.steps || 20}" oninput="updateEl('steps', Number(this.value))" /></div>
+      </div>`
+      + colorField('Màu rãnh vòng (Track)', 'trackColor', el.trackColor || '#88192742')
+      + colorField('Màu cung bắt đầu', 'fillColor', el.fillColor || '#FF38BDF8')
+      + colorField('Màu cung kết thúc', 'fillEndColor', el.fillEndColor || '#FFC084FC')
+      + `<div class="check-row"><input type="checkbox" id="chkRgCenter" ${el.glassCenter!==false?'checked':''} onchange="updateEl('glassCenter', this.checked)" /><label for="chkRgCenter">Đĩa tâm kính mờ (glass-center)</label></div>`;
   } else if (el.type === 'button') {
     html += `<div class="section-title">Nút Liquid Glass (Hover Shimmer 6 frame)</div>
       <div class="field"><label>Nhãn nút (hỗ trợ :icon: &amp; MiniMessage)</label><input type="text" value="${esc(el.label || '')}" oninput="updateEl('label', this.value)" />
@@ -1092,15 +1171,16 @@ function addElement(type) {
   const cy = Math.round(p.canvasHeight / 2) - 16;
 
   const templates = {
-    panel: { id, type: 'panel', x: cx, y: cy, width: 120, height: 64, zIndex: maxZ + 1, visibleIf: '', style: 'GLASS', fillColor: '#DC0F172A', gradientEndColor: '#E61E293B', borderColor: '#FF38BDF8', borderWidth: 1, cornerRadius: 7, shadow: true },
-    text: { id, type: 'text', x: cx, y: cy, width: 120, height: 9, zIndex: maxZ + 1, visibleIf: '', text: ':spark: <gradient:#38bdf8:#c084fc>Văn bản mới</gradient>', font: state.defaultFont, fontSize: 9, align: 'LEFT', color: '#FFFFFFFF', bold: false, shadow: true },
-    button: { id, type: 'button', x: cx, y: cy, width: 110, height: 24, zIndex: maxZ + 1, visibleIf: '', style: 'GLASS', label: ':star: Nút bấm', font: state.defaultFont, fontSize: 8, labelColor: '#FFE2E8F0', hoverLabelColor: '#FFFFFFFF', fillColor: '#E61E293B', hoverFillColor: '#F22563EB', borderColor: '#FF334155', hoverBorderColor: '#FF60A5FA', borderWidth: 1, cornerRadius: 5, tooltip: '', clickSound: '', onClick: ['[message] <aqua>Đã bấm nút!</aqua>'] },
-    progress_bar: { id, type: 'progress_bar', x: cx, y: cy, width: 100, height: 8, zIndex: maxZ + 1, visibleIf: '', valueExpr: '%player_health%', maxExpr: '%player_max_health%', backgroundColor: '#D4101B2E', fillColor: '#FF38BDF8', fillEndColor: '#FF818CF8', borderColor: '#FF475569', cornerRadius: 3, steps: 20, segments: 10, trailing: true },
+    panel: { id, type: 'panel', x: cx, y: cy, width: 120, height: 64, zIndex: maxZ + 1, visibleIf: '', style: 'GLASS', fillColor: '#CC091224', gradientEndColor: '#DC12203A', borderColor: '#A893C5FD', borderWidth: 1, cornerRadius: 10, shadow: true },
+    text: { id, type: 'text', x: cx, y: cy, width: 120, height: 9, zIndex: maxZ + 1, visibleIf: '', text: ':spark: <gradient:#7dd3fc:#c084fc>Văn bản mới</gradient>', font: state.defaultFont, fontSize: 9, align: 'LEFT', color: '#FFFFFFFF', bold: false, shadow: true },
+    button: { id, type: 'button', x: cx, y: cy, width: 110, height: 24, zIndex: maxZ + 1, visibleIf: '', style: 'GLASS', label: ':star: Nút bấm', font: state.defaultFont, fontSize: 8, labelColor: '#FFE2E8F0', hoverLabelColor: '#FFFFFFFF', fillColor: '#CC12233E', hoverFillColor: '#EB0284C7', borderColor: '#997DD3FC', hoverBorderColor: '#FFFFFFFF', borderWidth: 1, cornerRadius: 7, tooltip: '', clickSound: '', onClick: ['[message] <aqua>Đã bấm nút!</aqua>'] },
+    progress_bar: { id, type: 'progress_bar', x: cx, y: cy, width: 100, height: 8, zIndex: maxZ + 1, visibleIf: '', valueExpr: '%player_health%', maxExpr: '%player_max_health%', backgroundColor: '#B80F1B30', fillColor: '#FF38BDF8', fillEndColor: '#FF818CF8', borderColor: '#A893C5FD', cornerRadius: 4, steps: 20, segments: 10, trailing: true },
+    radial_gauge: { id, type: 'radial_gauge', x: cx, y: cy, size: 42, width: 42, height: 42, zIndex: maxZ + 1, visibleIf: '', valueExpr: '%player_exp_pct%', maxExpr: '100', trackColor: '#88192742', fillColor: '#FF38BDF8', fillEndColor: '#FFC084FC', thickness: 4, steps: 20, glassCenter: true },
     item_icon: { id, type: 'item_icon', x: cx, y: cy, size: 24, width: 24, height: 24, zIndex: maxZ + 1, visibleIf: '', material: 'diamond_sword', glint: true, slotFrame: true, customTexture: '' },
     image: { id, type: 'image', x: cx, y: cy, width: 32, height: 32, zIndex: maxZ + 1, visibleIf: '', source: state.images.find(i => i.endsWith('.png')) || '', cornerRadius: 0, slice: 0 },
     gif: { id, type: 'gif', x: cx, y: cy, width: 32, height: 32, zIndex: maxZ + 1, visibleIf: '', source: state.images.find(i => i.endsWith('.gif')) || '', cornerRadius: 0, maxFrames: 32, speed: 1.0 },
     player_head: { id, type: 'player_head', x: cx, y: cy, size: 16, width: 16, height: 16, zIndex: maxZ + 1, visibleIf: '', showHat: true },
-    minimap: { id, type: 'minimap', x: cx, y: cy, size: 60, width: 60, height: 60, gridSize: 20, blocksPerCell: 2, zIndex: maxZ + 1, visibleIf: '', rotate: true, showPlayers: true, showWaypoints: true, borderColor: '#FF334155', cornerRadius: 3 }
+    minimap: { id, type: 'minimap', x: cx, y: cy, size: 60, width: 60, height: 60, gridSize: 20, blocksPerCell: 2, zIndex: maxZ + 1, visibleIf: '', rotate: true, showPlayers: true, showWaypoints: true, borderColor: '#A893C5FD', cornerRadius: 4 }
   };
 
   p.elements.push(templates[type]);
@@ -1145,8 +1225,8 @@ function alignSelected(mode) {
   pushUndo();
   const cw = p.canvasWidth || 480;
   const ch = p.canvasHeight || 270;
-  const ew = el.type === 'minimap' || el.type === 'player_head' || el.type === 'item_icon' ? (el.size || el.width || 16) : (el.width || 0);
-  const eh = el.type === 'minimap' || el.type === 'player_head' || el.type === 'item_icon' ? (el.size || el.height || 16) : (el.height || el.fontSize || 10);
+  const ew = el.type === 'minimap' || el.type === 'player_head' || el.type === 'item_icon' || el.type === 'radial_gauge' ? (el.size || el.width || 16) : (el.width || 0);
+  const eh = el.type === 'minimap' || el.type === 'player_head' || el.type === 'item_icon' || el.type === 'radial_gauge' ? (el.size || el.height || 16) : (el.height || el.fontSize || 10);
   if (mode === 'left') el.x = 8;
   else if (mode === 'right') el.x = Math.max(0, cw - ew - 8);
   else if (mode === 'centerX') el.x = Math.round((cw - ew) / 2);

@@ -124,6 +124,24 @@ public record BuiltPack(
         return glyph(ResourcePackBuilder.elementKey(pageId, elementId), offsetY);
     }
 
+    public GlyphRef radialGaugeGlyphForTheme(String pageId, String theme, String elementId, int step, int offsetY) {
+        if (theme != null && !theme.isBlank() && !"default".equalsIgnoreCase(theme)) {
+            GlyphRef themed = glyph(ResourcePackBuilder.themedRadialGaugeKey(pageId, theme, elementId, step), offsetY);
+            if (themed != null) {
+                return themed;
+            }
+        }
+        return glyph(ResourcePackBuilder.radialGaugeKey(pageId, elementId, step), offsetY);
+    }
+
+    public GlyphRef buttonClickGlyph(String pageId, String elementId) {
+        return glyph(ResourcePackBuilder.buttonClickKey(pageId, elementId));
+    }
+
+    public GlyphRef scrollIndicatorGlyph(String pageId, int activePage) {
+        return glyph(ResourcePackBuilder.scrollIndicatorKey(pageId, activePage));
+    }
+
     public GlyphRef gifFrameGlyph(String pageId, String elementId, long nowMillis, int offsetY) {
         GifTimeline timeline = gifTimelines.get(ResourcePackBuilder.elementKey(pageId, elementId));
         if (timeline == null || timeline.frameCount() <= 0) {
@@ -150,15 +168,32 @@ public record BuiltPack(
     }
 
     public FontAtlasBuilder.BakedFontAtlas fontAtlas(String fontName, int fontSize) {
-        String key = FontAtlasBuilder.sanitize(fontName) + "_" + fontSize;
-        return fontAtlases.get(key);
+        return fontAtlas(fontName, fontSize, false);
+    }
+
+    public FontAtlasBuilder.BakedFontAtlas fontAtlas(String fontName, int fontSize, boolean bold) {
+        String key = FontAtlasBuilder.familyKey(fontName, bold) + "_" + fontSize;
+        FontAtlasBuilder.BakedFontAtlas found = fontAtlases.get(key);
+        if (found != null || !bold) {
+            return found;
+        }
+        return fontAtlases.get(FontAtlasBuilder.sanitize(fontName) + "_" + fontSize);
     }
 
     public Key textFontKey(String fontName, int fontSize, int y) {
-        String family = FontAtlasBuilder.sanitize(fontName);
+        return textFontKey(fontName, fontSize, y, false);
+    }
+
+    public Key textFontKey(String fontName, int fontSize, int y, boolean bold) {
+        String family = FontAtlasBuilder.familyKey(fontName, bold);
         int ascent = Math.min(fontSize, anchorYOffset - y);
         FontAtlasBuilder.FontVariantKey variant = new FontAtlasBuilder.FontVariantKey(family, fontSize, ascent);
-        return textFontVariants.get(variant);
+        Key found = textFontVariants.get(variant);
+        if (found != null || !bold) {
+            return found;
+        }
+        String fallbackFamily = FontAtlasBuilder.sanitize(fontName);
+        return textFontVariants.get(new FontAtlasBuilder.FontVariantKey(fallbackFamily, fontSize, ascent));
     }
 
     public Key cursorFontKey(int cursorY, boolean hovering) {

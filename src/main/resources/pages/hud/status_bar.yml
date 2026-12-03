@@ -13,52 +13,52 @@ canvas:
 
 themes:
   default:
-    card: "#DD091120"
-    card_end: "#EA15223C"
-    border: "#FF38BDF8"
+    card: "#CC091224"
+    card_end: "#DC12203A"
+    border: "#A893C5FD"
     name: "#FFF8FAFC"
     level: "#FFC4B5FD"
-    bar_bg: "#D4101B2E"
+    bar_bg: "#B80F1B30"
   frost:
-    card: "#D6E2E8F0"
-    card_end: "#E6F8FAFC"
-    border: "#FFFFFFFF"
+    card: "#DAEAF2FA"
+    card_end: "#E8F8FAFC"
+    border: "#E6FFFFFF"
     name: "#FF0F172A"
     level: "#FF4F46E5"
-    bar_bg: "#CC94A3B8"
+    bar_bg: "#B894A3B8"
   aurora:
-    card: "#E20B0720"
-    card_end: "#EE1B1040"
-    border: "#FFC084FC"
+    card: "#D40D0824"
+    card_end: "#E41C1142"
+    border: "#B8D8B4FE"
     name: "#FFFFFFFF"
-    level: "#FFE879F9"
-    bar_bg: "#CC1E1038"
+    level: "#FFF0ABFC"
+    bar_bg: "#B81E1038"
   emerald:
-    card: "#DC061A14"
-    card_end: "#E80B2B22"
-    border: "#FF34D399"
+    card: "#D2061D17"
+    card_end: "#E20B2F25"
+    border: "#B06EE7B7"
     name: "#FFECFDF5"
     level: "#FF6EE7B7"
-    bar_bg: "#CC064E3B"
+    bar_bg: "#B8064E3B"
 
 elements:
   - id: card
     type: panel
     x: 8
     y: 8
-    width: 156
+    width: 158
     height: 48
     z: 1
     color: "@card"
     gradient-end: "@card_end"
     border-color: "@border"
     border-width: 1
-    radius: 8
+    radius: 10
     shadow: true
 
   - id: avatar
     type: player_head
-    x: 15
+    x: 16
     y: 20
     size: 16
     z: 3
@@ -66,7 +66,7 @@ elements:
 
   - id: player_name
     type: text
-    x: 37
+    x: 38
     y: 13
     z: 3
     text: "%player_name%"
@@ -76,7 +76,7 @@ elements:
 
   - id: level_badge
     type: text
-    x: 156
+    x: 158
     y: 13
     z: 3
     text: ":star: <gold>Lv.%player_level%</gold>"
@@ -87,7 +87,7 @@ elements:
 
   - id: hp_label
     type: text
-    x: 37
+    x: 38
     y: 26
     z: 3
     text: ":heart:"
@@ -96,15 +96,15 @@ elements:
 
   - id: hp_bar
     type: progress_bar
-    x: 48
+    x: 49
     y: 27
-    width: 108
+    width: 109
     height: 7
     z: 2
     value: "%player_health%"
     max: "%player_max_health%"
     background-color: "@bar_bg"
-    fill-color: "#FFDC2626"
+    fill-color: "#FFE11D48"
     fill-end-color: "#FFFB7185"
     border-color: "@border"
     radius: 3
@@ -114,7 +114,7 @@ elements:
 
   - id: xp_label
     type: text
-    x: 37
+    x: 38
     y: 38
     z: 3
     text: ":bolt:"
@@ -123,15 +123,15 @@ elements:
 
   - id: xp_bar
     type: progress_bar
-    x: 48
+    x: 49
     y: 39
-    width: 108
+    width: 109
     height: 6
     z: 2
     value: "%player_exp_pct%"
     max: "100"
     background-color: "@bar_bg"
-    fill-color: "#FF059669"
+    fill-color: "#FF0EA5E9"
     fill-end-color: "#FF34D399"
     border-color: "@border"
     radius: 3

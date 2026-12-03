@@ -208,42 +208,69 @@ public final class ItemIconBaker {
                 g.fill(new Rectangle2D.Double(9, 7, 6, 9));
             }
             case "gold_ingot" -> {
-                Polygon bar = new Polygon(new int[]{7, 17, 21, 13, 3}, new int[]{6, 6, 13, 19, 14}, 5);
-                g.setPaint(new GradientPaint(5, 6, new Color(254, 249, 195), 20, 19, new Color(217, 119, 6)));
-                g.fill(bar);
+                // Isometric 3D Minecraft gold bar (top face, front bevel, side face)
+                Polygon top = new Polygon(new int[]{8, 17, 21, 11}, new int[]{6, 6, 10, 12}, 4);
+                Polygon sideL = new Polygon(new int[]{3, 8, 11, 5}, new int[]{13, 6, 12, 18}, 4);
+                Polygon front = new Polygon(new int[]{5, 11, 21, 16}, new int[]{18, 12, 10, 18}, 4);
+                g.setPaint(new GradientPaint(8, 6, new Color(254, 249, 195), 20, 12, new Color(250, 204, 21)));
+                g.fill(top);
+                g.setPaint(new GradientPaint(3, 13, new Color(245, 158, 11), 11, 18, new Color(180, 83, 9)));
+                g.fill(sideL);
+                g.setPaint(new GradientPaint(5, 12, new Color(234, 179, 8), 20, 18, new Color(161, 98, 7)));
+                g.fill(front);
                 g.setColor(outline);
-                g.setStroke(new BasicStroke(1.2f));
-                g.draw(bar);
-                g.setColor(new Color(255, 255, 255, 160));
-                g.draw(new Line2D.Double(8, 8, 16, 8));
+                g.setStroke(new BasicStroke(1.1f));
+                g.draw(top);
+                g.draw(sideL);
+                g.draw(front);
+                g.setColor(new Color(255, 255, 255, 200));
+                g.draw(new Line2D.Double(9.5, 7.8, 16.5, 7.8));
             }
             case "golden_apple" -> {
-                Ellipse2D apple = new Ellipse2D.Double(4, 6, 16, 15);
-                g.setPaint(new GradientPaint(6, 6, new Color(254, 240, 138), 18, 20, new Color(217, 119, 6)));
+                // Authentic indented apple silhouette with golden glow & leaf
+                Path2D apple = new Path2D.Double();
+                apple.moveTo(12, 8.2);
+                apple.curveTo(9, 5.2, 4, 6.8, 4.2, 12.5);
+                apple.curveTo(4.4, 18.2, 8.2, 21, 12, 19.6);
+                apple.curveTo(15.8, 21, 19.6, 18.2, 19.8, 12.5);
+                apple.curveTo(20, 6.8, 15, 5.2, 12, 8.2);
+                apple.closePath();
+                g.setPaint(new GradientPaint(6, 6, new Color(254, 249, 195), 19, 20, new Color(217, 119, 6)));
                 g.fill(apple);
                 g.setColor(outline);
-                g.setStroke(new BasicStroke(1.2f));
+                g.setStroke(new BasicStroke(1.15f));
                 g.draw(apple);
-                g.setColor(new Color(146, 64, 14));
+                g.setColor(new Color(120, 53, 15));
                 g.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                g.draw(new Line2D.Double(12, 6, 13.5, 3));
+                g.draw(new Line2D.Double(12, 8.2, 13.4, 3.6));
+                Path2D leaf = new Path2D.Double();
+                leaf.moveTo(13, 5.2);
+                leaf.quadTo(17.5, 2.5, 19, 5.5);
+                leaf.quadTo(15.8, 7.2, 13, 5.2);
                 g.setColor(new Color(74, 222, 128));
-                g.fill(new Ellipse2D.Double(13, 3, 5, 3));
-                g.setColor(new Color(255, 255, 255, 180));
-                g.fill(new Ellipse2D.Double(7, 9, 3.5, 5));
+                g.fill(leaf);
+                g.setColor(new Color(255, 255, 255, 195));
+                g.fill(new Ellipse2D.Double(6.8, 9.5, 3.0, 5.2));
             }
             case "enchanted_book" -> {
-                RoundRectangle2D book = new RoundRectangle2D.Double(4, 3, 16, 18, 2.5, 2.5);
-                g.setPaint(new GradientPaint(4, 3, new Color(168, 85, 247), 20, 21, new Color(88, 28, 135)));
-                g.fill(book);
+                // Tilted isometric enchanted grimoire with parchment pages & gold clasps
+                Polygon cover = new Polygon(new int[]{4, 14, 21, 11}, new int[]{9, 3, 12, 19}, 4);
+                Polygon pages = new Polygon(new int[]{4, 11, 11, 4}, new int[]{9, 19, 22, 12}, 4);
+                Polygon edge = new Polygon(new int[]{11, 21, 21, 11}, new int[]{19, 12, 15, 22}, 4);
                 g.setColor(new Color(254, 243, 199));
-                g.fill(new Rectangle2D.Double(6, 16, 12, 3));
+                g.fill(pages);
+                g.setColor(new Color(226, 209, 165));
+                g.fill(edge);
+                g.setPaint(new GradientPaint(5, 4, new Color(192, 132, 252), 20, 18, new Color(88, 28, 135)));
+                g.fill(cover);
                 g.setColor(new Color(250, 204, 21));
                 g.setStroke(new BasicStroke(1.6f));
-                g.draw(new Line2D.Double(4, 11, 20, 11));
+                g.draw(new Line2D.Double(9, 11, 16, 7));
                 g.setColor(outline);
-                g.setStroke(new BasicStroke(1.2f));
-                g.draw(book);
+                g.setStroke(new BasicStroke(1.1f));
+                g.draw(cover);
+                g.draw(pages);
+                g.draw(edge);
             }
             case "potion", "experience_bottle" -> {
                 boolean xp = mat.equals("experience_bottle");
@@ -310,12 +337,18 @@ public final class ItemIconBaker {
                 g.draw(sh);
             }
             case "bow" -> {
-                g.setColor(new Color(226, 232, 240));
-                g.setStroke(new BasicStroke(1.1f));
+                // Curved composite bow with taut bowstring & notched diamond-tipped arrow
+                g.setColor(new Color(226, 232, 240, 220));
+                g.setStroke(new BasicStroke(1.0f));
                 g.draw(new Line2D.Double(6, 5, 19, 18));
                 g.setColor(new Color(180, 105, 46));
-                g.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
                 g.draw(new Arc2D.Double(3, 3, 18, 18, -35, 160, Arc2D.OPEN));
+                g.setColor(new Color(217, 179, 130));
+                g.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g.draw(new Line2D.Double(6, 18, 18, 6));
+                g.setColor(new Color(125, 211, 252));
+                g.fillPolygon(new int[]{20, 15, 18}, new int[]{4, 6, 9}, 3);
             }
             case "totem_of_undying" -> {
                 RoundRectangle2D body = new RoundRectangle2D.Double(7, 4, 10, 16, 3, 3);

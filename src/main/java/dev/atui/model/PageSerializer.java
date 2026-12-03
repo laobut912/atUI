@@ -155,6 +155,26 @@ public final class PageSerializer {
                     map.put("texture", item.customTexture());
                 }
             }
+            case UiElement.RadialGaugeElement rg -> {
+                map.put("type", "radial_gauge");
+                map.put("x", rg.x());
+                map.put("y", rg.y());
+                map.put("size", rg.size());
+                map.put("z", rg.zIndex());
+                if (rg.visibleIf() != null && !rg.visibleIf().isBlank()) {
+                    map.put("visible-if", rg.visibleIf());
+                }
+                map.put("value", rg.valueExpr());
+                map.put("max", rg.maxExpr());
+                map.put("track-color", colorOrToken(bindings, "track-color", rg.trackColor()));
+                map.put("fill-color", colorOrToken(bindings, "fill-color", rg.fillColor()));
+                if (rg.fillEndColor() != null || bindings.containsKey("fill-end-color")) {
+                    map.put("fill-end-color", colorOrToken(bindings, "fill-end-color", rg.fillEndColor()));
+                }
+                map.put("thickness", rg.thickness());
+                map.put("steps", rg.steps());
+                map.put("glass-center", rg.glassCenter());
+            }
             case UiElement.TextElement t -> {
                 map.put("type", "text");
                 map.put("x", t.x());

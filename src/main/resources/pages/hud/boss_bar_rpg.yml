@@ -1,0 +1,136 @@
+# ==============================================================================
+#  atUI Sample HUD: Liquid Glass RPG Boss Bar (Thanh máu Boss + Vòng Phase)
+#  Bật bằng: /atui hud on boss_bar_rpg
+# ==============================================================================
+id: boss_bar_rpg
+title: "Thanh máu Boss RPG"
+mode: HUD
+auto-open: false
+movable: true
+refresh-ticks: 4
+canvas:
+  width: 480
+  height: 270
+
+themes:
+  default:
+    card: "#D2180A1A"
+    card_end: "#E229112A"
+    border: "#B5FDA4AF"
+    title: "#FFFECDD3"
+    muted: "#FFCBD5E1"
+    bar_bg: "#C81C0E20"
+    ring_track: "#88321428"
+    ring_fill: "#FFFB7185"
+    ring_end: "#FFFBBF24"
+  frost:
+    card: "#DAEAF2FA"
+    card_end: "#E8F8FAFC"
+    border: "#E6FFFFFF"
+    title: "#FFBE123C"
+    muted: "#FF475569"
+    bar_bg: "#B8CBD5E1"
+    ring_track: "#99CBD5E1"
+    ring_fill: "#FFE11D48"
+    ring_end: "#FFF59E0B"
+  aurora:
+    card: "#D6120928"
+    card_end: "#E424124A"
+    border: "#B8E879F9"
+    title: "#FFF5D0FE"
+    muted: "#FFC4B5FD"
+    bar_bg: "#C81E103C"
+    ring_track: "#882E1065"
+    ring_fill: "#FFE879F9"
+    ring_end: "#FF38BDF8"
+  emerald:
+    card: "#D2061E18"
+    card_end: "#E20B3227"
+    border: "#B06EE7B7"
+    title: "#FFA7F3D0"
+    muted: "#FF6EE7B7"
+    bar_bg: "#C8063628"
+    ring_track: "#88064E3B"
+    ring_fill: "#FF34D399"
+    ring_end: "#FF38BDF8"
+
+elements:
+  - id: boss_card
+    type: panel
+    x: 174
+    y: 8
+    width: 204
+    height: 36
+    z: 1
+    color: "@card"
+    gradient-end: "@card_end"
+    border-color: "@border"
+    border-width: 1
+    radius: 10
+    shadow: true
+
+  - id: boss_phase_ring
+    type: radial_gauge
+    x: 181
+    y: 14
+    size: 24
+    z: 2
+    value: "%boss_hp%"
+    max: "%boss_max%"
+    track-color: "@ring_track"
+    fill-color: "@ring_fill"
+    fill-end-color: "@ring_end"
+    thickness: 3
+    steps: 20
+    glass-center: true
+
+  - id: boss_phase_pct
+    type: text
+    x: 181
+    y: 23
+    width: 24
+    z: 3
+    text: "II"
+    size: 6
+    align: CENTER
+    color: "@title"
+    bold: true
+
+  - id: boss_name_lbl
+    type: text
+    x: 211
+    y: 14
+    z: 3
+    text: ":crown: <gradient:#fda4af:#fde68a>RỒNG HẮC ÁM</gradient>"
+    size: 7
+    color: "@title"
+    bold: true
+
+  - id: boss_hp_txt
+    type: text
+    x: 370
+    y: 14
+    z: 3
+    text: "<red>%boss_hp%</red><gray>/%boss_max%</gray>"
+    size: 6
+    align: RIGHT
+    color: "@muted"
+    bold: true
+
+  - id: boss_hp_bar
+    type: progress_bar
+    x: 211
+    y: 27
+    width: 159
+    height: 8
+    z: 2
+    value: "%boss_hp%"
+    max: "%boss_max%"
+    background-color: "@bar_bg"
+    fill-color: "#FFE11D48"
+    fill-end-color: "#FFFB923C"
+    border-color: "@border"
+    radius: 4
+    steps: 24
+    segments: 10
+    trailing: true

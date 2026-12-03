@@ -162,6 +162,27 @@ public final class ResourcePackBuilder {
                             nextCodepoint, false
                     );
                 }
+                if (page.maxScroll() > 0) {
+                    int totalScrollPages = Math.min(8, page.maxScroll() + 1);
+                    int pillH = 10;
+                    int pillY = Math.max(4, page.canvasHeight() - 18);
+                    for (int sp = 0; sp < totalScrollPages; sp++) {
+                        final int activeIdx = sp;
+                        CachedGraphic pillGfx = resolveCachedGraphic(
+                                "scroll_ind|" + activeIdx + "/" + totalScrollPages,
+                                () -> baker.bakeScrollIndicator(activeIdx, totalScrollPages),
+                                pillH,
+                                cacheCounters
+                        );
+                        nextCodepoint = registerCachedGraphicGlyph(
+                                zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                scrollIndicatorKey(page.id(), sp),
+                                "atui:ui/" + sanitize(page.id()) + "_scroll_" + sp + ".png",
+                                "assets/atui/textures/ui/" + sanitize(page.id()) + "_scroll_" + sp + ".png",
+                                pillGfx, pillH, Math.min(pillH, anchorY - pillY), nextCodepoint, false
+                        );
+                    }
+                }
             }
 
             for (UiElement elem : page.elements()) {
@@ -302,6 +323,46 @@ public final class ResourcePackBuilder {
                                     "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(item.id()) + ".png",
                                     itemGfx, item.size(), ascent, nextCodepoint, movableHud
                             );
+                        }
+                    }
+                    case UiElement.RadialGaugeElement rg -> {
+                        int ascent = Math.min(rg.size(), anchorY - rg.y());
+                        for (int step = 0; step <= rg.steps(); step++) {
+                            final int st = step;
+                            CachedGraphic rgGfx = resolveCachedGraphic(
+                                    radialGaugeCacheKey(rg, st),
+                                    () -> baker.bakeRadialGaugeStep(rg, st, rg.steps()),
+                                    rg.size(),
+                                    cacheCounters
+                            );
+                            nextCodepoint = registerCachedGraphicGlyph(
+                                    zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                    radialGaugeKey(page.id(), rg.id(), step),
+                                    "atui:ui/" + sanitize(page.id()) + "_" + sanitize(rg.id()) + "_rg" + step + ".png",
+                                    "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(rg.id()) + "_rg" + step + ".png",
+                                    rgGfx, rg.size(), ascent, nextCodepoint, movableHud
+                            );
+                        }
+                        if (hasColorBindings) {
+                            for (String theme : extraThemes) {
+                                UiElement.RadialGaugeElement themed = (UiElement.RadialGaugeElement) page.resolveElementForTheme(rg, theme);
+                                for (int step = 0; step <= themed.steps(); step++) {
+                                    final int st = step;
+                                    CachedGraphic rgGfx = resolveCachedGraphic(
+                                            radialGaugeCacheKey(themed, st),
+                                            () -> baker.bakeRadialGaugeStep(themed, st, themed.steps()),
+                                            themed.size(),
+                                            cacheCounters
+                                    );
+                                    nextCodepoint = registerCachedGraphicGlyph(
+                                            zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                            themedRadialGaugeKey(page.id(), theme, rg.id(), step),
+                                            "atui:ui/" + sanitize(page.id()) + "_" + sanitize(theme) + "_" + sanitize(rg.id()) + "_rg" + step + ".png",
+                                            "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(theme) + "_" + sanitize(rg.id()) + "_rg" + step + ".png",
+                                            rgGfx, themed.size(), ascent, nextCodepoint, movableHud
+                                    );
+                                }
+                            }
                         }
                     }
                     case UiElement.ProgressBarElement bar -> {
@@ -463,16 +524,30 @@ public final class ResourcePackBuilder {
                         if (midHover != null) {
                             graphicGlyphs.put(buttonKey(page.id(), btn.id(), true), midHover);
                         }
+                        // Bake tactile click-ripple pulse frame
+                        CachedGraphic clickGfx = resolveCachedGraphic(
+                                buttonCacheKey(btn, true, 99),
+                                () -> baker.bakeButtonClick(btn),
+                                btn.height(),
+                                cacheCounters
+                        );
+                        nextCodepoint = registerCachedGraphicGlyph(
+                                zipEntries, uiFontProviders, graphicGlyphs, movableSpecs,
+                                buttonClickKey(page.id(), btn.id()),
+                                "atui:ui/" + sanitize(page.id()) + "_" + sanitize(btn.id()) + "_click.png",
+                                "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(btn.id()) + "_click.png",
+                                clickGfx, btn.height(), ascent, nextCodepoint, false
+                        );
 
                         int labelY = btn.y() + Math.max(0, (btn.height() - btn.fontSize()) / 2);
-                        registerTextVariant(fontRequests, neededVariants, btn.font(), btn.fontSize(), anchorY, labelY);
+                        registerTextVariant(fontRequests, neededVariants, btn.font(), btn.fontSize(), anchorY, labelY, false);
+                        registerTextVariant(fontRequests, neededVariants, btn.font(), btn.fontSize(), anchorY, labelY, true);
 
                         if (btn.tooltip() != null && !btn.tooltip().isBlank()) {
                             int pillH = 14;
                             int pillY = Math.max(2, btn.y() - (pillH + 3));
                             String plainTip = dev.atui.render.RichTextParser.toPlainDisplay(btn.tooltip());
-                            int pillW = Math.max(Math.min(btn.width() + 16, 220),
-                                    Math.min(240, Math.max(52, plainTip.length() * 5 + 18)));
+                            int pillW = Math.min(240, Math.max(Math.min(btn.width(), 88), Math.max(52, plainTip.length() * 4 + 22)));
                             CachedGraphic tipPill = resolveCachedGraphic(
                                     "tooltip_pill|" + pillW + "x" + pillH,
                                     () -> baker.bakeTooltipPill(pillW, pillH),
@@ -486,14 +561,22 @@ public final class ResourcePackBuilder {
                                     "assets/atui/textures/ui/" + sanitize(page.id()) + "_" + sanitize(btn.id()) + "_tip.png",
                                     tipPill, pillH, Math.min(pillH, anchorY - pillY), nextCodepoint, false
                             );
-                            registerTextVariant(fontRequests, neededVariants, defaultFont, 7, anchorY, pillY + 3);
+                            registerTextVariant(fontRequests, neededVariants, defaultFont, 7, anchorY, pillY + 3, false);
                         }
                     }
                     case UiElement.TextElement text -> {
-                        registerTextVariant(fontRequests, neededVariants, text.font(), text.fontSize(), anchorY, text.y());
+                        boolean needsBold = text.bold() || (text.text() != null
+                                && (text.text().contains("<bold>") || text.text().contains("<b>")));
+                        registerTextVariant(fontRequests, neededVariants, text.font(), text.fontSize(), anchorY, text.y(), text.bold());
+                        if (needsBold && !text.bold()) {
+                            registerTextVariant(fontRequests, neededVariants, text.font(), text.fontSize(), anchorY, text.y(), true);
+                        }
                         if (movableHud) {
                             for (int dy : hudYOffsets) {
-                                registerTextVariant(fontRequests, neededVariants, text.font(), text.fontSize(), anchorY, text.y() + dy);
+                                registerTextVariant(fontRequests, neededVariants, text.font(), text.fontSize(), anchorY, text.y() + dy, text.bold());
+                                if (needsBold && !text.bold()) {
+                                    registerTextVariant(fontRequests, neededVariants, text.font(), text.fontSize(), anchorY, text.y() + dy, true);
+                                }
                             }
                         }
                     }
@@ -542,7 +625,7 @@ public final class ResourcePackBuilder {
                 cacheCounters[0]++;
             } else {
                 cacheCounters[1]++;
-                FontAtlasBuilder.BakedFontAtlas atlas = fontBuilder.buildAtlas(req.originalName(), req.fontSize());
+                FontAtlasBuilder.BakedFontAtlas atlas = fontBuilder.buildAtlas(req.originalName(), req.fontSize(), req.bold());
                 cached = new CachedFontAtlas(atlas, toPng(atlas.atlasImage()));
                 fontAtlasCache.put(fontCacheKey, cached);
             }
@@ -648,7 +731,7 @@ public final class ResourcePackBuilder {
         );
     }
 
-    private record FontRequest(String originalName, String familyKey, int fontSize) {}
+    private record FontRequest(String originalName, String familyKey, int fontSize, boolean bold) {}
 
     private static List<Integer> computeHudYOffsets(int step, int range) {
         if (step <= 0 || range <= 0) {
@@ -671,8 +754,20 @@ public final class ResourcePackBuilder {
             int anchorY,
             int y
     ) {
-        String family = FontAtlasBuilder.sanitize(fontName);
-        requests.putIfAbsent(family + "_" + fontSize, new FontRequest(fontName, family, fontSize));
+        registerTextVariant(requests, variants, fontName, fontSize, anchorY, y, false);
+    }
+
+    private static void registerTextVariant(
+            Map<String, FontRequest> requests,
+            Set<FontAtlasBuilder.FontVariantKey> variants,
+            String fontName,
+            int fontSize,
+            int anchorY,
+            int y,
+            boolean bold
+    ) {
+        String family = FontAtlasBuilder.familyKey(fontName, bold);
+        requests.putIfAbsent(family + "_" + fontSize, new FontRequest(fontName, family, fontSize, bold));
         int ascent = Math.min(fontSize, anchorY - y);
         variants.add(new FontAtlasBuilder.FontVariantKey(family, fontSize, ascent));
     }
@@ -734,9 +829,14 @@ public final class ResourcePackBuilder {
                 + item.glint() + "|" + glintFrame + "|" + item.customTexture() + "|" + customStamp;
     }
 
+    private static String radialGaugeCacheKey(UiElement.RadialGaugeElement rg, int step) {
+        return "rg|" + rg.size() + "|" + step + "/" + rg.steps() + "|" + rg.thickness() + "|" + rg.glassCenter()
+                + "|" + colorKey(rg.trackColor()) + "|" + colorKey(rg.fillColor()) + "|" + colorKey(rg.fillEndColor());
+    }
+
     private static String fontCacheKey(Path fontsDir, FontRequest req) {
         StringBuilder sig = new StringBuilder();
-        sig.append("font|").append(req.familyKey()).append("|").append(req.fontSize());
+        sig.append("font|").append(req.familyKey()).append("|").append(req.fontSize()).append("|").append(req.bold());
         String[] candidates = {
                 req.originalName(),
                 req.originalName() + ".ttf",
@@ -970,8 +1070,24 @@ public final class ResourcePackBuilder {
         return pageId + "::" + elementId + "::hover_s" + frame;
     }
 
+    public static String buttonClickKey(String pageId, String elementId) {
+        return pageId + "::" + elementId + "::click";
+    }
+
     public static String itemGlintKey(String pageId, String elementId, int frame) {
         return pageId + "::" + elementId + "::glint_" + frame;
+    }
+
+    public static String radialGaugeKey(String pageId, String elementId, int step) {
+        return pageId + "::" + elementId + "::rg_" + step;
+    }
+
+    public static String themedRadialGaugeKey(String pageId, String theme, String elementId, int step) {
+        return pageId + "::theme_" + theme.toLowerCase(Locale.ROOT) + "::" + elementId + "::rg_" + step;
+    }
+
+    public static String scrollIndicatorKey(String pageId, int activePage) {
+        return pageId + "::scroll_ind_" + activePage;
     }
 
     public static String tooltipKey(String pageId, String elementId) {

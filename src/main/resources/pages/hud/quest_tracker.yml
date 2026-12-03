@@ -14,57 +14,57 @@ canvas:
 
 themes:
   default:
-    card: "#DD08101E"
-    card_end: "#EA111E36"
-    border: "#FF38BDF8"
-    title: "#FF7DD3FC"
+    card: "#CC091224"
+    card_end: "#DC12203A"
+    border: "#A893C5FD"
+    title: "#FFBAE6FD"
     text: "#FFF1F5F9"
     muted: "#FF94A3B8"
-    bar_bg: "#D4101B2E"
+    bar_bg: "#B80F1B30"
   frost:
-    card: "#D6E2E8F0"
-    card_end: "#E6F8FAFC"
-    border: "#FFFFFFFF"
+    card: "#DAEAF2FA"
+    card_end: "#E8F8FAFC"
+    border: "#E6FFFFFF"
     title: "#FF1D4ED8"
     text: "#FF0F172A"
     muted: "#FF475569"
-    bar_bg: "#CC94A3B8"
+    bar_bg: "#B894A3B8"
   aurora:
-    card: "#E20B0720"
-    card_end: "#EE1B1040"
-    border: "#FFC084FC"
-    title: "#FFE879F9"
+    card: "#D40D0824"
+    card_end: "#E41C1142"
+    border: "#B8D8B4FE"
+    title: "#FFF0ABFC"
     text: "#FFFFFFFF"
     muted: "#FFC4B5FD"
-    bar_bg: "#CC1E1038"
+    bar_bg: "#B81E1038"
   emerald:
-    card: "#DC061A14"
-    card_end: "#E80B2B22"
-    border: "#FF34D399"
+    card: "#D2061D17"
+    card_end: "#E20B2F25"
+    border: "#B06EE7B7"
     title: "#FF6EE7B7"
     text: "#FFECFDF5"
     muted: "#FFA7F3D0"
-    bar_bg: "#CC064E3B"
+    bar_bg: "#B8064E3B"
 
 elements:
   - id: quest_card
     type: panel
     x: 8
-    y: 66
-    width: 146
-    height: 58
+    y: 64
+    width: 158
+    height: 60
     z: 1
     color: "@card"
     gradient-end: "@card_end"
     border-color: "@border"
     border-width: 1
-    radius: 8
+    radius: 10
     shadow: true
 
   - id: quest_icon
     type: item_icon
     x: 15
-    y: 78
+    y: 74
     size: 24
     z: 3
     material: diamond_sword
@@ -74,9 +74,9 @@ elements:
   - id: quest_hdr
     type: text
     x: 45
-    y: 74
+    y: 71
     z: 3
-    text: ":spark: <gradient:#38bdf8:#c084fc>NHIỆM VỤ NGÀY</gradient>"
+    text: ":spark: <gradient:#7dd3fc:#c084fc>NHIỆM VỤ NGÀY</gradient>"
     size: 7
     color: "@title"
     bold: true
@@ -84,17 +84,17 @@ elements:
   - id: quest_desc
     type: text
     x: 45
-    y: 86
+    y: 83
     z: 3
-    text: "Đạt cấp độ 30 (<gold>Lv.%player_level%</gold>)"
+    text: "Đạt cấp 30 (<gold>Lv.%player_level%</gold>)"
     size: 7
     color: "@text"
 
   - id: quest_bar
     type: progress_bar
     x: 45
-    y: 99
-    width: 100
+    y: 96
+    width: 112
     height: 7
     z: 2
     value: "%player_level%"
@@ -111,8 +111,8 @@ elements:
   - id: quest_reward
     type: text
     x: 15
-    y: 112
+    y: 110
     z: 3
-    text: ":coin: <gray>Phần thưởng:</gray> <gold>500 Xu + 1 Táo Vàng</gold>"
+    text: ":coin: <gray>Thưởng:</gray> <gold>500 Xu + Táo Vàng</gold>"
     size: 6
     color: "@muted"

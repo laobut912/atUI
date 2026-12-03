@@ -72,19 +72,39 @@ public final class BossBarCanvasRenderer {
             MotionTracker motion,
             long screenOpenedAtMs
     ) {
+        return renderComposite(player, config, pack, prefs, activeHuds, activeScreen,
+                cursorX, cursorY, hoveredButton, sessionVars, motion, screenOpenedAtMs, null, 0);
+    }
+
+    public Component renderComposite(
+            Player player,
+            AtUiConfig config,
+            BuiltPack pack,
+            PlayerPrefs prefs,
+            List<UiPage> activeHuds,
+            UiPage activeScreen,
+            double cursorX,
+            double cursorY,
+            UiElement.ButtonElement hoveredButton,
+            Map<String, String> sessionVars,
+            MotionTracker motion,
+            long screenOpenedAtMs,
+            String clickedButtonId,
+            int scrollOffset
+    ) {
         if (pack == null) {
             return Component.empty();
         }
         long nowMs = System.currentTimeMillis();
         TextComponent.Builder out = Component.text();
 
-        // 1. Render active HUDs with per-player offsets, glass themes, and smooth bar motion
+        // 1. Render active HUDs with per-player offsets, glass themes, and smooth bar/gauge motion
         for (UiPage hud : activeHuds) {
             PlayerPrefs.HudLayout layout = prefs != null ? prefs.layoutFor(hud.id()) : PlayerPrefs.HudLayout.DEFAULT;
             int ox = hud.movable() ? layout.offsetX() : 0;
             int oy = hud.movable() ? pack.snapHudOffsetY(layout.offsetY()) : 0;
             String theme = hud.normalizeTheme(layout.theme());
-            renderPage(out, player, pack, hud, null, ox, oy, theme, sessionVars, motion, nowMs);
+            renderPage(out, player, pack, hud, null, null, ox, oy, theme, sessionVars, motion, nowMs);
         }
 
         // 2. Render active interactive Liquid Glass SCREEN on top with smooth 180ms slide-in
@@ -98,7 +118,18 @@ public final class BossBarCanvasRenderer {
 
             int slideX = MotionTracker.computeSlideInOffsetX(screenOpenedAtMs, nowMs);
             String hoveredId = hoveredButton != null ? hoveredButton.id() : null;
-            renderPage(out, player, pack, activeScreen, hoveredId, slideX, 0, "default", sessionVars, motion, nowMs);
+            renderPage(out, player, pack, activeScreen, hoveredId, clickedButtonId, slideX, 0, "default", sessionVars, motion, nowMs);
+
+            // 2b. Liquid Glass Scroll Page Indicator Capsule when maxScroll > 0
+            if (activeScreen.maxScroll() > 0) {
+                int clampedPage = Math.max(0, Math.min(Math.min(7, activeScreen.maxScroll()), scrollOffset));
+                BuiltPack.GlyphRef scrollInd = pack.scrollIndicatorGlyph(activeScreen.id(), clampedPage);
+                if (scrollInd != null) {
+                    int indW = Math.max(16, scrollInd.advance() - 1);
+                    int indX = (activeScreen.canvasWidth() - indW) / 2 + slideX;
+                    emitGlyph(out, scrollInd, indX, activeScreen.canvasWidth());
+                }
+            }
 
             // 3. Render styled hovered button Tooltip Pill + rich text above the button
             if (hoveredButton != null && hoveredButton.tooltip() != null && !hoveredButton.tooltip().isBlank()) {
@@ -154,7 +185,7 @@ public final class BossBarCanvasRenderer {
             return Component.empty();
         }
         TextComponent.Builder out = Component.text();
-        renderPage(out, null, pack, page, null, 0, 0, page.normalizeTheme(theme), Map.of(), null, System.currentTimeMillis());
+        renderPage(out, null, pack, page, null, null, 0, 0, page.normalizeTheme(theme), Map.of(), null, System.currentTimeMillis());
         return out.build();
     }
 
@@ -164,6 +195,7 @@ public final class BossBarCanvasRenderer {
             BuiltPack pack,
             UiPage page,
             String hoveredButtonId,
+            String clickedButtonId,
             int offsetX,
             int offsetY,
             String theme,
@@ -209,6 +241,19 @@ public final class BossBarCanvasRenderer {
                         emitGlyph(out, glyph, item.x() + offsetX, canvasW);
                     }
                 }
+                case UiElement.RadialGaugeElement rg -> {
+                    double value = placeholders.evaluateNumber(rg.valueExpr(), player, sessionVars, 0.0);
+                    double max = Math.max(0.0001, placeholders.evaluateNumber(rg.maxExpr(), player, sessionVars, 100.0));
+                    double targetRatio = Math.max(0.0, Math.min(1.0, value / max));
+                    double ratio = motion != null
+                            ? motion.sampleProgress(page.id() + "::rg::" + rg.id(), targetRatio, nowMs).displayRatio()
+                            : targetRatio;
+                    int step = (int) Math.round(ratio * rg.steps());
+                    BuiltPack.GlyphRef glyph = pack.radialGaugeGlyphForTheme(page.id(), theme, rg.id(), step, offsetY);
+                    if (glyph != null) {
+                        emitGlyph(out, glyph, rg.x() + offsetX, canvasW);
+                    }
+                }
                 case UiElement.ProgressBarElement bar -> {
                     double value = placeholders.evaluateNumber(bar.valueExpr(), player, sessionVars, 0.0);
                     double max = Math.max(0.0001, placeholders.evaluateNumber(bar.maxExpr(), player, sessionVars, 100.0));
@@ -245,9 +290,16 @@ public final class BossBarCanvasRenderer {
                 }
                 case UiElement.ButtonElement btn -> {
                     boolean hovered = page.mode() == PageMode.SCREEN && btn.id().equals(hoveredButtonId);
-                    BuiltPack.GlyphRef bg = hovered
-                            ? pack.buttonHoverShimmerGlyph(page.id(), btn.id(), nowMs)
-                            : pack.glyph(ResourcePackBuilder.buttonKey(page.id(), btn.id(), false));
+                    boolean clicked = page.mode() == PageMode.SCREEN && btn.id().equals(clickedButtonId);
+                    BuiltPack.GlyphRef bg;
+                    if (clicked) {
+                        BuiltPack.GlyphRef clickGlyph = pack.buttonClickGlyph(page.id(), btn.id());
+                        bg = clickGlyph != null ? clickGlyph : pack.buttonHoverShimmerGlyph(page.id(), btn.id(), nowMs);
+                    } else if (hovered) {
+                        bg = pack.buttonHoverShimmerGlyph(page.id(), btn.id(), nowMs);
+                    } else {
+                        bg = pack.glyph(ResourcePackBuilder.buttonKey(page.id(), btn.id(), false));
+                    }
                     if (bg != null) {
                         emitGlyph(out, bg, btn.x() + offsetX, canvasW);
                     }
@@ -395,9 +447,16 @@ public final class BossBarCanvasRenderer {
             boolean shadow,
             int canvasWidth
     ) {
-        FontAtlasBuilder.BakedFontAtlas atlas = pack.fontAtlas(fontName, fontSize);
-        Key fontKey = pack.textFontKey(fontName, fontSize, y);
-        if (atlas == null || fontKey == null) {
+        FontAtlasBuilder.BakedFontAtlas regularAtlas = pack.fontAtlas(fontName, fontSize, false);
+        FontAtlasBuilder.BakedFontAtlas boldAtlas = pack.fontAtlas(fontName, fontSize, true);
+        Key regularFontKey = pack.textFontKey(fontName, fontSize, y, false);
+        Key boldFontKey = pack.textFontKey(fontName, fontSize, y, true);
+
+        FontAtlasBuilder.BakedFontAtlas baseAtlas = (bold && boldAtlas != null) ? boldAtlas
+                : (regularAtlas != null ? regularAtlas : boldAtlas);
+        Key baseKey = (bold && boldFontKey != null) ? boldFontKey
+                : (regularFontKey != null ? regularFontKey : boldFontKey);
+        if (baseAtlas == null || baseKey == null) {
             return;
         }
 
@@ -405,13 +464,26 @@ public final class BossBarCanvasRenderer {
                 rawText,
                 color.toTextColor(),
                 bold,
-                atlas.charAdvances().keySet()
+                baseAtlas.charAdvances().keySet()
         );
         if (runs.isEmpty()) {
             return;
         }
 
-        int measured = RichTextParser.measureRuns(runs, atlas);
+        boolean hasTrueBold = boldAtlas != null && boldFontKey != null && !boldFontKey.equals(regularFontKey);
+        int measured = 0;
+        for (RichTextParser.StyledRun run : runs) {
+            boolean useTrueBold = run.bold() && !run.isIcon() && hasTrueBold;
+            FontAtlasBuilder.BakedFontAtlas runAtlas = useTrueBold ? boldAtlas
+                    : (regularAtlas != null ? regularAtlas : baseAtlas);
+            measured += runAtlas.measure(run.text());
+            if (run.bold() && !run.isIcon() && !useTrueBold) {
+                String t = run.text();
+                for (int i = 0; i < t.length(); i++) {
+                    if (t.charAt(i) != ' ') measured++;
+                }
+            }
+        }
 
         int anchorX = switch (align) {
             case LEFT -> x;
@@ -430,10 +502,12 @@ public final class BossBarCanvasRenderer {
 
         ShadowColor textShadow = shadow ? ShadowColor.shadowColor(0x88000000) : ShadowColor.none();
         for (RichTextParser.StyledRun run : runs) {
+            boolean useTrueBold = run.bold() && !run.isIcon() && hasTrueBold;
+            Key runKey = useTrueBold ? boldFontKey : (regularFontKey != null ? regularFontKey : baseKey);
             Component part = Component.text(run.text())
-                    .font(fontKey)
+                    .font(runKey)
                     .color(run.isIcon() ? NamedTextColor.WHITE : run.color())
-                    .decoration(TextDecoration.BOLD, !run.isIcon() && run.bold())
+                    .decoration(TextDecoration.BOLD, !run.isIcon() && run.bold() && !useTrueBold)
                     .shadowColor(run.isIcon() ? ShadowColor.none() : textShadow);
             out.append(part);
         }

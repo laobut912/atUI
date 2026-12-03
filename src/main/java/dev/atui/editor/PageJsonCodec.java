@@ -106,6 +106,18 @@ public final class PageJsonCodec {
                 obj.addProperty("slotFrame", item.slotFrame());
                 obj.addProperty("customTexture", item.customTexture() == null ? "" : item.customTexture());
             }
+            case UiElement.RadialGaugeElement rg -> {
+                obj.addProperty("type", "radial_gauge");
+                obj.addProperty("size", rg.size());
+                obj.addProperty("valueExpr", rg.valueExpr());
+                obj.addProperty("maxExpr", rg.maxExpr());
+                obj.addProperty("trackColor", rg.trackColor().toHex());
+                obj.addProperty("fillColor", rg.fillColor().toHex());
+                obj.addProperty("fillEndColor", rg.fillEndColor() == null ? "" : rg.fillEndColor().toHex());
+                obj.addProperty("thickness", rg.thickness());
+                obj.addProperty("steps", rg.steps());
+                obj.addProperty("glassCenter", rg.glassCenter());
+            }
             case UiElement.TextElement t -> {
                 obj.addProperty("type", "text");
                 obj.addProperty("text", t.text());
@@ -278,6 +290,20 @@ public final class PageJsonCodec {
                         bool(obj, "glint", false),
                         bool(obj, "slotFrame", true),
                         blankToNull(str(obj, "customTexture", ""))
+                );
+            }
+            case "radial_gauge", "gauge", "ring" -> {
+                int size = clamp(num(obj, "size", num(obj, "width", 36)), 16, 96);
+                yield new UiElement.RadialGaugeElement(
+                        rawId, x, y, size, z, visibleIf,
+                        str(obj, "valueExpr", "75"),
+                        str(obj, "maxExpr", "100"),
+                        UiColor.parse(str(obj, "trackColor", "#96142036"), new UiColor(0x96142036)),
+                        UiColor.parse(str(obj, "fillColor", "#FF38BDF8"), UiColor.ACCENT_BLUE),
+                        parseOptionalColor(str(obj, "fillEndColor", "#FFC084FC")),
+                        clamp(num(obj, "thickness", 4), 2, 10),
+                        clamp(num(obj, "steps", 20), 8, 32),
+                        bool(obj, "glassCenter", true)
                 );
             }
             case "text" -> {

@@ -64,6 +64,7 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
             "pages/hud/status_bar.yml",
             "pages/hud/minimap.yml",
             "pages/hud/quest_tracker.yml",
+            "pages/hud/boss_bar_rpg.yml",
             "pages/screens/main_menu.yml",
             "pages/screens/glass_shop.yml",
             "pages/screens/rpg_profile.yml",

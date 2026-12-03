@@ -164,7 +164,7 @@ public record AtUiConfig(
                 clamp(cfg.getInt("rendering.canvas-width", 480), 160, 1920),
                 clamp(cfg.getInt("rendering.canvas-height", 270), 90, 1080),
                 cfg.getInt("rendering.anchor-y-offset", 12),
-                cfg.getString("rendering.default-font", "SansSerif"),
+                cfg.getString("rendering.default-font", "bevietnam"),
                 clamp(cfg.getInt("rendering.cursor-y-step", 2), 1, 8),
                 clamp(cfg.getInt("rendering.hud-y-step", 8), 2, 16),
                 clamp(cfg.getInt("rendering.hud-y-range", 48), 0, 128)

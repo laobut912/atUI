@@ -262,6 +262,24 @@ public final class PageLoader {
                     boolVal(map, "slot-frame", true),
                     blankToNull(str(map, "texture", ""))
             );
+            case "radial_gauge", "gauge", "ring" -> new UiElement.RadialGaugeElement(
+                    elemId,
+                    x,
+                    y,
+                    clamp(intVal(map, "size", intVal(map, "width", 36)), 16, 96),
+                    z,
+                    visibleIf,
+                    str(map, "value", "75"),
+                    str(map, "max", "100"),
+                    parseColor(map, "track-color", new UiColor(0x96142036), defaultPalette, elemBindings),
+                    parseColor(map, "fill-color", new UiColor(0xFF38BDF8), defaultPalette, elemBindings),
+                    map.containsKey("fill-end-color")
+                            ? parseColor(map, "fill-end-color", null, defaultPalette, elemBindings)
+                            : new UiColor(0xFFC084FC),
+                    clamp(intVal(map, "thickness", 4), 2, 10),
+                    clamp(intVal(map, "steps", 20), 8, 32),
+                    boolVal(map, "glass-center", true)
+            );
             case "text", "label" -> {
                 int fontSize = clamp(intVal(map, "size", 8), 6, 24);
                 yield new UiElement.TextElement(

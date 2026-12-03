@@ -36,8 +36,8 @@ rendering:
   canvas-height: 270
   # Độ lệch dọc gốc (pixel) để căn tọa độ y=0 trùng mép trên màn hình
   anchor-y-offset: 12
-  # Font mặc định khi bake bitmap glyph (tên font hệ thống hoặc file .ttf trong plugins/atUI/fonts/)
-  default-font: "SansSerif"
+  # Font mặc định khi bake bitmap glyph (mặc định nhúng sẵn 'bevietnam' chuẩn Tiếng Việt SIL OFL, hoặc file .ttf trong plugins/atUI/fonts/)
+  default-font: "bevietnam"
   # Bước nhảy tọa độ Y (px) cho con trỏ chuột trên màn hình SCREEN (nhỏ hơn = mượt hơn, mặc định 2px)
   cursor-y-step: 2
   # Bước nhảy dọc (px) và biên độ cho phép kéo HUD trong In-Game HUD Editor

@@ -45,6 +45,8 @@ public final class PlayerUiSession {
     private double cursorX;
     private double cursorY;
     private String lastHoveredButtonId;
+    private String lastClickedButtonId;
+    private long lastClickedAtMs;
     private long lastClickMillis;
     private int scrollOffset;
 
@@ -246,6 +248,21 @@ public final class PlayerUiSession {
 
     public void setLastHoveredButtonId(String lastHoveredButtonId) {
         this.lastHoveredButtonId = lastHoveredButtonId;
+    }
+
+    public void recordButtonClick(String buttonId) {
+        this.lastClickedButtonId = buttonId;
+        this.lastClickedAtMs = System.currentTimeMillis();
+    }
+
+    public String activeClickedButtonId(long nowMs) {
+        if (lastClickedButtonId == null) {
+            return null;
+        }
+        if (nowMs - lastClickedAtMs <= 140L) {
+            return lastClickedButtonId;
+        }
+        return null;
     }
 
     public int scrollOffset() {

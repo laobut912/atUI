@@ -1,5 +1,6 @@
 # ==============================================================================
-#  atUI Sample SCREEN: Hồ sơ nhân vật RPG Liquid Glass (/atui open rpg_profile)
+#  atUI Sample SCREEN: Hồ sơ nhân vật RPG Liquid Glass 2.0 (/atui open rpg_profile)
+#  - 3 Vòng tròn chỉ số Liquid Glass (Radial Gauge) + Avatar 32px + 5 Slot Trang bị
 # ==============================================================================
 id: rpg_profile
 title: "Hồ sơ nhân vật"
@@ -15,95 +16,220 @@ canvas:
 elements:
   - id: profile_card
     type: panel
-    x: 96
-    y: 34
-    width: 288
-    height: 202
+    x: 84
+    y: 20
+    width: 312
+    height: 230
     z: 1
-    color: "#E8081020"
-    gradient-end: "#F2142340"
-    border-color: "#FF38BDF8"
+    color: "#D8091224"
+    gradient-end: "#E612213B"
+    border-color: "#B593C5FD"
     border-width: 1
-    radius: 10
+    radius: 12
     shadow: true
 
   - id: avatar_frame
     type: panel
-    x: 112
-    y: 50
-    width: 44
-    height: 44
+    x: 98
+    y: 32
+    width: 42
+    height: 42
     z: 2
-    color: "#E00E1B33"
-    gradient-end: "#EA192E52"
-    border-color: "#FF7DD3FC"
+    color: "#CC0F1D36"
+    gradient-end: "#DC192E52"
+    border-color: "#AA93C5FD"
     border-width: 1
-    radius: 8
+    radius: 9
     shadow: true
 
   - id: avatar_big
     type: player_head
-    x: 118
-    y: 56
+    x: 103
+    y: 37
     size: 32
     z: 3
     hat: true
 
   - id: ply_title
     type: text
-    x: 168
-    y: 52
+    x: 150
+    y: 34
     z: 3
-    text: ":crown: <gradient:#38bdf8:#c084fc>%player_name%</gradient>"
+    text: ":crown: <gradient:#7dd3fc:#c084fc>%player_name%</gradient>"
     size: 10
     bold: true
 
   - id: ply_meta
     type: text
-    x: 168
-    y: 67
+    x: 150
+    y: 50
     z: 3
     text: ":star: <gold>Cấp %player_level%</gold> <gray>• Thế giới:</gray> <aqua>%player_world%</aqua>"
     size: 7
 
   - id: ply_biome
     type: text
-    x: 168
-    y: 79
+    x: 150
+    y: 62
     z: 3
-    text: ":compass: <gray>Quần xã:</gray> <green>%player_biome%</green> <gray>• Ping:</gray> <gold>%player_ping%ms</gold>"
+    text: ":compass: <green>%player_biome%</green> <gray>• Ping:</gray> <gold>%player_ping%ms</gold>"
     size: 7
 
-  - id: hp_lbl
-    type: text
-    x: 112
-    y: 106
-    z: 3
-    text: ":heart: <red>Sinh lực:</red> <white>%player_health%</white><gray>/%player_max_health%</gray>"
-    size: 7
+  - id: btn_x
+    type: button
+    x: 366
+    y: 32
+    width: 18
+    height: 16
+    z: 4
+    label: "✕"
+    size: 8
+    color: "#B87F1D1D"
+    hover-color: "#EEEF4444"
+    border-color: "#AAEF4444"
+    hover-border-color: "#FFFCA5A5"
+    radius: 5
+    tooltip: "<red>Đóng hồ sơ</red>"
+    on-click:
+      - "[close]"
 
-  - id: hp_bar
-    type: progress_bar
+  - id: hdr_divider
+    type: panel
+    x: 96
+    y: 82
+    width: 288
+    height: 1
+    z: 2
+    color: "#44BAE6FD"
+    radius: 0
+
+  # ─── 3 Vòng tròn chỉ số Liquid Glass (Radial Gauges) ───────────────────
+  - id: gauge_hp
+    type: radial_gauge
     x: 112
-    y: 118
-    width: 256
-    height: 8
+    y: 89
+    size: 44
     z: 2
     value: "%player_health%"
     max: "%player_max_health%"
-    background-color: "#D40D1729"
-    fill-color: "#FFDC2626"
-    fill-end-color: "#FFFB7185"
-    border-color: "#FF38BDF8"
-    radius: 4
+    track-color: "#88192742"
+    fill-color: "#FFFB7185"
+    fill-end-color: "#FFE11D48"
+    thickness: 4
     steps: 24
-    segments: 10
-    trailing: true
+    glass-center: true
 
-  - id: equip_hdr
+  - id: gauge_hp_val
     type: text
     x: 112
+    y: 108
+    width: 44
+    z: 3
+    text: "%player_health%"
+    size: 7
+    align: CENTER
+    color: "#FECDD3"
+    bold: true
+
+  - id: gauge_hp_lbl
+    type: text
+    x: 100
     y: 136
+    width: 68
+    z: 3
+    text: ":heart: <gray>Sinh lực</gray>"
+    size: 6
+    align: CENTER
+
+  - id: gauge_xp
+    type: radial_gauge
+    x: 218
+    y: 89
+    size: 44
+    z: 2
+    value: "%player_exp_pct%"
+    max: "100"
+    track-color: "#88192742"
+    fill-color: "#FF38BDF8"
+    fill-end-color: "#FF818CF8"
+    thickness: 4
+    steps: 24
+    glass-center: true
+
+  - id: gauge_xp_val
+    type: text
+    x: 218
+    y: 108
+    width: 44
+    z: 3
+    text: "%player_exp_pct%%"
+    size: 7
+    align: CENTER
+    color: "#BAE6FD"
+    bold: true
+
+  - id: gauge_xp_lbl
+    type: text
+    x: 206
+    y: 136
+    width: 68
+    z: 3
+    text: ":bolt: <gray>Kinh nghiệm</gray>"
+    size: 6
+    align: CENTER
+
+  - id: gauge_lv
+    type: radial_gauge
+    x: 324
+    y: 89
+    size: 44
+    z: 2
+    value: "%player_level%"
+    max: "50"
+    track-color: "#88192742"
+    fill-color: "#FF34D399"
+    fill-end-color: "#FFFBBF24"
+    thickness: 4
+    steps: 24
+    glass-center: true
+
+  - id: gauge_lv_val
+    type: text
+    x: 324
+    y: 108
+    width: 44
+    z: 3
+    text: "Lv.%player_level%"
+    size: 7
+    align: CENTER
+    color: "#A7F3D0"
+    bold: true
+
+  - id: gauge_lv_lbl
+    type: text
+    x: 312
+    y: 136
+    width: 68
+    z: 3
+    text: ":star: <gray>Đẳng cấp</gray>"
+    size: 6
+    align: CENTER
+
+  - id: mid_divider
+    type: panel
+    x: 96
+    y: 150
+    width: 288
+    height: 1
+    z: 2
+    color: "#33BAE6FD"
+    radius: 0
+
+  # ─── 5 Slot Trang bị HiDPI đối xứng ────────────────────────────────────
+  - id: equip_hdr
+    type: text
+    x: 98
+    y: 156
     z: 3
     text: ":spark: <aqua>Bộ trang bị tiêu biểu</aqua>"
     size: 7
@@ -111,8 +237,8 @@ elements:
 
   - id: slot_1
     type: item_icon
-    x: 112
-    y: 150
+    x: 122
+    y: 169
     size: 28
     z: 3
     material: netherite_sword
@@ -121,8 +247,8 @@ elements:
 
   - id: slot_2
     type: item_icon
-    x: 148
-    y: 150
+    x: 174
+    y: 169
     size: 28
     z: 3
     material: shield
@@ -131,8 +257,8 @@ elements:
 
   - id: slot_3
     type: item_icon
-    x: 184
-    y: 150
+    x: 226
+    y: 169
     size: 28
     z: 3
     material: diamond_pickaxe
@@ -141,8 +267,8 @@ elements:
 
   - id: slot_4
     type: item_icon
-    x: 220
-    y: 150
+    x: 278
+    y: 169
     size: 28
     z: 3
     material: totem_of_undying
@@ -151,8 +277,8 @@ elements:
 
   - id: slot_5
     type: item_icon
-    x: 256
-    y: 150
+    x: 330
+    y: 169
     size: 28
     z: 3
     material: ender_pearl
@@ -161,35 +287,35 @@ elements:
 
   - id: btn_shop
     type: button
-    x: 112
-    y: 196
-    width: 122
+    x: 98
+    y: 212
+    width: 138
     height: 24
     z: 4
     label: ":coin: Mở Cửa hàng"
     size: 8
-    color: "#E00284C7"
-    hover-color: "#F538BDF8"
-    border-color: "#FF7DD3FC"
+    color: "#D80284C7"
+    hover-color: "#F00EA5E9"
+    border-color: "#AA7DD3FC"
     hover-border-color: "#FFFFFFFF"
-    radius: 6
+    radius: 7
     tooltip: ":coin: <aqua>Chuyển sang Cửa hàng Liquid Glass</aqua>"
     on-click:
       - "[open] glass_shop"
 
   - id: btn_close
     type: button
-    x: 246
-    y: 196
-    width: 122
+    x: 244
+    y: 212
+    width: 138
     height: 24
     z: 4
     label: "✕ Đóng hồ sơ"
     size: 8
-    color: "#CC7F1D1D"
-    hover-color: "#FFEF4444"
-    border-color: "#FFB91C1C"
+    color: "#B87F1D1D"
+    hover-color: "#EEEF4444"
+    border-color: "#AAEF4444"
     hover-border-color: "#FFFCA5A5"
-    radius: 6
+    radius: 7
     on-click:
       - "[close]"
