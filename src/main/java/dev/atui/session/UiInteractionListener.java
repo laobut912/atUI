@@ -16,9 +16,11 @@ import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.Plugin;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 
 import java.util.function.Supplier;
 
@@ -71,7 +73,36 @@ public final class UiInteractionListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
+        distributor.clearPlayer(event.getPlayer().getUniqueId());
         sessions.onPlayerQuit(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onResourcePackStatus(PlayerResourcePackStatusEvent event) {
+        BuiltPack pack = packSupplier.get();
+        if (pack == null || !pack.packUuid().equals(event.getID())) {
+            return;
+        }
+        Player player = event.getPlayer();
+        PlayerResourcePackStatusEvent.Status status = event.getStatus();
+        String url = distributor.lastSentUrl(player.getUniqueId());
+        if (status == PlayerResourcePackStatusEvent.Status.FAILED_DOWNLOAD
+                || status == PlayerResourcePackStatusEvent.Status.INVALID_URL
+                || status == PlayerResourcePackStatusEvent.Status.FAILED_RELOAD) {
+            int port = configSupplier.get().pack().selfHost().port();
+            plugin.getLogger().warning("[Pack] Player " + player.getName() + " reported " + status
+                    + " for URL: " + url + " — Nếu chạy trên VPS/Hosting (Pterodactyl), hãy mở cổng phụ TCP "
+                    + port + " trong mục Network/Firewall hoặc cấu hình resource-pack.external-url trong config.yml.");
+            if (player.hasPermission("atui.admin")) {
+                player.sendMessage(MiniMessage.miniMessage().deserialize(
+                        "<gold><bold>atUI</bold></gold> <dark_gray>»</dark_gray> <red>Không thể tải/nạp Resource Pack (</red><yellow>"
+                                + status.name() + "</yellow><red>) từ:</red> <white>" + (url != null ? url : "N/A") + "</white>\n"
+                                + "<gray>→ Kiểm tra đã mở cổng TCP </gray><aqua>" + port
+                                + "</aqua><gray> trên Firewall / Hosting Panel (Network → Extra Port) hoặc dán link trực tiếp vào </gray>"
+                                + "<white>external-url</white><gray> trong </gray><white>plugins/atUI/config.yml</white><gray>.</gray>"
+                ));
+            }
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

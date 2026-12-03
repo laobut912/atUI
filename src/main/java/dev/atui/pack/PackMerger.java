@@ -200,6 +200,22 @@ public final class PackMerger {
                     mergedPack.addProperty("max_format", maxFmt);
                 }
             }
+            int effectiveMin = mergedPack.has("min_format") && mergedPack.get("min_format").isJsonPrimitive()
+                    ? mergedPack.get("min_format").getAsInt()
+                    : 65;
+            int effectiveMax = mergedPack.has("max_format") && mergedPack.get("max_format").isJsonPrimitive()
+                    ? mergedPack.get("max_format").getAsInt()
+                    : 120;
+            if (effectiveMin < 65) {
+                mergedPack.addProperty("pack_format", effectiveMin);
+                JsonArray supported = new JsonArray();
+                supported.add(effectiveMin);
+                supported.add(effectiveMax);
+                mergedPack.add("supported_formats", supported);
+            } else {
+                mergedPack.remove("supported_formats");
+                mergedPack.remove("pack_format");
+            }
             merged.add("pack", mergedPack);
 
             // Preserve external pack overlays (e.g. Nexo/ItemsAdder multi-version overlays)

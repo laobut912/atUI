@@ -277,6 +277,10 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
     }
 
     public String issueEditorUrl(String actorName) {
+        return issueEditorUrl(actorName, null);
+    }
+
+    public String issueEditorUrl(String actorName, String detectedHost) {
         AtUiConfig cfg = configRef.get();
         if (!cfg.editor().enabled() || !packHttpServer.isRunning()) {
             return null;
@@ -285,7 +289,7 @@ public final class AtUiPlugin extends JavaPlugin implements AtUiApi {
                 actorName,
                 Duration.ofMinutes(cfg.editor().tokenTtlMinutes())
         );
-        return packHttpServer.buildEditorUrl(cfg.pack(), session.token());
+        return packHttpServer.buildEditorUrl(cfg.pack(), session.token(), detectedHost);
     }
 
     public EditorTokenManager editorTokens() {

@@ -1066,14 +1066,8 @@ public final class ResourcePackBuilder {
     private static JsonObject buildPackMcmeta() {
         JsonObject pack = new JsonObject();
         pack.addProperty("description", "atUI - Generated UI & HUD Resource Pack (26.1-26.3)");
-        pack.addProperty("pack_format", 84);
-        pack.addProperty("min_format", 84);
+        pack.addProperty("min_format", 65);
         pack.addProperty("max_format", 120);
-
-        JsonArray supported = new JsonArray();
-        supported.add(84);
-        supported.add(120);
-        pack.add("supported_formats", supported);
 
         JsonObject root = new JsonObject();
         root.add("pack", pack);

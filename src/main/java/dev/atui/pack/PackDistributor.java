@@ -8,7 +8,11 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.entity.Player;
 
+import java.net.InetSocketAddress;
 import java.net.URI;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
 /**
@@ -21,6 +25,7 @@ public final class PackDistributor {
 
     private final Logger logger;
     private final PackHttpServer httpServer;
+    private final Map<UUID, String> lastSentUrls = new ConcurrentHashMap<>();
     private BedrockBridge bedrockBridge;
 
     public PackDistributor(Logger logger, PackHttpServer httpServer) {
@@ -32,6 +37,25 @@ public final class PackDistributor {
         this.bedrockBridge = bedrockBridge;
     }
 
+    public String lastSentUrl(UUID playerId) {
+        return lastSentUrls.get(playerId);
+    }
+
+    public void clearPlayer(UUID playerId) {
+        lastSentUrls.remove(playerId);
+    }
+
+    public static String extractVirtualHost(Player player) {
+        if (player == null) {
+            return null;
+        }
+        InetSocketAddress vhost = player.getVirtualHost();
+        if (vhost == null) {
+            return null;
+        }
+        return AtUiConfig.SelfHostConfig.sanitizeDetectedHost(vhost.getHostString());
+    }
+
     public boolean sendTo(Player player, AtUiConfig config, BuiltPack pack) {
         if (pack == null) {
             return false;
@@ -40,7 +64,8 @@ public final class PackDistributor {
                 && bedrockBridge.isBedrockPlayer(player.getUniqueId())) {
             return false;
         }
-        String url = httpServer.buildDownloadUrl(config.pack(), pack);
+        String detectedHost = extractVirtualHost(player);
+        String url = httpServer.buildDownloadUrl(config.pack(), pack, detectedHost);
         if (url == null || url.isBlank()) {
             return false;
         }
@@ -59,6 +84,7 @@ public final class PackDistributor {
                     .prompt(prompt)
                     .build();
 
+            lastSentUrls.put(player.getUniqueId(), url);
             player.sendResourcePacks(request);
             return true;
         } catch (IllegalArgumentException ex) {

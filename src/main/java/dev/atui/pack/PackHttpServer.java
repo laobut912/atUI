@@ -46,7 +46,11 @@ public final class PackHttpServer {
         }
         stop();
         try {
-            HttpServer http = HttpServer.create(new InetSocketAddress(cfg.bindAddress(), cfg.port()), 32);
+            String bind = cfg.bindAddress() == null ? "" : cfg.bindAddress().trim();
+            InetSocketAddress bindAddr = (bind.isEmpty() || bind.equals("0.0.0.0") || bind.equals("::"))
+                    ? new InetSocketAddress(cfg.port())
+                    : new InetSocketAddress(bind, cfg.port());
+            HttpServer http = HttpServer.create(bindAddr, 32);
             http.createContext("/pack/", this::handlePackRequest);
             http.createContext("/editor", this::dispatchEditorHtml);
             http.createContext("/api/editor", this::dispatchEditorApi);
@@ -84,20 +88,28 @@ public final class PackHttpServer {
     }
 
     public String buildDownloadUrl(AtUiConfig.PackConfig packConfig, BuiltPack pack) {
+        return buildDownloadUrl(packConfig, pack, null);
+    }
+
+    public String buildDownloadUrl(AtUiConfig.PackConfig packConfig, BuiltPack pack, String detectedHost) {
         if (packConfig.externalUrl() != null && !packConfig.externalUrl().isBlank()) {
             return packConfig.externalUrl().trim();
         }
         if (packConfig.selfHost().enabled() && server != null) {
-            return packConfig.selfHost().resolveBaseUrl() + "/pack/" + pack.sha1Hex().substring(0, 12) + ".zip";
+            return packConfig.selfHost().resolveBaseUrl(detectedHost) + "/pack/" + pack.sha1Hex().substring(0, 12) + ".zip";
         }
         return null;
     }
 
     public String buildEditorUrl(AtUiConfig.PackConfig packConfig, String token) {
+        return buildEditorUrl(packConfig, token, null);
+    }
+
+    public String buildEditorUrl(AtUiConfig.PackConfig packConfig, String token, String detectedHost) {
         if (!packConfig.selfHost().enabled() || server == null) {
             return null;
         }
-        return packConfig.selfHost().resolveBaseUrl() + "/editor?token=" + token;
+        return packConfig.selfHost().resolveBaseUrl(detectedHost) + "/editor?token=" + token;
     }
 
     public boolean isRunning() {
@@ -138,6 +150,8 @@ public final class PackHttpServer {
             }
             byte[] data = pack.zipBytes();
             exchange.getResponseHeaders().set("Content-Type", "application/zip");
+            exchange.getResponseHeaders().set("Content-Length", String.valueOf(data.length));
+            exchange.getResponseHeaders().set("Accept-Ranges", "none");
             exchange.getResponseHeaders().set("Cache-Control", "public, max-age=3600");
             exchange.getResponseHeaders().set("ETag", "\"" + pack.sha1Hex() + "\"");
             if ("HEAD".equalsIgnoreCase(method)) {

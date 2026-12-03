@@ -76,12 +76,61 @@ public record AtUiConfig(
             String publicUrlOverride
     ) {
         public String resolveBaseUrl() {
+            return resolveBaseUrl(null);
+        }
+
+        public String resolveBaseUrl(String detectedPlayerHost) {
             if (publicUrlOverride != null && !publicUrlOverride.isBlank()) {
-                return publicUrlOverride.endsWith("/")
-                        ? publicUrlOverride.substring(0, publicUrlOverride.length() - 1)
-                        : publicUrlOverride;
+                String trimmed = publicUrlOverride.trim();
+                return trimmed.endsWith("/")
+                        ? trimmed.substring(0, trimmed.length() - 1)
+                        : trimmed;
             }
-            return "http://" + publicHost + ":" + port;
+            String effectiveHost = resolveEffectiveHost(publicHost, detectedPlayerHost);
+            return "http://" + effectiveHost + ":" + port;
+        }
+
+        public static String resolveEffectiveHost(String configuredHost, String detectedPlayerHost) {
+            String cleanDetected = sanitizeDetectedHost(detectedPlayerHost);
+            String cfg = configuredHost == null ? "" : configuredHost.trim();
+            boolean useAuto = cfg.isEmpty()
+                    || cfg.equalsIgnoreCase("auto")
+                    || cfg.equals("0.0.0.0")
+                    || cfg.equals("::")
+                    || ((cfg.equals("127.0.0.1") || cfg.equalsIgnoreCase("localhost")) && cleanDetected != null);
+
+            if (useAuto) {
+                return cleanDetected != null ? cleanDetected : "127.0.0.1";
+            }
+            String cleanConfigured = sanitizeDetectedHost(cfg);
+            return cleanConfigured != null ? cleanConfigured : "127.0.0.1";
+        }
+
+        public static String sanitizeDetectedHost(String raw) {
+            if (raw == null) {
+                return null;
+            }
+            String h = raw.trim();
+            int nullIdx = h.indexOf('\0');
+            if (nullIdx >= 0) {
+                h = h.substring(0, nullIdx).trim();
+            }
+            while (h.endsWith(".")) {
+                h = h.substring(0, h.length() - 1);
+            }
+            if (h.startsWith("[") && h.endsWith("]") && h.length() > 2) {
+                h = h.substring(1, h.length() - 1);
+            }
+            if (h.isEmpty() || h.equals("0.0.0.0") || h.equals("::")) {
+                return null;
+            }
+            if (h.equalsIgnoreCase("localhost") || h.equals("::1") || h.equals("0:0:0:0:0:0:0:1")) {
+                return "127.0.0.1";
+            }
+            if (h.indexOf(':') >= 0) {
+                return "[" + h + "]";
+            }
+            return h;
         }
     }
 
@@ -168,8 +217,8 @@ public record AtUiConfig(
         SelfHostConfig selfHost = new SelfHostConfig(
                 cfg.getBoolean("resource-pack.self-host.enabled", true),
                 cfg.getString("resource-pack.self-host.bind-address", "0.0.0.0"),
-                clamp(cfg.getInt("resource-pack.self-host.port", 8192), 1024, 65535),
-                cfg.getString("resource-pack.self-host.public-host", "127.0.0.1"),
+                clamp(cfg.getInt("resource-pack.self-host.port", 8192), 1, 65535),
+                cfg.getString("resource-pack.self-host.public-host", "auto"),
                 cfg.getString("resource-pack.self-host.public-url-override", "")
         );
 

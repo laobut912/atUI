@@ -367,7 +367,8 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
                     msg(sender, "<red>Resource pack chưa được build.</red>");
                     return;
                 }
-                String url = plugin.packHttpServer().buildDownloadUrl(plugin.atUiConfig().pack(), pack);
+                String detectedHost = sender instanceof Player p ? dev.atui.pack.PackDistributor.extractVirtualHost(p) : null;
+                String url = plugin.packHttpServer().buildDownloadUrl(plugin.atUiConfig().pack(), pack, detectedHost);
                 msg(sender, "<aqua>Thông tin Resource Pack:</aqua>");
                 sender.sendMessage(MINI.deserialize("  <gray>File:</gray> <white>" + pack.zipPath().getFileName()
                         + " (" + (pack.zipBytes().length / 1024) + " KB)</white>"));
@@ -706,7 +707,8 @@ public final class AtUiCommand implements CommandExecutor, TabCompleter {
                     msg(sender, "<red>HTTP self-host chưa chạy (bật resource-pack.self-host.enabled trong config.yml).</red>");
                     return;
                 }
-                String url = plugin.issueEditorUrl(sender.getName());
+                String detectedHost = sender instanceof Player p ? dev.atui.pack.PackDistributor.extractVirtualHost(p) : null;
+                String url = plugin.issueEditorUrl(sender.getName(), detectedHost);
                 if (url == null) {
                     msg(sender, "<red>Không thể tạo đường dẫn Web Editor.</red>");
                     return;

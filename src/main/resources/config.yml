@@ -15,15 +15,16 @@ resource-pack:
   # Tự mở HTTP server nhúng để phát file resource pack trực tiếp từ plugin
   self-host:
     enabled: true
-    # Địa chỉ lắng nghe (0.0.0.0 để mở cho mọi interface)
+    # Địa chỉ lắng nghe ("0.0.0.0" để mở đồng thời IPv4 + IPv6 trên mọi mạng)
     bind-address: "0.0.0.0"
+    # Cổng HTTP phụ để tải pack (nếu thuê Hosting/Pterodactyl: tạo thêm 1 Extra Port trong mục Network rồi điền vào đây)
     port: 8192
-    # IP hoặc tên miền công khai người chơi dùng để tải pack.
-    # Ví dụ: "play.example.com" hoặc "127.0.0.1" khi chạy local.
-    public-host: "127.0.0.1"
+    # Để "auto" để tự động lấy đúng IP / tên miền mà người chơi dùng để kết nối vào server.
+    # Hoặc điền cứng tên miền / IP công khai (ví dụ: "play.example.com" hoặc "103.1.2.3").
+    public-host: "auto"
     # Nếu đặt phía sau reverse proxy HTTPS, điền URL đầy đủ (để trống để tự ghép http://public-host:port)
     public-url-override: ""
-  # Nếu tắt self-host và tự upload pack lên CDN/web host ngoài, điền URL tải trực tiếp vào đây
+  # Nếu Hosting không cho mở cổng phụ: upload plugins/atUI/pack/atui-pack.zip lên mc-packs.net hoặc GitHub Releases rồi dán link https:// trực tiếp vào đây
   external-url: ""
 
 rendering:
