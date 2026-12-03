@@ -46,12 +46,25 @@ public final class ResourcePackBuilder {
     public static final Key UI_FONT_KEY = Key.key("atui", "ui");
     public static final char CURSOR_CHAR = '\uE100';
 
+    /**
+     * Minecraft's client {@code FontTexture} atlas page is hardcoded to 256x256 pixels.
+     * Any single bitmap glyph larger than 254x254 fails to pack and renders as a missing-glyph
+     * tofu box. Graphics exceeding 240px on either axis are automatically sliced into seamless
+     * HiDPI tiles while preserving full 2x crispness.
+     */
+    public static final int MAX_GLYPH_TEXTURE_PX = 240;
+
     private static final int MAX_GRAPHIC_CACHE = 2048;
     private static final int MAX_FONT_CACHE = 64;
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create();
 
-    private record CachedGraphic(byte[] pngBytes, int advance) {}
+    private record BakedTile(byte[] pngBytes, int offsetX, int offsetY, int displayHeight, int advance) {}
+    private record CachedGraphic(List<BakedTile> tiles, int advance) {
+        byte[] pngBytes() {
+            return tiles.get(0).pngBytes();
+        }
+    }
     private record CachedFontAtlas(FontAtlasBuilder.BakedFontAtlas atlas, byte[] pngBytes) {}
     private record MovableGraphicSpec(String textureRes, int height, int baseAscent, char codepoint) {}
 
@@ -121,9 +134,9 @@ public final class ResourcePackBuilder {
         zipEntries.put("assets/minecraft/textures/gui/sprites/boss_bar/" + colorName + "_background.png", emptyBar);
         zipEntries.put("assets/minecraft/textures/gui/sprites/boss_bar/" + colorName + "_progress.png", emptyBar);
 
-        // 3. Binary space advance font + shared crisp 16-icon multi-color HiDPI sprite sheet
+        // 3. Binary space advance font + shared crisp 16-icon multi-color HiDPI sprite sheet (16 cells x 24px each)
         zipEntries.put("assets/atui/font/space.json", toUtf8(SpaceGlyphs.buildFontJson()));
-        CachedGraphic iconSheet = resolveCachedGraphic("vector_icons_v1", VectorIconBaker::bakeIconSheet, 24, cacheCounters);
+        CachedGraphic iconSheet = resolveCachedGraphic("vector_icons_v1", VectorIconBaker::bakeIconSheet, 24, cacheCounters, false);
         zipEntries.put(VectorIconBaker.ICON_TEXTURE_ZIP, iconSheet.pngBytes());
 
         // 4. Collect needed font atlases & exact (font, size, ascent) variants
@@ -825,6 +838,12 @@ public final class ResourcePackBuilder {
     private CachedGraphic resolveCachedGraphic(
             String key, Supplier<BufferedImage> bakerFn, int displayHeight, int[] counters
     ) throws IOException {
+        return resolveCachedGraphic(key, bakerFn, displayHeight, counters, true);
+    }
+
+    private CachedGraphic resolveCachedGraphic(
+            String key, Supplier<BufferedImage> bakerFn, int displayHeight, int[] counters, boolean allowTileSlicing
+    ) throws IOException {
         CachedGraphic cached = graphicCache.get(key);
         if (cached != null) {
             counters[0]++;
@@ -832,9 +851,75 @@ public final class ResourcePackBuilder {
         }
         counters[1]++;
         BufferedImage img = bakerFn.get();
-        CachedGraphic created = new CachedGraphic(toPng(img), AssetBaker.computeAdvance(img, displayHeight));
+        CachedGraphic created = allowTileSlicing
+                ? bakeSlicedGraphic(img, displayHeight)
+                : new CachedGraphic(
+                        List.of(new BakedTile(toPng(img), 0, 0, displayHeight, AssetBaker.computeAdvance(img, displayHeight))),
+                        AssetBaker.computeAdvance(img, displayHeight)
+                );
         graphicCache.put(key, created);
         return created;
+    }
+
+    private static CachedGraphic bakeSlicedGraphic(BufferedImage img, int displayHeight) throws IOException {
+        int imgW = img.getWidth();
+        int imgH = img.getHeight();
+        int totalAdvance = AssetBaker.computeAdvance(img, displayHeight);
+        if (imgW <= MAX_GLYPH_TEXTURE_PX && imgH <= MAX_GLYPH_TEXTURE_PX) {
+            return new CachedGraphic(
+                    List.of(new BakedTile(toPng(img), 0, 0, displayHeight, totalAdvance)),
+                    totalAdvance
+            );
+        }
+
+        double scale = (double) imgH / Math.max(1, displayHeight);
+        int maxLogicalH = Math.max(1, (int) Math.floor(MAX_GLYPH_TEXTURE_PX / scale));
+        int maxLogicalW = Math.max(1, (int) Math.floor(MAX_GLYPH_TEXTURE_PX / scale));
+        int totalLogicalW = Math.max(1, (int) Math.round(imgW / scale));
+
+        List<BakedTile> tiles = new ArrayList<>();
+        for (int logicalY = 0; logicalY < displayHeight; logicalY += maxLogicalH) {
+            int tileDisplayH = Math.min(maxLogicalH, displayHeight - logicalY);
+            int py0 = (int) Math.round(logicalY * scale);
+            int py1 = (logicalY + tileDisplayH >= displayHeight)
+                    ? imgH
+                    : Math.min(imgH, (int) Math.round((logicalY + tileDisplayH) * scale));
+            int tilePxH = Math.max(1, py1 - py0);
+
+            for (int logicalX = 0; logicalX < totalLogicalW; logicalX += maxLogicalW) {
+                int tileLogicalW = Math.min(maxLogicalW, totalLogicalW - logicalX);
+                int px0 = (int) Math.round(logicalX * scale);
+                int px1 = (logicalX + tileLogicalW >= totalLogicalW)
+                        ? imgW
+                        : Math.min(imgW, (int) Math.round((logicalX + tileLogicalW) * scale));
+                int tilePxW = Math.max(1, px1 - px0);
+
+                BufferedImage tileImg = new BufferedImage(tilePxW, tilePxH, BufferedImage.TYPE_INT_ARGB);
+                boolean hasAnyPixel = false;
+                for (int y = 0; y < tilePxH; y++) {
+                    for (int x = 0; x < tilePxW; x++) {
+                        int argb = img.getRGB(px0 + x, py0 + y);
+                        tileImg.setRGB(x, y, argb);
+                        if (((argb >>> 24) & 0xFF) != 0) {
+                            hasAnyPixel = true;
+                        }
+                    }
+                }
+                if (!hasAnyPixel) {
+                    continue;
+                }
+                AssetBaker.ensureRightEdgeAnchor(tileImg);
+                int tileAdvance = AssetBaker.computeAdvance(tileImg, tileDisplayH);
+                tiles.add(new BakedTile(toPng(tileImg), logicalX, logicalY, tileDisplayH, tileAdvance));
+            }
+        }
+
+        if (tiles.isEmpty()) {
+            BufferedImage tiny = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+            tiny.setRGB(0, 0, 0x01000000);
+            tiles.add(new BakedTile(toPng(tiny), 0, 0, Math.min(1, displayHeight), 2));
+        }
+        return new CachedGraphic(List.copyOf(tiles), totalAdvance);
     }
 
     private static String panelCacheKey(UiElement.PanelElement p) {
@@ -933,27 +1018,72 @@ public final class ResourcePackBuilder {
             int codepoint,
             boolean movableHud
     ) {
-        char ch = (char) codepoint;
-        zipEntries.put(textureZip, graphic.pngBytes());
+        List<BakedTile> bakedTiles = graphic.tiles();
+        if (bakedTiles.size() == 1) {
+            BakedTile single = bakedTiles.get(0);
+            char ch = (char) codepoint;
+            zipEntries.put(textureZip, single.pngBytes());
 
-        JsonArray chars = new JsonArray();
-        chars.add(String.valueOf(ch));
+            JsonArray chars = new JsonArray();
+            chars.add(String.valueOf(ch));
 
-        int clampedAscent = Math.min(height, ascent);
-        JsonObject provider = new JsonObject();
-        provider.addProperty("type", "bitmap");
-        provider.addProperty("file", textureRes);
-        provider.addProperty("height", height);
-        provider.addProperty("ascent", clampedAscent);
-        provider.add("chars", chars);
-        uiProviders.add(provider);
+            int tileAscent = ascent - single.offsetY();
+            int clampedAscent = Math.min(single.displayHeight(), tileAscent);
+            JsonObject provider = new JsonObject();
+            provider.addProperty("type", "bitmap");
+            provider.addProperty("file", textureRes);
+            provider.addProperty("height", single.displayHeight());
+            provider.addProperty("ascent", clampedAscent);
+            provider.add("chars", chars);
+            uiProviders.add(provider);
 
-        lookupMap.put(lookupKey, new BuiltPack.GlyphRef(UI_FONT_KEY, ch, graphic.advance()));
+            lookupMap.put(lookupKey, new BuiltPack.GlyphRef(UI_FONT_KEY, ch, graphic.advance()));
 
-        if (movableHud) {
-            movableSpecs.add(new MovableGraphicSpec(textureRes, height, ascent, ch));
+            if (movableHud) {
+                movableSpecs.add(new MovableGraphicSpec(textureRes, single.displayHeight(), tileAscent, ch));
+            }
+            return codepoint + 1;
         }
-        return codepoint + 1;
+
+        List<BuiltPack.GlyphTile> glyphTiles = new ArrayList<>(bakedTiles.size());
+        char firstChar = (char) codepoint;
+        for (int i = 0; i < bakedTiles.size(); i++) {
+            BakedTile tile = bakedTiles.get(i);
+            char tileCh = (char) codepoint;
+            String tileRes = i == 0 ? textureRes : insertSuffixBeforeExtension(textureRes, "_t" + i);
+            String tileZip = i == 0 ? textureZip : insertSuffixBeforeExtension(textureZip, "_t" + i);
+            zipEntries.put(tileZip, tile.pngBytes());
+
+            JsonArray chars = new JsonArray();
+            chars.add(String.valueOf(tileCh));
+
+            int tileAscent = ascent - tile.offsetY();
+            int clampedAscent = Math.min(tile.displayHeight(), tileAscent);
+            JsonObject provider = new JsonObject();
+            provider.addProperty("type", "bitmap");
+            provider.addProperty("file", tileRes);
+            provider.addProperty("height", tile.displayHeight());
+            provider.addProperty("ascent", clampedAscent);
+            provider.add("chars", chars);
+            uiProviders.add(provider);
+
+            glyphTiles.add(new BuiltPack.GlyphTile(tileCh, tile.offsetX(), tile.advance()));
+            if (movableHud) {
+                movableSpecs.add(new MovableGraphicSpec(tileRes, tile.displayHeight(), tileAscent, tileCh));
+            }
+            codepoint++;
+        }
+
+        lookupMap.put(lookupKey, new BuiltPack.GlyphRef(UI_FONT_KEY, firstChar, graphic.advance(), List.copyOf(glyphTiles)));
+        return codepoint;
+    }
+
+    private static String insertSuffixBeforeExtension(String path, String suffix) {
+        int dot = path.lastIndexOf('.');
+        if (dot <= 0) {
+            return path + suffix;
+        }
+        return path.substring(0, dot) + suffix + path.substring(dot);
     }
 
     private static int registerGraphicGlyph(
@@ -970,28 +1100,11 @@ public final class ResourcePackBuilder {
             int codepoint,
             boolean movableHud
     ) throws IOException {
-        char ch = (char) codepoint;
-        zipEntries.put(textureZip, toPng(image));
-
-        JsonArray chars = new JsonArray();
-        chars.add(String.valueOf(ch));
-
-        int clampedAscent = Math.min(height, ascent);
-        JsonObject provider = new JsonObject();
-        provider.addProperty("type", "bitmap");
-        provider.addProperty("file", textureRes);
-        provider.addProperty("height", height);
-        provider.addProperty("ascent", clampedAscent);
-        provider.add("chars", chars);
-        uiProviders.add(provider);
-
-        int advance = AssetBaker.computeAdvance(image);
-        lookupMap.put(lookupKey, new BuiltPack.GlyphRef(UI_FONT_KEY, ch, advance));
-
-        if (movableHud) {
-            movableSpecs.add(new MovableGraphicSpec(textureRes, height, ascent, ch));
-        }
-        return codepoint + 1;
+        CachedGraphic sliced = bakeSlicedGraphic(image, height);
+        return registerCachedGraphicGlyph(
+                zipEntries, uiProviders, lookupMap, movableSpecs,
+                lookupKey, textureRes, textureZip, sliced, height, ascent, codepoint, movableHud
+        );
     }
 
     private static int registerSharedTextureGlyph(

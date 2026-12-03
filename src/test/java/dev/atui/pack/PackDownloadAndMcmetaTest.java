@@ -1,20 +1,30 @@
 package dev.atui.pack;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.atui.config.AtUiConfig;
+import dev.atui.model.PageLoader;
+import dev.atui.model.UiPage;
 import net.kyori.adventure.bossbar.BossBar;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Logger;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -120,5 +130,84 @@ class PackDownloadAndMcmetaTest {
         } finally {
             server.stop();
         }
+    }
+
+    @Test
+    void everyBitmapGlyphCellAcrossAllBuiltInPagesFitsMinecraft256FontTexture(@TempDir Path tempDir) throws Exception {
+        AtUiConfig cfg = new AtUiConfig(
+                new AtUiConfig.PackConfig(true, true, false, "Prompt",
+                        new AtUiConfig.SelfHostConfig(false, "0.0.0.0", 0, "auto", ""), ""),
+                new AtUiConfig.RenderingConfig(BossBar.Color.WHITE, 480, 270, 12, "bevietnam", 2, 8, 48),
+                new AtUiConfig.CursorConfig(1.0, 56.0, 34.0, "minecraft:ui.button.click", 1.8f, "minecraft:ui.button.click", 1.15f, 1),
+                new AtUiConfig.DebugConfig(false, false),
+                new AtUiConfig.EditorConfig(false, 30, false)
+        );
+
+        Path pagesRoot = Path.of("src/main/resources/pages");
+        List<UiPage> pages = new PageLoader(Logger.getLogger("test"), cfg).loadAll(pagesRoot);
+        assertTrue(pages.size() >= 10, "Expected all 10 bundled pages to load");
+
+        ResourcePackBuilder builder = new ResourcePackBuilder(Logger.getLogger("test"), tempDir);
+        BuiltPack pack = builder.build(cfg, pages);
+
+        // Verify large panels (dynamic_island pill & scoreboard bg_card) were automatically sliced into tiles
+        BuiltPack.GlyphRef islandPill = pack.glyph(ResourcePackBuilder.elementKey("dynamic_island", "island_pill"));
+        assertNotNull(islandPill);
+        assertTrue(islandPill.isTiled(), "dynamic_island island_pill (312x44 HiDPI) must be sliced into tiles <= 240px");
+        assertTrue(islandPill.tiles().size() >= 2);
+
+        BuiltPack.GlyphRef sbCard = pack.glyph(ResourcePackBuilder.elementKey("scoreboard", "bg_card"));
+        assertNotNull(sbCard);
+        assertTrue(sbCard.isTiled(), "scoreboard bg_card (232x280 HiDPI) must be sliced into tiles <= 240px");
+        assertTrue(sbCard.tiles().size() >= 2);
+
+        // Read every entry in the generated resource pack zip
+        Map<String, byte[]> entries = new HashMap<>();
+        try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(pack.zipBytes()))) {
+            ZipEntry ze;
+            while ((ze = zis.getNextEntry()) != null) {
+                entries.put(ze.getName(), zis.readAllBytes());
+            }
+        }
+
+        // Validate EVERY bitmap provider in EVERY font JSON against Minecraft's 256x256 FontTexture limit
+        int checkedProviders = 0;
+        for (Map.Entry<String, byte[]> entry : entries.entrySet()) {
+            String path = entry.getKey();
+            if (!path.startsWith("assets/atui/font/") || !path.endsWith(".json")) {
+                continue;
+            }
+            JsonObject fontJson = JsonParser.parseString(new String(entry.getValue(), StandardCharsets.UTF_8)).getAsJsonObject();
+            JsonArray providers = fontJson.getAsJsonArray("providers");
+            if (providers == null) continue;
+            for (JsonElement elem : providers) {
+                JsonObject prov = elem.getAsJsonObject();
+                if (!"bitmap".equals(prov.get("type").getAsString())) {
+                    continue;
+                }
+                int height = prov.get("height").getAsInt();
+                int ascent = prov.get("ascent").getAsInt();
+                assertTrue(ascent <= height, "Ascent (" + ascent + ") > height (" + height + ") in " + path);
+
+                String fileRef = prov.get("file").getAsString();
+                String zipPng = "assets/" + fileRef.replace(":", "/textures/");
+                byte[] pngBytes = entries.get(zipPng);
+                assertNotNull(pngBytes, "Missing PNG " + zipPng + " referenced by " + path);
+
+                BufferedImage img = ImageIO.read(new ByteArrayInputStream(pngBytes));
+                assertNotNull(img);
+                JsonArray chars = prov.getAsJsonArray("chars");
+                int rows = chars.size();
+                int cols = chars.get(0).getAsString().length();
+                int cellW = img.getWidth() / Math.max(1, cols);
+                int cellH = img.getHeight() / Math.max(1, rows);
+
+                assertTrue(cellW <= 254 && cellH <= 254,
+                        "Glyph cell exceeds Minecraft 256x256 FontTexture atlas in " + path + " -> " + zipPng
+                                + " (cell=" + cellW + "x" + cellH + ")");
+                checkedProviders++;
+            }
+        }
+        assertTrue(checkedProviders > 100, "Expected to verify >100 bitmap font providers, got " + checkedProviders);
     }
 }

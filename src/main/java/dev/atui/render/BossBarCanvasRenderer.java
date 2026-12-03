@@ -362,6 +362,18 @@ public final class BossBarCanvasRenderer {
     }
 
     private void emitGlyph(TextComponent.Builder out, BuiltPack.GlyphRef glyph, int x, int canvasWidth) {
+        if (glyph.isTiled()) {
+            for (BuiltPack.GlyphTile tile : glyph.tiles()) {
+                int startOffset = (x + tile.offsetX()) - (canvasWidth / 2);
+                out.append(SpaceGlyphs.advance(startOffset));
+                out.append(Component.text(tile.codepoint())
+                        .font(glyph.fontKey())
+                        .color(NamedTextColor.WHITE)
+                        .shadowColor(ShadowColor.none()));
+                out.append(SpaceGlyphs.advance(-(startOffset + tile.advance())));
+            }
+            return;
+        }
         int startOffset = x - (canvasWidth / 2);
         out.append(SpaceGlyphs.advance(startOffset));
         out.append(Component.text(glyph.codepoint())

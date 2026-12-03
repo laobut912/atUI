@@ -3,6 +3,7 @@ package dev.atui.pack;
 import net.kyori.adventure.key.Key;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -32,9 +33,19 @@ public record BuiltPack(
         PackMerger.MergeReport mergeReport
 ) {
 
-    public record GlyphRef(Key fontKey, char codepoint, int advance) {
+    public record GlyphTile(char codepoint, int offsetX, int advance) {}
+
+    public record GlyphRef(Key fontKey, char codepoint, int advance, List<GlyphTile> tiles) {
+        public GlyphRef(Key fontKey, char codepoint, int advance) {
+            this(fontKey, codepoint, advance, List.of());
+        }
+
+        public boolean isTiled() {
+            return tiles != null && !tiles.isEmpty();
+        }
+
         public GlyphRef withFont(Key newFont) {
-            return new GlyphRef(newFont, codepoint, advance);
+            return new GlyphRef(newFont, codepoint, advance, tiles);
         }
     }
 
